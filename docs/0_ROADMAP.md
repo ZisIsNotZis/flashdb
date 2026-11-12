@@ -88,6 +88,10 @@ any reboot decision. No distribution, global toolchain or system feature was ins
 The engine directly uses Unix FileExt in manifest/tile/WAL code, and the fair experiment relies on
 Linux /proc and systemd memory scopes: a Windows port is not the shortest trustworthy comparison.
 The old quiet-window and container statements below do not describe the migrated host.
+Root reports a minimal QEMU TCG Alpine prototype with proc/cgroup/unshare exercised, but no
+Python/Rust/Docker/project entry yet (09:38). If exposed later, this can support correctness
+preflight only: emulated storage/CPU results cannot establish original-machine fair I/O or
+throughput. No engine migration is planned to accommodate the prototype.
 
 Completed CPU-only continuation package: the harness worker repaired missing-counter KPI
 accounting through the raw normalizer; absent instruments now produce unknown totals/ratios,
