@@ -1,0 +1,5 @@
+warning: in the working copy of 'harness/flashdb_harness/baseline_0b.py', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'harness/flashdb_harness/cold_0b.py', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'harness/tests/test_baseline_0b.py', CRLF will be replaced by LF the next time Git touches it
+
+Exit: 0

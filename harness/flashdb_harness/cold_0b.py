@@ -251,7 +251,14 @@ def window_records(lines: list[str], window_ms: int) -> list[dict]:
         window_s = window_us / 1e6 if window_us > 0 else window_ms / 1000.0
         delta = completed - prev_completed
         regions = {}
-        for r in obj.get("current", {}).get("regions", []):
+        # Preserve missing instrument provenance even though legacy layout consumers below
+        # still expect zero-filled counters. KPI accounting must not mistake those defaults
+        # for measured zero I/O (old drivers may not have emitted a counter at all).
+        counter_keys = ("bytes_read", "bytes_written", "compaction_bytes", "index_output_bytes")
+        raw_regions = (obj.get("current") or {}).get("regions")
+        missing_counters = set(counter_keys) if raw_regions is None else set()
+        for r in raw_regions or []:
+            missing_counters.update(key for key in counter_keys if r.get(key) is None)
             regions[r["region"]] = {
                 "count": r["count"],
                 "probes": r.get("probes", 0),
@@ -345,6 +352,8 @@ def window_records(lines: list[str], window_ms: int) -> list[dict]:
             # by region; this is the driver's own per-window total.
             "compact_bytes": int(obj.get("compact_bytes", 0)),
         })
+        if missing_counters:
+            out[-1]["missing_region_counters"] = sorted(missing_counters)
         prev_completed = completed
     return out
 

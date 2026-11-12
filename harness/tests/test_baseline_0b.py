@@ -582,9 +582,9 @@ def test_machine_state_records_the_fields_the_lag_rule_depends_on():
         assert key in state
     # The governor NAME is not the frequency state on this platform, so the state carries the EPP
     # hint and the effective frequency beside it rather than relying on that one word.
-    assert isinstance(state["epp"], list) and state["epp"]
-    assert isinstance(state["scaling_cur_freq_khz"], list) and state["scaling_cur_freq_khz"]
-    assert state["governor"] is not None
+    # Missing sysfs instruments (Windows, VMs, some Linux CPUs) stay absent, not invented.
+    assert isinstance(state["epp"], list)
+    assert isinstance(state["scaling_cur_freq_khz"], list)
     # The box being idle is a property of the moment, not of the code: asserting it here made the
     # suite fail whenever the author (or another agent) ran a build. What the detector owes is a
     # well-formed list and a true positive, so probe it with a process of our own.
@@ -592,6 +592,10 @@ def test_machine_state_records_the_fields_the_lag_rule_depends_on():
     for entry in state["concurrent_work"]:
         assert set(entry) == {"pid", "pattern", "args"}
         assert entry["pattern"] in b0.CONCURRENT_WORK_PATTERNS
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="the concurrent-work detector uses Linux ps")
+def test_concurrent_work_detects_a_real_linux_probe():
     probe = subprocess.Popen(["bash", "-c", "exec -a flashdb-scale-probe sleep 10"])
     try:
         deadline = time.time() + 5.0
@@ -842,3 +846,78 @@ def test_sqlite_io_reads_the_wal_and_page_arithmetic_on_a_real_arm(tmp_path):
     assert before["page_bytes"] is not None and after["page_bytes"] >= before["page_bytes"]
     assert after["files"].get("wal", 0) > before["files"].get("wal", 0), \
         "the measured-phase WAL frames are readable on the arm's own connection"
+
+
+@pytest.mark.parametrize("regions", [None, {"P|Stock": {}},
+                                     {"P|Stock": {"bytes_read": None}}])
+def test_missing_region_counters_are_absent_not_zero(regions):
+    kpi = b0.flashdb_kpi(
+        [{"requests": 1, "regions": regions}],
+        ingest={"payload_bytes": 10}, cpu={}, rss_peak_bytes=None,
+        instance_bytes=None, recovery_s=None, windows_file="incomplete.jsonl")
+    for name in ("write_bytes", "write_amp", "read_bytes", "bytes_read_per_request"):
+        assert kpi[name]["value"] is None, name
+        assert kpi[name]["reason"], name
+
+
+def test_partial_region_telemetry_never_reports_a_partial_sum_as_total():
+    complete = {"bytes_read": 5, "bytes_written": 7, "compaction_bytes": 0,
+                "index_output_bytes": 0}
+    partial = dict(complete)
+    del partial["index_output_bytes"]
+    kpi = b0.flashdb_kpi(
+        [{"requests": 1, "regions": {"P|Stock": complete}},
+         {"requests": 1, "regions": {"P|Stock": partial}}],
+        ingest={"payload_bytes": 10}, cpu={}, rss_peak_bytes=None,
+        instance_bytes=None, recovery_s=None, windows_file="partial.jsonl")
+    assert kpi["write_bytes"]["value"] is None
+    assert "index_output_bytes" in kpi["write_bytes"]["reason"]
+    assert kpi["write_amp"]["value"] is None
+    assert kpi["read_bytes"]["value"] == 10
+    assert kpi["bytes_read_per_request"]["value"] == 5
+    assert kpi["readings"]["region_totals"]["index_output_bytes"] is None
+
+
+@pytest.mark.parametrize("windows", [[], [{"requests": 1}]])
+def test_absent_region_telemetry_is_not_an_idle_zero_reading(windows):
+    kpi = b0.flashdb_kpi(
+        windows, ingest={"payload_bytes": 10}, cpu={}, rss_peak_bytes=None,
+        instance_bytes=None, recovery_s=None, windows_file="absent.jsonl")
+    assert kpi["write_bytes"]["value"] is None
+    assert kpi["read_bytes"]["value"] is None
+
+
+def test_explicit_idle_regions_and_zero_counters_remain_measured_zero():
+    kpi = b0.flashdb_kpi(
+        [{"requests": 1, "regions": {}},
+         {"requests": 1, "regions": {"P|Stock": {
+             "bytes_read": 0, "bytes_written": 0, "compaction_bytes": 0,
+             "index_output_bytes": 0}}}],
+        ingest={"payload_bytes": 10}, cpu={}, rss_peak_bytes=None,
+        instance_bytes=None, recovery_s=None, windows_file="idle.jsonl")
+    assert kpi["write_bytes"]["value"] == 0
+    assert kpi["write_amp"]["value"] == 0
+    assert kpi["read_bytes"]["value"] == 0
+    assert kpi["bytes_read_per_request"]["value"] == 0
+
+
+@pytest.mark.parametrize("current", [{}, {"regions": []}, {"regions": [
+    {"region": "P|Stock", "count": 1, "bytes_read": 5, "bytes_written": 7,
+     "compaction_bytes": 0}]}, {"regions": [
+    {"region": "P|Stock", "count": 1, "bytes_read": 5, "bytes_written": 7,
+     "compaction_bytes": 0, "index_output_bytes": None}]}])
+def test_raw_driver_missing_telemetry_survives_normalization(current):
+    rows = window_records([json.dumps({"requests": 1, "completed": 1,
+                                      "current": current})], 1000)
+    kpi = b0.flashdb_kpi(
+        rows, ingest={"payload_bytes": 10}, cpu={}, rss_peak_bytes=None,
+        instance_bytes=None, recovery_s=None, windows_file="raw.jsonl")
+    if current == {"regions": []}:
+        assert kpi["write_bytes"]["value"] == 0
+        assert kpi["read_bytes"]["value"] == 0
+    else:
+        assert kpi["write_bytes"]["value"] is None
+        assert kpi["write_amp"]["value"] is None
+        assert "index_output_bytes" in kpi["write_bytes"]["reason"]
+    if current.get("regions"):
+        assert kpi["read_bytes"]["value"] == 5

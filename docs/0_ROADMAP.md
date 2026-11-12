@@ -71,6 +71,12 @@ roadmap's own text means.
 
 ## Current host and continuation (2026-11-12)
 
+Resource constraint (user direction relayed by root at 09:33, superseding earlier permission):
+all local GPU training, inference, benchmarks and validation are paused until explicit user
+reauthorization. No GPU tasks, PIDs, reservations or automatic retries belong to flashdb;
+CPU-only harness/storage work continues, with no large-training CPU substitute. This remains
+in force after restart; do not operate sys_gal or unrelated processes.
+
 Goal remains the author-decided external win in `2_GOAL.md` section 0, plus the
 pre-registered learner claims; restoring tests alone is not a substitute for the storage workload.
 The October Linux measurements below remain historical evidence, not this host's state.
@@ -83,8 +89,14 @@ The engine directly uses Unix FileExt in manifest/tile/WAL code, and the fair ex
 Linux /proc and systemd memory scopes: a Windows port is not the shortest trustworthy comparison.
 The old quiet-window and container statements below do not describe the migrated host.
 
-Work in progress: a harness worker owns Python tests and evaluator defects; the project manager
-owns paired-evidence validation and the executable Linux experiment recipe. The paired scorer
+Completed CPU-only continuation package: the harness worker repaired missing-counter KPI
+accounting through the raw normalizer; absent instruments now produce unknown totals/ratios,
+not a false zero-I/O advantage. Manager independently ran the full Python suite: 221 passed,
+1 skipped (Linux ps probe), exit 0 on Python 3.15.2; evidence in
+`.scratch/92-takeover/manager-harness-final.log` and `harness-report.md` beside it.
+Historical normalized records retain their existing sums, but their old raw missingness is not
+recoverable from zero-filled fields. No new performance result or external win is claimed.
+The project manager owns paired-evidence validation and the Linux experiment recipe. The paired scorer
 now refuses INVALID-marked arms, missing/nonfinite/non-quiet start load, wrong offered rung, and
 campaigns other than five pairs before declaring a result. The shell also refuses partial/mixed campaigns and invalidates failed-driver output; eight
 focused scorer/shell regressions passed (including actual guards in Git Bash).

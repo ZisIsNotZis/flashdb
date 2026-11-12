@@ -1,0 +1,78 @@
+Using CPython 3.15.2
+Creating virtual environment at: .venv
+Resolving despite existing lockfile due to change in pre-release mode: `allow` vs. `if-necessary`
+Installed 6 packages in 2.32s
+.................................F........F............................. [ 34%]
+........................................................................ [ 68%]
+..................................................................       [100%]
+================================== FAILURES ===================================
+________ test_machine_state_records_the_fields_the_lag_rule_depends_on ________
+
+    def test_machine_state_records_the_fields_the_lag_rule_depends_on():
+        state = b0.machine_state()
+        for key in ("ac_online", "power_profile", "governor", "epp", "scaling_cur_freq_khz",
+                    "loadavg", "nproc", "top_cpu", "concurrent_work"):
+            assert key in state
+        # The governor NAME is not the frequency state on this platform, so the state carries the EPP
+        # hint and the effective frequency beside it rather than relying on that one word.
+>       assert isinstance(state["epp"], list) and state["epp"]
+E       assert (True and [])
+E        +  where True = isinstance([], list)
+
+tests\test_baseline_0b.py:585: AssertionError
+________ test_recompute_rederives_the_primary_flag_from_saved_windows _________
+
+tmp_path = WindowsPath('C:/Users/Administrator/AppData/Local/Temp/pytest-of-Administrator/pytest-262/test_recompute_rederives_the_p0')
+
+    def test_recompute_rederives_the_primary_flag_from_saved_windows(tmp_path):
+        """T-84: a record scored with both ceilings is re-read under the decided rule, no re-run."""
+        workdir = tmp_path / "b1" / "rung-200"
+        workdir.mkdir(parents=True)
+        window = {
+            "window": 0, "rate_rps": 200.0, "requests": 200, "completed": 200, "window_us": 1_000_000,
+            "errors": 0, "service_p50_us": 4_000, "service_p95_us": 8_000, "service_p99_us": 9_000,
+            "p50_us": 4_000, "p95_us": 8_000, "p99_us": 9_000, "lag_p50_us": 100,
+            "lag_p95_us": 300, "lag_p99_us": 500, "min_lag_us": 0, "groups": 200,
+            "max_group_size": 1, "service_ceiling_us": 5_000, "service_ceiling_breached": True,
+            "lag_ceiling_us": 10_000, "lag_ceiling_breached": False, "invalid": True,
+            "reject_reason": "service_ceiling", "early_dispatches": 0,
+        }
+        (workdir / "windows-sqlite.jsonl").write_text(json.dumps(window) + "\n")
+        (workdir / "run-sqlite.json").write_text(json.dumps({
+            "arm": "sqlite", "window_ms": 1000, "windows_file": "windows-sqlite.jsonl",
+            "curve": [{"offered_rps": 200.0, "achieved_rps": 200.0, "lag_p99_us": 500,
+                       "p99_us": 9_000, "sustained": False}],
+        }))
+        rows = b0.recompute_records(tmp_path)
+        assert len(rows) == 1
+        row = rows[0]
+>       assert row["workdir"] == "b1/rung-200"
+E       AssertionError: assert 'b1\\rung-200' == 'b1/rung-200'
+E         
+E         - b1/rung-200
+E         ?   ^
+E         + b1\rung-200
+E         ?   ^
+
+tests\test_baseline_0b.py:789: AssertionError
+============================== warnings summary ===============================
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-9b172d2e-c0d3-4158-802b-c9e857529f7f
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-9b172d2e-c0d3-4158-802b-c9e857529f7f'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-b951e256-5efb-45be-bc22-82144cf029c9
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-b951e256-5efb-45be-bc22-82144cf029c9'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-1db4a961-8683-47fc-b04f-cf87fdef4bf1
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-1db4a961-8683-47fc-b04f-cf87fdef4bf1'
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_baseline_0b.py::test_machine_state_records_the_fields_the_lag_rule_depends_on
+FAILED tests/test_baseline_0b.py::test_recompute_rederives_the_primary_flag_from_saved_windows
+2 failed, 208 passed, 3 warnings in 45.42s

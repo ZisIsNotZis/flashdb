@@ -18,6 +18,17 @@ Current project is D:/vibe/flashdb. System Python reports 3.14.10; uv's environm
 
 Rust manifest/tile/WAL use Unix FileExt and telemetry uses /proc; original cap uses systemd scopes. A Windows source port would not preserve measurement semantics cheaply.
 
+## Integrated harness acceptance
+
+Manager reviewed worker changes in baseline_0b.py, cold_0b.py and test_baseline_0b.py:
+missing raw counters retain additive provenance through normalization, and KPI totals/ratios
+become null with reasons rather than favorable zeros. Idle explicit zeros remain valid.
+The manager's independent final command was `uv run --frozen --with pytest python -m pytest -x -vv --basetemp ../.scratch/92-takeover/manager-pytest-tmp` from harness/:
+221 passed, 1 skipped in 52.19s, exit 0, Python 3.15.2. Full log: manager-harness-final.log.
+The skip is the real Linux ps process probe; no Rust/storage-load acceptance follows.
+An earlier manager run was terminated after output showed one failure and slow progress, without a traceback; the failure's cause is unknown. Timing-sensitive pacer tests are a plausible exposure, not an established diagnosis. Both final isolated runs completed, but this does not erase the earlier observation.
+Worker before/after regressions, normalization-path discovery, host-specific fixes and historical audit are in harness-report.md, harness-audit.py and harness-historical-audit.json. Existing normalized files cannot establish pre-normalization instrument completeness.
+
 ## Next genuine load recipe (after root supplies Linux)
 
 1. Use Linux filesystem (not a Windows-mounted benchmark data directory); record CPU/storage/kernel, fsync floor, tool versions, free memory, active jobs and cgroup support. Build/test engine workspace and run full harness tests; never inherit October container/version facts.

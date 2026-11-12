@@ -1,0 +1,103 @@
+FFFFFF.                                                                  [100%]
+================================== FAILURES ===================================
+___________ test_missing_region_counters_are_absent_not_zero[None] ____________
+
+regions = None
+
+    @pytest.mark.parametrize("regions", [None, {"P|Stock": {}},
+                                         {"P|Stock": {"bytes_read": None}}])
+    def test_missing_region_counters_are_absent_not_zero(regions):
+        kpi = b0.flashdb_kpi(
+            [{"requests": 1, "regions": regions}],
+            ingest={"payload_bytes": 10}, cpu={}, rss_peak_bytes=None,
+            instance_bytes=None, recovery_s=None, windows_file="incomplete.jsonl")
+        for name in ("write_bytes", "write_amp", "read_bytes", "bytes_read_per_request"):
+>           assert kpi[name]["value"] is None, name
+E           AssertionError: write_bytes
+E           assert 0 is None
+
+tests\test_baseline_0b.py:855: AssertionError
+_________ test_missing_region_counters_are_absent_not_zero[regions1] __________
+
+regions = {'P|Stock': {}}
+
+    @pytest.mark.parametrize("regions", [None, {"P|Stock": {}},
+                                         {"P|Stock": {"bytes_read": None}}])
+    def test_missing_region_counters_are_absent_not_zero(regions):
+        kpi = b0.flashdb_kpi(
+            [{"requests": 1, "regions": regions}],
+            ingest={"payload_bytes": 10}, cpu={}, rss_peak_bytes=None,
+            instance_bytes=None, recovery_s=None, windows_file="incomplete.jsonl")
+        for name in ("write_bytes", "write_amp", "read_bytes", "bytes_read_per_request"):
+>           assert kpi[name]["value"] is None, name
+E           AssertionError: write_bytes
+E           assert 0 is None
+
+tests\test_baseline_0b.py:855: AssertionError
+_________ test_missing_region_counters_are_absent_not_zero[regions2] __________
+
+regions = {'P|Stock': {'bytes_read': None}}
+
+    @pytest.mark.parametrize("regions", [None, {"P|Stock": {}},
+                                         {"P|Stock": {"bytes_read": None}}])
+    def test_missing_region_counters_are_absent_not_zero(regions):
+        kpi = b0.flashdb_kpi(
+            [{"requests": 1, "regions": regions}],
+            ingest={"payload_bytes": 10}, cpu={}, rss_peak_bytes=None,
+            instance_bytes=None, recovery_s=None, windows_file="incomplete.jsonl")
+        for name in ("write_bytes", "write_amp", "read_bytes", "bytes_read_per_request"):
+>           assert kpi[name]["value"] is None, name
+E           AssertionError: write_bytes
+E           assert 0 is None
+
+tests\test_baseline_0b.py:855: AssertionError
+_____ test_partial_region_telemetry_never_reports_a_partial_sum_as_total ______
+
+    def test_partial_region_telemetry_never_reports_a_partial_sum_as_total():
+        complete = {"bytes_read": 5, "bytes_written": 7, "compaction_bytes": 0,
+                    "index_output_bytes": 0}
+        partial = dict(complete)
+        del partial["index_output_bytes"]
+        kpi = b0.flashdb_kpi(
+            [{"requests": 1, "regions": {"P|Stock": complete}},
+             {"requests": 1, "regions": {"P|Stock": partial}}],
+            ingest={"payload_bytes": 10}, cpu={}, rss_peak_bytes=None,
+            instance_bytes=None, recovery_s=None, windows_file="partial.jsonl")
+>       assert kpi["write_bytes"]["value"] is None
+E       assert 14 is None
+
+tests\test_baseline_0b.py:869: AssertionError
+_____ test_absent_region_telemetry_is_not_an_idle_zero_reading[windows0] ______
+
+windows = []
+
+    @pytest.mark.parametrize("windows", [[], [{"requests": 1}]])
+    def test_absent_region_telemetry_is_not_an_idle_zero_reading(windows):
+        kpi = b0.flashdb_kpi(
+            windows, ingest={"payload_bytes": 10}, cpu={}, rss_peak_bytes=None,
+            instance_bytes=None, recovery_s=None, windows_file="absent.jsonl")
+>       assert kpi["write_bytes"]["value"] is None
+E       assert 0 is None
+
+tests\test_baseline_0b.py:882: AssertionError
+_____ test_absent_region_telemetry_is_not_an_idle_zero_reading[windows1] ______
+
+windows = [{'requests': 1}]
+
+    @pytest.mark.parametrize("windows", [[], [{"requests": 1}]])
+    def test_absent_region_telemetry_is_not_an_idle_zero_reading(windows):
+        kpi = b0.flashdb_kpi(
+            windows, ingest={"payload_bytes": 10}, cpu={}, rss_peak_bytes=None,
+            instance_bytes=None, recovery_s=None, windows_file="absent.jsonl")
+>       assert kpi["write_bytes"]["value"] is None
+E       assert 0 is None
+
+tests\test_baseline_0b.py:882: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_baseline_0b.py::test_missing_region_counters_are_absent_not_zero[None]
+FAILED tests/test_baseline_0b.py::test_missing_region_counters_are_absent_not_zero[regions1]
+FAILED tests/test_baseline_0b.py::test_missing_region_counters_are_absent_not_zero[regions2]
+FAILED tests/test_baseline_0b.py::test_partial_region_telemetry_never_reports_a_partial_sum_as_total
+FAILED tests/test_baseline_0b.py::test_absent_region_telemetry_is_not_an_idle_zero_reading[windows0]
+FAILED tests/test_baseline_0b.py::test_absent_region_telemetry_is_not_an_idle_zero_reading[windows1]
+6 failed, 1 passed, 47 deselected in 1.13s

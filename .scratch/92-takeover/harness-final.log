@@ -1,0 +1,8 @@
+Command: uv run --frozen --with pytest python -m pytest -q --basetemp=D:/vibe/flashdb/.scratch/92-takeover/harness-pytest-final
+..................................s..................................... [ 32%]
+........................................................................ [ 64%]
+........................................................................ [ 97%]
+......                                                                   [100%]
+221 passed, 1 skipped in 50.14s
+
+Observed process exit: 0

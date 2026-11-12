@@ -1,0 +1,306 @@
+[
+  {
+    "source": ".scratch/82-controlled-m1/runs/b1/rung-100/windows-flashdb-declared.jsonl",
+    "sha256": "773d7b3b024ed2bf5fc535b198da592d23431ad481c19ece363cb92907c31595",
+    "dialect": "saved normalized",
+    "invalid": false,
+    "windows": 20,
+    "missing_counters": [],
+    "write_bytes": {
+      "value": 671856,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_written` (encoded WAL op bytes) + `compaction_bytes` (merged tile output) + `index_output_bytes` (derived index tile output), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b1\\rung-100\\windows-flashdb-declared.jsonl); an ordinary memtable publish's tile bytes are not attributed per region, so those lie outside this sum"
+    },
+    "read_bytes": {
+      "value": 86237930,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_read` (data-block bytes read from tiles while serving the region), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b1\\rung-100\\windows-flashdb-declared.jsonl)"
+    },
+    "caveat": "No trace ingest replay: ratio denominator placeholder 1; do not cite write_amp."
+  },
+  {
+    "source": ".scratch/82-controlled-m1/runs/b1/rung-200/windows-flashdb-declared.jsonl",
+    "sha256": "f9ad6a9adca450298c83b9dda70276040822021cea2e8344be446e7772fc2cdf",
+    "dialect": "saved normalized",
+    "invalid": false,
+    "windows": 20,
+    "missing_counters": [],
+    "write_bytes": {
+      "value": 1369792,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_written` (encoded WAL op bytes) + `compaction_bytes` (merged tile output) + `index_output_bytes` (derived index tile output), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b1\\rung-200\\windows-flashdb-declared.jsonl); an ordinary memtable publish's tile bytes are not attributed per region, so those lie outside this sum"
+    },
+    "read_bytes": {
+      "value": 173192464,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_read` (data-block bytes read from tiles while serving the region), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b1\\rung-200\\windows-flashdb-declared.jsonl)"
+    },
+    "caveat": "No trace ingest replay: ratio denominator placeholder 1; do not cite write_amp."
+  },
+  {
+    "source": ".scratch/82-controlled-m1/runs/b1/rung-50/windows-flashdb-declared.jsonl",
+    "sha256": "e559910ef12070f3801ce441e24ea1ee171bbb0f2c941c99350da6710a364309",
+    "dialect": "saved normalized",
+    "invalid": false,
+    "windows": 20,
+    "missing_counters": [],
+    "write_bytes": {
+      "value": 341318,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_written` (encoded WAL op bytes) + `compaction_bytes` (merged tile output) + `index_output_bytes` (derived index tile output), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b1\\rung-50\\windows-flashdb-declared.jsonl); an ordinary memtable publish's tile bytes are not attributed per region, so those lie outside this sum"
+    },
+    "read_bytes": {
+      "value": 43637722,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_read` (data-block bytes read from tiles while serving the region), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b1\\rung-50\\windows-flashdb-declared.jsonl)"
+    },
+    "caveat": "No trace ingest replay: ratio denominator placeholder 1; do not cite write_amp."
+  },
+  {
+    "source": ".scratch/82-controlled-m1/runs/b2/rung-100/windows-flashdb-declared.jsonl",
+    "sha256": "72340976fcbda49c997c04459831879066009f02f72fa7418ddbbff1b5a6a179",
+    "dialect": "saved normalized",
+    "invalid": false,
+    "windows": 20,
+    "missing_counters": [],
+    "write_bytes": {
+      "value": 671856,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_written` (encoded WAL op bytes) + `compaction_bytes` (merged tile output) + `index_output_bytes` (derived index tile output), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b2\\rung-100\\windows-flashdb-declared.jsonl); an ordinary memtable publish's tile bytes are not attributed per region, so those lie outside this sum"
+    },
+    "read_bytes": {
+      "value": 86237930,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_read` (data-block bytes read from tiles while serving the region), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b2\\rung-100\\windows-flashdb-declared.jsonl)"
+    },
+    "caveat": "No trace ingest replay: ratio denominator placeholder 1; do not cite write_amp."
+  },
+  {
+    "source": ".scratch/82-controlled-m1/runs/b2/rung-200/windows-flashdb-declared.jsonl",
+    "sha256": "018cbff477716db463c73d359e8a7aa1a05279fa85727f656b43d85c258c14ff",
+    "dialect": "saved normalized",
+    "invalid": false,
+    "windows": 20,
+    "missing_counters": [],
+    "write_bytes": {
+      "value": 1369792,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_written` (encoded WAL op bytes) + `compaction_bytes` (merged tile output) + `index_output_bytes` (derived index tile output), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b2\\rung-200\\windows-flashdb-declared.jsonl); an ordinary memtable publish's tile bytes are not attributed per region, so those lie outside this sum"
+    },
+    "read_bytes": {
+      "value": 173192464,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_read` (data-block bytes read from tiles while serving the region), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b2\\rung-200\\windows-flashdb-declared.jsonl)"
+    },
+    "caveat": "No trace ingest replay: ratio denominator placeholder 1; do not cite write_amp."
+  },
+  {
+    "source": ".scratch/82-controlled-m1/runs/b2/rung-50/windows-flashdb-declared.jsonl",
+    "sha256": "3b495df456041b111807e62e2bd48e58442dfde15b8b2511f350323d7566f80e",
+    "dialect": "saved normalized",
+    "invalid": false,
+    "windows": 20,
+    "missing_counters": [],
+    "write_bytes": {
+      "value": 341318,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_written` (encoded WAL op bytes) + `compaction_bytes` (merged tile output) + `index_output_bytes` (derived index tile output), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b2\\rung-50\\windows-flashdb-declared.jsonl); an ordinary memtable publish's tile bytes are not attributed per region, so those lie outside this sum"
+    },
+    "read_bytes": {
+      "value": 43637722,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_read` (data-block bytes read from tiles while serving the region), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b2\\rung-50\\windows-flashdb-declared.jsonl)"
+    },
+    "caveat": "No trace ingest replay: ratio denominator placeholder 1; do not cite write_amp."
+  },
+  {
+    "source": ".scratch/82-controlled-m1/runs/b3/rung-100/windows-flashdb-declared.jsonl",
+    "sha256": "8a2c853a4455ec99462ffb0f0992803a5f7985e934fb63f2c29877c6eeba3e09",
+    "dialect": "saved normalized",
+    "invalid": false,
+    "windows": 20,
+    "missing_counters": [],
+    "write_bytes": {
+      "value": 671856,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_written` (encoded WAL op bytes) + `compaction_bytes` (merged tile output) + `index_output_bytes` (derived index tile output), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b3\\rung-100\\windows-flashdb-declared.jsonl); an ordinary memtable publish's tile bytes are not attributed per region, so those lie outside this sum"
+    },
+    "read_bytes": {
+      "value": 86237930,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_read` (data-block bytes read from tiles while serving the region), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b3\\rung-100\\windows-flashdb-declared.jsonl)"
+    },
+    "caveat": "No trace ingest replay: ratio denominator placeholder 1; do not cite write_amp."
+  },
+  {
+    "source": ".scratch/82-controlled-m1/runs/b3/rung-200/windows-flashdb-declared.jsonl",
+    "sha256": "7417577bc5f5adc332684e511794396d2303e42e410d01ddca61b1f7240ab47d",
+    "dialect": "saved normalized",
+    "invalid": false,
+    "windows": 20,
+    "missing_counters": [],
+    "write_bytes": {
+      "value": 1369792,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_written` (encoded WAL op bytes) + `compaction_bytes` (merged tile output) + `index_output_bytes` (derived index tile output), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b3\\rung-200\\windows-flashdb-declared.jsonl); an ordinary memtable publish's tile bytes are not attributed per region, so those lie outside this sum"
+    },
+    "read_bytes": {
+      "value": 173192464,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_read` (data-block bytes read from tiles while serving the region), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b3\\rung-200\\windows-flashdb-declared.jsonl)"
+    },
+    "caveat": "No trace ingest replay: ratio denominator placeholder 1; do not cite write_amp."
+  },
+  {
+    "source": ".scratch/82-controlled-m1/runs/b3/rung-50/windows-flashdb-declared.jsonl",
+    "sha256": "c9439b04ae2534a29d97185145e3b16944da95b52db6c64bbcd7b5f8b6eb3f88",
+    "dialect": "saved normalized",
+    "invalid": false,
+    "windows": 20,
+    "missing_counters": [],
+    "write_bytes": {
+      "value": 341318,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_written` (encoded WAL op bytes) + `compaction_bytes` (merged tile output) + `index_output_bytes` (derived index tile output), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b3\\rung-50\\windows-flashdb-declared.jsonl); an ordinary memtable publish's tile bytes are not attributed per region, so those lie outside this sum"
+    },
+    "read_bytes": {
+      "value": 43637722,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_read` (data-block bytes read from tiles while serving the region), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b3\\rung-50\\windows-flashdb-declared.jsonl)"
+    },
+    "caveat": "No trace ingest replay: ratio denominator placeholder 1; do not cite write_amp."
+  },
+  {
+    "source": ".scratch/82-controlled-m1/runs/b4/rung-100/windows-flashdb-declared.jsonl",
+    "sha256": "8eecc98ac2b2015852c6c72f02664a4e27345b01ce23345d0e81375b12c7f0c6",
+    "dialect": "saved normalized",
+    "invalid": false,
+    "windows": 20,
+    "missing_counters": [],
+    "write_bytes": {
+      "value": 671856,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_written` (encoded WAL op bytes) + `compaction_bytes` (merged tile output) + `index_output_bytes` (derived index tile output), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b4\\rung-100\\windows-flashdb-declared.jsonl); an ordinary memtable publish's tile bytes are not attributed per region, so those lie outside this sum"
+    },
+    "read_bytes": {
+      "value": 86237930,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_read` (data-block bytes read from tiles while serving the region), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b4\\rung-100\\windows-flashdb-declared.jsonl)"
+    },
+    "caveat": "No trace ingest replay: ratio denominator placeholder 1; do not cite write_amp."
+  },
+  {
+    "source": ".scratch/82-controlled-m1/runs/b4/rung-200/windows-flashdb-declared.jsonl",
+    "sha256": "73c5ffecb66b9dbe9fc9ddc17798518e9fe8539220c9101055d91b2b89dcd5b9",
+    "dialect": "saved normalized",
+    "invalid": false,
+    "windows": 20,
+    "missing_counters": [],
+    "write_bytes": {
+      "value": 1369792,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_written` (encoded WAL op bytes) + `compaction_bytes` (merged tile output) + `index_output_bytes` (derived index tile output), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b4\\rung-200\\windows-flashdb-declared.jsonl); an ordinary memtable publish's tile bytes are not attributed per region, so those lie outside this sum"
+    },
+    "read_bytes": {
+      "value": 173192464,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_read` (data-block bytes read from tiles while serving the region), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b4\\rung-200\\windows-flashdb-declared.jsonl)"
+    },
+    "caveat": "No trace ingest replay: ratio denominator placeholder 1; do not cite write_amp."
+  },
+  {
+    "source": ".scratch/82-controlled-m1/runs/b4/rung-50/windows-flashdb-declared.jsonl",
+    "sha256": "5d73824c33e6f10471dc1a2a26d68334becd60e675d246561eabd52958f7d1bd",
+    "dialect": "saved normalized",
+    "invalid": false,
+    "windows": 20,
+    "missing_counters": [],
+    "write_bytes": {
+      "value": 341318,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_written` (encoded WAL op bytes) + `compaction_bytes` (merged tile output) + `index_output_bytes` (derived index tile output), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b4\\rung-50\\windows-flashdb-declared.jsonl); an ordinary memtable publish's tile bytes are not attributed per region, so those lie outside this sum"
+    },
+    "read_bytes": {
+      "value": 43637722,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_read` (data-block bytes read from tiles while serving the region), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b4\\rung-50\\windows-flashdb-declared.jsonl)"
+    },
+    "caveat": "No trace ingest replay: ratio denominator placeholder 1; do not cite write_amp."
+  },
+  {
+    "source": ".scratch/82-controlled-m1/runs/b5/rung-100/windows-flashdb-declared.jsonl",
+    "sha256": "72f46c99e1e8ac2ad51db8b6712eafbcdd864478d8e8173f46ef8a56be483788",
+    "dialect": "saved normalized",
+    "invalid": false,
+    "windows": 20,
+    "missing_counters": [],
+    "write_bytes": {
+      "value": 671856,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_written` (encoded WAL op bytes) + `compaction_bytes` (merged tile output) + `index_output_bytes` (derived index tile output), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b5\\rung-100\\windows-flashdb-declared.jsonl); an ordinary memtable publish's tile bytes are not attributed per region, so those lie outside this sum"
+    },
+    "read_bytes": {
+      "value": 86237930,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_read` (data-block bytes read from tiles while serving the region), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b5\\rung-100\\windows-flashdb-declared.jsonl)"
+    },
+    "caveat": "No trace ingest replay: ratio denominator placeholder 1; do not cite write_amp."
+  },
+  {
+    "source": ".scratch/82-controlled-m1/runs/b5/rung-200/windows-flashdb-declared.jsonl",
+    "sha256": "2a9a3cf351561e728181a08a19686897484e03f23ef36dab0594c552bbc7f520",
+    "dialect": "saved normalized",
+    "invalid": false,
+    "windows": 20,
+    "missing_counters": [],
+    "write_bytes": {
+      "value": 1369792,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_written` (encoded WAL op bytes) + `compaction_bytes` (merged tile output) + `index_output_bytes` (derived index tile output), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b5\\rung-200\\windows-flashdb-declared.jsonl); an ordinary memtable publish's tile bytes are not attributed per region, so those lie outside this sum"
+    },
+    "read_bytes": {
+      "value": 173192464,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_read` (data-block bytes read from tiles while serving the region), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b5\\rung-200\\windows-flashdb-declared.jsonl)"
+    },
+    "caveat": "No trace ingest replay: ratio denominator placeholder 1; do not cite write_amp."
+  },
+  {
+    "source": ".scratch/82-controlled-m1/runs/b5/rung-50/windows-flashdb-declared.jsonl",
+    "sha256": "15970bca2a798f8773ed77ea9f88e903c9a3f5a7456f97270cbde19724da81c4",
+    "dialect": "saved normalized",
+    "invalid": false,
+    "windows": 20,
+    "missing_counters": [],
+    "write_bytes": {
+      "value": 341318,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_written` (encoded WAL op bytes) + `compaction_bytes` (merged tile output) + `index_output_bytes` (derived index tile output), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b5\\rung-50\\windows-flashdb-declared.jsonl); an ordinary memtable publish's tile bytes are not attributed per region, so those lie outside this sum"
+    },
+    "read_bytes": {
+      "value": 43637722,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_read` (data-block bytes read from tiles while serving the region), from the driver's --metrics-json region telemetry (.scratch\\82-controlled-m1\\runs\\b5\\rung-50\\windows-flashdb-declared.jsonl)"
+    },
+    "caveat": "No trace ingest replay: ratio denominator placeholder 1; do not cite write_amp."
+  },
+  {
+    "source": ".scratch/89-m3b-paired-200/runs/invalid-2026-10-27/p1-declared.out",
+    "sha256": "c957f47cd3c85944a940b95445c196b880cb4e729020e11d981665b667d731b5",
+    "dialect": "raw driver",
+    "invalid": true,
+    "windows": 20,
+    "missing_counters": [],
+    "write_bytes": {
+      "value": 1369792,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_written` (encoded WAL op bytes) + `compaction_bytes` (merged tile output) + `index_output_bytes` (derived index tile output), from the driver's --metrics-json region telemetry (.scratch\\89-m3b-paired-200\\runs\\invalid-2026-10-27\\p1-declared.out); an ordinary memtable publish's tile bytes are not attributed per region, so those lie outside this sum"
+    },
+    "read_bytes": {
+      "value": 172414034,
+      "unit": "bytes",
+      "method": "sum over the measured-phase windows of per-region `bytes_read` (data-block bytes read from tiles while serving the region), from the driver's --metrics-json region telemetry (.scratch\\89-m3b-paired-200\\runs\\invalid-2026-10-27\\p1-declared.out)"
+    },
+    "caveat": "No trace ingest replay: ratio denominator placeholder 1; do not cite write_amp."
+  }
+]

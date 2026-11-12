@@ -1,0 +1,48 @@
+F.F                                                                      [100%]
+================================== FAILURES ===================================
+_____ test_raw_driver_missing_telemetry_survives_normalization[current0] ______
+
+current = {}
+
+    @pytest.mark.parametrize("current", [{}, {"regions": []}, {"regions": [
+        {"region": "P|Stock", "count": 1, "bytes_read": 5, "bytes_written": 7,
+         "compaction_bytes": 0}]}])
+    def test_raw_driver_missing_telemetry_survives_normalization(current):
+        rows = window_records([json.dumps({"requests": 1, "completed": 1,
+                                          "current": current})], 1000)
+        kpi = b0.flashdb_kpi(
+            rows, ingest={"payload_bytes": 10}, cpu={}, rss_peak_bytes=None,
+            instance_bytes=None, recovery_s=None, windows_file="raw.jsonl")
+        if current == {"regions": []}:
+            assert kpi["write_bytes"]["value"] == 0
+            assert kpi["read_bytes"]["value"] == 0
+        else:
+>           assert kpi["write_bytes"]["value"] is None
+E           assert 0 is None
+
+tests\test_baseline_0b.py:917: AssertionError
+_____ test_raw_driver_missing_telemetry_survives_normalization[current2] ______
+
+current = {'regions': [{'region': 'P|Stock', 'count': 1, 'bytes_read': 5, 'bytes_written': 7, ...}]}
+
+    @pytest.mark.parametrize("current", [{}, {"regions": []}, {"regions": [
+        {"region": "P|Stock", "count": 1, "bytes_read": 5, "bytes_written": 7,
+         "compaction_bytes": 0}]}])
+    def test_raw_driver_missing_telemetry_survives_normalization(current):
+        rows = window_records([json.dumps({"requests": 1, "completed": 1,
+                                          "current": current})], 1000)
+        kpi = b0.flashdb_kpi(
+            rows, ingest={"payload_bytes": 10}, cpu={}, rss_peak_bytes=None,
+            instance_bytes=None, recovery_s=None, windows_file="raw.jsonl")
+        if current == {"regions": []}:
+            assert kpi["write_bytes"]["value"] == 0
+            assert kpi["read_bytes"]["value"] == 0
+        else:
+>           assert kpi["write_bytes"]["value"] is None
+E           assert 7 is None
+
+tests\test_baseline_0b.py:917: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_baseline_0b.py::test_raw_driver_missing_telemetry_survives_normalization[current0]
+FAILED tests/test_baseline_0b.py::test_raw_driver_missing_telemetry_survives_normalization[current2]
+2 failed, 1 passed, 55 deselected in 0.52s

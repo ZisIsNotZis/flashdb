@@ -1,0 +1,53 @@
+Command: uv run --frozen --with pytest python -m pytest -q
+Host: Windows-11-10.0.26200-SP0
+Launcher Python: 3.14.10 (main, Oct 26 2026, 14:10:46) [MSC v.1944 64 bit (AMD64)]
+..................................s..................................... [ 32%]
+........................................................................ [ 65%]
+........................................................................ [ 97%]
+.....                                                                    [100%]
+============================== warnings summary ===============================
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-2d967a6b-d4d6-4a38-b563-99eb87c2ec62
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-2d967a6b-d4d6-4a38-b563-99eb87c2ec62'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-f8418148-694e-4570-9574-585ee19625af
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-f8418148-694e-4570-9574-585ee19625af'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-d86da5b7-7db1-4eac-943d-978149950e9e
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-d86da5b7-7db1-4eac-943d-978149950e9e'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-75ff02d0-6d41-4bc3-b582-e8fb9f7ca0a1
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-75ff02d0-6d41-4bc3-b582-e8fb9f7ca0a1'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-1b66f57d-c6cb-4872-b9a1-56c7d9e0dfd6
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-1b66f57d-c6cb-4872-b9a1-56c7d9e0dfd6'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-442ddeee-57aa-403c-b995-d6744ba2ca79
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-442ddeee-57aa-403c-b995-d6744ba2ca79'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-69322584-d306-4f1a-8d42-c557002953fa
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-69322584-d306-4f1a-8d42-c557002953fa'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\bplpuOpTOpJosQZD\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-57eb215a-f6f7-4e37-94c6-943e650892a1
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-57eb215a-f6f7-4e37-94c6-943e650892a1'
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+220 passed, 1 skipped, 8 warnings in 17.53s
+
+
+Exit: 0

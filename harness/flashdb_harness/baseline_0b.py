@@ -1468,13 +1468,28 @@ def _requests_total(windows: list[dict]) -> int:
     return sum(int(window.get("requests", 0)) for window in windows)
 
 
-def _region_totals(windows: list[dict], keys: tuple[str, ...]) -> dict[str, int]:
-    """Sum named per-region telemetry counters over the measured-phase windows."""
-    totals = {key: 0 for key in keys}
+def _region_totals(windows: list[dict], keys: tuple[str, ...]) -> dict[str, int | None]:
+    """Sum complete counters only; missing telemetry is not measured zero I/O.
+
+    The engine omits idle region rows, so an explicit empty `regions` object is a valid zero.
+    A missing object or a missing/null counter in an emitted row is instead unknown, including
+    when other windows/regions supplied that counter. Never publish their partial sum as a total.
+    """
+    totals = {key: 0 if windows else None for key in keys}
     for window in windows:
-        for region in (window.get("regions") or {}).values():
+        for key in window.get("missing_region_counters", []):
+            if key in totals:
+                totals[key] = None
+        regions = window.get("regions")
+        if regions is None:
+            return {key: None for key in keys}
+        for region in regions.values():
             for key in keys:
-                totals[key] += int(region.get(key, 0) or 0)
+                value = region.get(key)
+                if value is None:
+                    totals[key] = None
+                elif totals[key] is not None:
+                    totals[key] += int(value)
     return totals
 
 
@@ -1514,16 +1529,22 @@ def flashdb_kpi(windows: list[dict], *, ingest: dict, cpu: dict, rss_peak_bytes:
     totals = _region_totals(windows, ("bytes_written", "compaction_bytes",
                                       "index_output_bytes", "bytes_read"))
     telemetry = f"the driver's --metrics-json region telemetry ({windows_file})"
+    missing_write = [key for key in ("bytes_written", "compaction_bytes", "index_output_bytes")
+                     if totals[key] is None]
+    write_total = (None if missing_write else
+                   totals["bytes_written"] + totals["compaction_bytes"] + totals["index_output_bytes"])
     write_bytes = _kpi(
-        totals["bytes_written"] + totals["compaction_bytes"] + totals["index_output_bytes"],
+        write_total,
         "bytes",
         "sum over the measured-phase windows of per-region `bytes_written` (encoded WAL op bytes)"
         " + `compaction_bytes` (merged tile output) + `index_output_bytes` (derived index tile"
         f" output), from {telemetry}; an ordinary memtable publish's tile bytes are not attributed"
-        " per region, so those lie outside this sum")
+        " per region, so those lie outside this sum",
+        f"incomplete region telemetry ({windows_file}): missing " + ", ".join(missing_write))
     read_bytes = _kpi(totals["bytes_read"], "bytes",
                       "sum over the measured-phase windows of per-region `bytes_read` (data-block"
-                      f" bytes read from tiles while serving the region), from {telemetry}")
+                      f" bytes read from tiles while serving the region), from {telemetry}",
+                      f"incomplete region telemetry ({windows_file}): missing bytes_read")
     cpu_us = _cpu_field(cpu, "cpu.stat usage_usec of the flashdb-load scope at the end minus at the"
                              " start of the invocation (the driver's whole measured phase)")
     return kpi_record(
@@ -3031,7 +3052,7 @@ def recompute_records(root: Path) -> list[dict]:
         for row in summarize_curve(windows, None):
             prior = recorded.get(float(row["offered_rps"]), {})
             rows.append({
-                "workdir": str(path.parent.relative_to(root)) if path.parent != root else ".",
+                "workdir": path.parent.relative_to(root).as_posix() if path.parent != root else ".",
                 "arm": record.get("arm"),
                 "offered_rps": row["offered_rps"],
                 "achieved_rps": row["achieved_rps"],
