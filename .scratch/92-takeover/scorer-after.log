@@ -1,0 +1,39 @@
+pair       arm  achieved lag_rej  reqs sustained  primary  loadavg start
+   1  declared     200.0       0    20      True     True  0.5
+   1   indexed     200.0       0    20      True     True  0.5
+   2  declared     200.0       0    20      True     True  0.5
+   2   indexed     200.0       0    20      True     True  0.5
+   3  declared     200.0       0    20      True     True  0.5
+   3   indexed     200.0       0    20      True     True  0.5
+   4  declared     200.0       0    20      True     True  0.5
+   4   indexed     200.0       0    20      True     True  0.5
+   5  declared     200.0       0    20      True     True  0.5
+   5   indexed     200.0       0    20      True     True  0.5
+
+blocks sustained under the decided lag-only rule: declared 5/5, indexed 5/5
+VERDICT: clause (b) MET — the indexed arm sustains at least as many paired blocks as declared
+pair       arm  achieved lag_rej  reqs sustained  primary  loadavg start
+   1  declared     200.0       0    20      True     True  0.5
+   1   indexed     200.0       0    20      True    False  0.5
+   2  declared     200.0       0    20      True     True  0.5
+   2   indexed     200.0       0    20      True    False  0.5
+   3  declared     200.0       0    20      True     True  0.5
+   3   indexed     200.0       0    20      True    False  0.5
+   4  declared     200.0       0    20      True     True  0.5
+   4   indexed     200.0       0    20      True    False  0.5
+   5  declared     200.0       0    20      True     True  0.5
+   5   indexed     200.0       0    20      True    False  0.5
+
+blocks sustained under the decided lag-only rule: declared 5/5, indexed 0/5
+VERDICT: clause (b) FALSIFIED — the indexed arm sustains fewer paired blocks than declared
+cannot decide: require exactly five paired blocks numbered 1 through 5
+test_five_pairs_keep_existing_met_and_falsified_verdicts (test_paired_scorer.PairedGateTests.test_five_pairs_keep_existing_met_and_falsified_verdicts) ... ok
+test_historical_invalid_is_rejected_before_reduction (test_paired_scorer.PairedGateTests.test_historical_invalid_is_rejected_before_reduction) ... ok
+test_partial_campaign_cannot_meet_clause (test_paired_scorer.PairedGateTests.test_partial_campaign_cannot_meet_clause) ... ok
+test_start_gate_fail_closed (test_paired_scorer.PairedGateTests.test_start_gate_fail_closed) ... ok
+test_wrong_rung_rejected_and_valid_arm_unchanged (test_paired_scorer.PairedGateTests.test_wrong_rung_rejected_and_valid_arm_unchanged) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.055s
+
+OK

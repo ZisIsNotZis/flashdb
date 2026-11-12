@@ -34,6 +34,18 @@ while [ $# -gt 0 ]; do
         *) echo "unknown argument $1" >&2; exit 2 ;;
     esac
 done
+if [ "$SMOKE" = 0 ] && [ "$PAIRS" != 5 ]; then
+    echo "REFUSED: evidence requires exactly five pairs; use --smoke for plumbing" >&2
+    exit 3
+fi
+# Never merge this campaign with files from a previous or interrupted run.
+if [ "$SMOKE" = 0 ]; then
+    for prior in "$R"/p*-*.out "$R"/p*-*.err; do
+        [ -e "$prior" ] || continue
+        echo "REFUSED: existing campaign file $prior; archive it before a fresh run" >&2
+        exit 3
+    done
+fi
 mkdir -p "$L" "$R"
 say() { echo "$*" | tee -a "$L/paired-200.out"; }
 
@@ -74,12 +86,12 @@ refuse_run() {
     mkdir -p "$inv"
     for f in "$R"/p*-*.out "$R"/p*-*.err; do
         [ -e "$f" ] || continue
-        { echo "# INVALID - do not cite: run abandoned $phase at $(date -Is), arm start loadavg above the 2.0 trigger"; cat "$f"; } > "$inv/$(basename "$f")"
+        { echo "# INVALID - do not cite: run abandoned $phase at $(date -Is), campaign did not complete validly"; cat "$f"; } > "$inv/$(basename "$f")"
         rm -f "$f"
     done
     rm -rf "$R"/live-*
     gzip -9 "$inv"/*.err 2>/dev/null || true
-    say "REFUSED: the trigger was lost $phase; the blocks taken so far were moved to ${inv#"$R"/} and marked INVALID, and nothing in this run is a verdict"
+    say "REFUSED: campaign invalid $phase; the blocks taken so far were moved to ${inv#"$R"/} and marked INVALID, and nothing in this run is a verdict"
 }
 
 say "== paired 200 rps, started $(date -Is) =="
@@ -144,6 +156,13 @@ for p in $(seq 1 "$PAIRS"); do
         } > "$out.out"
         systemd-run --user --scope -q -p MemoryMax=128M -p MemorySwapMax=0 \
             bash -c "$(printf '%q ' "${args[@]}")" >> "$out.out" 2> "$out.err"
+        arm_rc=$?
+        echo "# driver exit: $arm_rc" >> "$out.out"
+        if [ "$arm_rc" != 0 ]; then
+            if [ "$SMOKE" = 0 ]; then refuse_run "driver exit $arm_rc at p$p $variant"; fi
+            say "REFUSED: driver failed with exit $arm_rc; no scoring"
+            exit 3
+        fi
         echo "# loadavg at end: $(cat /proc/loadavg)  ($(date -Is))" >> "$out.out"
         say "block p$p $variant done: loadavg $(cut -d' ' -f1-3 /proc/loadavg)"
     done

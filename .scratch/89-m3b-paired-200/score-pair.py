@@ -14,8 +14,7 @@ Exit 0 = met, 1 = falsified, 3 = the data cannot decide it (say which file and w
 """
 from __future__ import annotations
 
-import json
-import os
+import math
 import re
 import sys
 from pathlib import Path
@@ -31,15 +30,26 @@ WINDOW_MS = 1000
 def load_arm(path: Path) -> dict:
     text = path.read_text(encoding="utf-8")
     lines = text.splitlines()
+    if any(line.startswith("# INVALID") for line in lines):
+        raise ValueError(f"{path} is marked INVALID - do not cite")
     start = next((l for l in lines if "loadavg at start" in l), "# loadavg at start: (not recorded)")
     end = next((l for l in reversed(lines) if "loadavg at end" in l), "# loadavg at end: (not recorded)")
+    match = re.match(r"^# loadavg at start:\s*(\S+)", start)
+    try:
+        load = float(match.group(1)) if match else float("nan")
+    except ValueError:
+        load = float("nan")
+    if not math.isfinite(load) or not 0 <= load < 2.0:
+        raise ValueError(f"{path} has missing/invalid or non-quiet start loadavg")
     rows = window_records([l for l in lines if l.startswith("{")], WINDOW_MS)
     if not rows:
-        raise SystemExit(f"cannot decide: {path} holds no window JSON")
+        raise ValueError(f"{path} holds no window JSON")
     curve = summarize_curve(rows, None)
     if len(curve) != 1:
-        raise SystemExit(f"cannot decide: {path} holds {len(curve)} offered rates, not one rung")
+        raise ValueError(f"{path} holds {len(curve)} offered rates, not one rung")
     row = dict(curve[0])
+    if row["offered_rps"] != 200:
+        raise ValueError(f"{path} is not the required 200 rps rung")
     row["loadavg_start"] = re.sub(r"^# loadavg at start:\s*", "", start).strip()
     row["loadavg_end"] = re.sub(r"^# loadavg at end:\s*", "", end).strip()
     row["windows_seen"] = len(rows)
@@ -58,7 +68,15 @@ def main() -> int:
         if not m:
             continue
         pair, variant = int(m.group(1)), m.group(2)
-        arms.setdefault(pair, {})[variant] = load_arm(f)
+        try:
+            arms.setdefault(pair, {})[variant] = load_arm(f)
+        except ValueError as exc:
+            print(f"cannot decide: {exc}")
+            return 3
+
+    if set(arms) != set(range(1, 6)):
+        print("cannot decide: require exactly five paired blocks numbered 1 through 5")
+        return 3
 
     print(f"{'pair':>4} {'arm':>9} {'achieved':>9} {'lag_rej':>7} {'reqs':>5} "
           f"{'sustained':>9} {'primary':>8}  loadavg start")

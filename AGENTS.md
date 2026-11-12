@@ -1,5 +1,11 @@
 # flashdb — where a session starts
 
+2026-11-12 continuation: read `docs/0_ROADMAP.md` section **Current host and continuation**
+first. This checkout moved to Windows; October Linux/container facts below are historical.
+The current fleet entry is `D:/vibe/PRAXIS.md`; root owns shared Linux restoration and any
+host reboot. Do not install global tools or port the benchmark semantics merely to get a green run.
+The original product bar in `docs/2_GOAL.md` remains in force; Python checks are not a storage win.
+
 This checkout is one node's project: it holds its own roadmap (`docs/0_ROADMAP.md`, which also holds
 the work packages and the decisions in force) and its mailbox (`inbox/`). A session launched to do a package inside it
 writes only the area its contract names and reports to `inbox/`; the top-level docs belong to the node

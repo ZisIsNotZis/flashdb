@@ -69,6 +69,30 @@ roadmap's own text means.
 
 # INFERRED
 
+## Current host and continuation (2026-11-12)
+
+Goal remains the author-decided external win in `2_GOAL.md` section 0, plus the
+pre-registered learner claims; restoring tests alone is not a substitute for the storage workload.
+The October Linux measurements below remain historical evidence, not this host's state.
+
+Observed on the current Windows checkout: Python 3.14 and uv run; cargo/rustc, a C compiler,
+postgres and Docker were not found on PATH; WSL has no installed distribution. Root further
+verified WSL and VirtualMachinePlatform are disabled and owns shared Linux restoration, including
+any reboot decision. No distribution, global toolchain or system feature was installed here.
+The engine directly uses Unix FileExt in manifest/tile/WAL code, and the fair experiment relies on
+Linux /proc and systemd memory scopes: a Windows port is not the shortest trustworthy comparison.
+The old quiet-window and container statements below do not describe the migrated host.
+
+Work in progress: a harness worker owns Python tests and evaluator defects; the project manager
+owns paired-evidence validation and the executable Linux experiment recipe. The paired scorer
+now refuses INVALID-marked arms, missing/nonfinite/non-quiet start load, wrong offered rung, and
+campaigns other than five pairs before declaring a result. The shell also refuses partial/mixed campaigns and invalidates failed-driver output; eight
+focused scorer/shell regressions passed (including actual guards in Git Bash).
+This improves evidence safety and makes no throughput claim. Evidence and reproduction:
+`.scratch/92-takeover/`; next real load action is the existing five-pair M3 run after a fresh Linux
+preflight, then a same-corpus three-engine M5 comparison, never an inherited October container.
+
+
 The plan is milestone-based, not feature-based: each milestone is an ordered user gate that delivers
 a vertical slice with a decidable done-criterion. The product bar and the KPI ladder are owned by
 `2_GOAL.md` §0; the measurement method and the gap-attribution protocol by `9_IMPLEMENTATION.md`; the
