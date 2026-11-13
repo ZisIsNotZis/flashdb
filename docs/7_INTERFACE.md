@@ -34,6 +34,26 @@ foreign evidence is discarded without discarding valid physical data. Decoded/pr
 counters are logical work, not physical device or OS-cache traffic. This policy has functional
 lifecycle proof; full net-benefit comparisons remain pending, so it is not the default.
 
+## Ready-batch grouping policy (2026-11-13)
+
+The fixed control remains the default: at most 16 ready requests per durability group.
+Session `--group-policy=adaptive` / `configure_group_policy(GroupPolicy::Adaptive)`
+observes serviced call sizes/gaps and request-stage/group-end costs. It adjusts the limit
+within 1..256 ready requests, still respecting the 16 MiB logical-write cap plus one bounded
+8 MiB request overshoot. It never waits for future batch members; a singleton commits immediately.
+Unknown costs start with the fixed control. Recent ready-batch history changes the throughput
+horizon and a long idle gap resets that history. This observes serviced API calls, not an
+unbackpressured network arrival stream; the JSONL transport remains a single caller.
+
+`inspect.grouping` exposes observations and the last selected limit. Group-end time includes
+no-op transaction teardown and is not a device-fsync measurement. Policy changes reset these
+advisory observations. Per-request logical poststates and durable-prefix/unknown-suffix failure
+semantics remain the batch contract; no result is acknowledged before its group is durable.
+The full source-fingerprinted native workspace check passed 420 tests, including cross-backend
+batch/failure/reopen and actual lazy-constraint-table cases (ticket 95,
+`workspace-grouping-constraints.json`). No throughput
+benefit is claimed from a changed group count alone.
+
 ## Current executable read slice (2026-11-12)
 
 Status: implemented in `engine/src/query.rs`, separate from the historical fixed inventory
@@ -112,7 +132,9 @@ restrict deletion at the atomic request's final state; reverse_unique allows at 
 source per target. Swaps, reparenting, and parent/child deletion within one request are valid
 when the final state satisfies these rules. New references create reverse entries in the same
 storage transaction as source rows; undeclared fields create no reference checks or entries,
-and the B-tree reverse table is created lazily. Cascade actions are not implemented.
+and the B-tree reverse table is created lazily. The unique table is also lazy: a catalog without
+unique keys creates neither constraint table. Empty declared keys remain queryable before their
+first entry. Cascade actions are not implemented.
 
 An atomic request stages insert/replace/delete/integer-adjust mutations over row references
 or exact one-row logical selectors. Selectors use a declared complete candidate key when

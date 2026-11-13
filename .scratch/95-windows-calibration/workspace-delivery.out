@@ -1,0 +1,40 @@
+   Compiling flashdb-engine v0.1.0 (D:\vibe\flashdb\engine)
+error[E0597]: `txn` does not live long enough
+    --> engine\src\storage\btree.rs:208:13
+     |
+ 207 |               let txn = database.begin_read().map_err(error)?;
+     |                   --- binding `txn` declared here
+ 208 |               txn.list_tables()
+     |               -^^
+     |               |
+     |  _____________borrowed value does not live long enough
+     | |
+ 209 | |                 .map_err(error)?
+     | |________________________________- a temporary with access to the borrow is created here ...
+ 210 |                   .any(|table| table.name() == "flashdb.unique.v1")
+ 211 |           };
+     |           -- ... and the borrow might be used here, when that temporary is dropped and runs the destructor for type `ControlFlow<Result<Infallible, std::io::Error>, impl Iterator<Item = UntypedTableHandle>>`
+     |           |
+     |           `txn` dropped here while still borrowed
+     |
+     = note: the temporary is part of an expression at the end of a block;
+             consider forcing this temporary to be dropped sooner, before the block's local variables are dropped
+note: this call may capture more lifetimes than intended, because Rust 2024 has adjusted the `impl Trait` lifetime capture rules
+    --> engine\src\storage\btree.rs:208:13
+     |
+ 208 |             txn.list_tables()
+     |             ^^^^^^^^^^^^^^^^^
+help: if you can modify this crate, add a precise capturing bound to avoid overcapturing: `+ use<>`
+    --> C:\Users\Administrator\AppData\Local\flashdb\tools\cargo\registry\src\mirrors.aliyun.com-0671735e7cc7f5e7\redb-4.5.0\src\transactions.rs:2880:41
+     |
+2880 |     pub fn list_tables(&self) -> Result<impl Iterator<Item = UntypedTableHandle>> {
+     |                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: for example, you could save the expression's value in a new local variable `x` and then make `x` be the expression at the end of the block
+     |
+ 208 ~             let x = txn.list_tables()
+ 209 |                 .map_err(error)?
+ 210 ~                 .any(|table| table.name() == "flashdb.unique.v1"); x
+     |
+
+For more information about this error, try `rustc --explain E0597`.
+error: could not compile `flashdb-engine` (lib) due to 1 previous error

@@ -1,0 +1,205 @@
+{
+  "scope": "native grouping CLI, data equivalence and acknowledged graceful reopen",
+  "timing_valid_for_performance_claim": false,
+  "goal_complete": false,
+  "root": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\group-process-1794554649840035100",
+  "records": [
+    {
+      "policy": "fixed16",
+      "waves": [
+        {
+          "size": 1,
+          "durability_groups": 1,
+          "grouping": {
+            "estimated_ready_mean": 1.0,
+            "idle_resets": 0,
+            "last_group_limit": null,
+            "observed_call_gap_ns": null,
+            "observed_calls": 0,
+            "observed_group_end_ns": null,
+            "observed_requests": 0,
+            "observed_stage_ns": null,
+            "policy": "fixed16"
+          }
+        },
+        {
+          "size": 2,
+          "durability_groups": 1,
+          "grouping": {
+            "estimated_ready_mean": 1.0,
+            "idle_resets": 0,
+            "last_group_limit": null,
+            "observed_call_gap_ns": null,
+            "observed_calls": 0,
+            "observed_group_end_ns": null,
+            "observed_requests": 0,
+            "observed_stage_ns": null,
+            "policy": "fixed16"
+          }
+        },
+        {
+          "size": 32,
+          "durability_groups": 2,
+          "grouping": {
+            "estimated_ready_mean": 1.0,
+            "idle_resets": 0,
+            "last_group_limit": null,
+            "observed_call_gap_ns": null,
+            "observed_calls": 0,
+            "observed_group_end_ns": null,
+            "observed_requests": 0,
+            "observed_stage_ns": null,
+            "policy": "fixed16"
+          }
+        },
+        {
+          "size": 256,
+          "durability_groups": 16,
+          "grouping": {
+            "estimated_ready_mean": 1.0,
+            "idle_resets": 0,
+            "last_group_limit": null,
+            "observed_call_gap_ns": null,
+            "observed_calls": 0,
+            "observed_group_end_ns": null,
+            "observed_requests": 0,
+            "observed_stage_ns": null,
+            "policy": "fixed16"
+          }
+        },
+        {
+          "size": 3,
+          "durability_groups": 1,
+          "grouping": {
+            "estimated_ready_mean": 1.0,
+            "idle_resets": 0,
+            "last_group_limit": null,
+            "observed_call_gap_ns": null,
+            "observed_calls": 0,
+            "observed_group_end_ns": null,
+            "observed_requests": 0,
+            "observed_stage_ns": null,
+            "policy": "fixed16"
+          }
+        },
+        {
+          "size": 1,
+          "durability_groups": 1,
+          "grouping": {
+            "estimated_ready_mean": 1.0,
+            "idle_resets": 0,
+            "last_group_limit": null,
+            "observed_call_gap_ns": null,
+            "observed_calls": 0,
+            "observed_group_end_ns": null,
+            "observed_requests": 0,
+            "observed_stage_ns": null,
+            "policy": "fixed16"
+          }
+        }
+      ],
+      "rows": 295
+    },
+    {
+      "policy": "adaptive",
+      "waves": [
+        {
+          "size": 1,
+          "durability_groups": 1,
+          "grouping": {
+            "estimated_ready_mean": 1.0,
+            "idle_resets": 0,
+            "last_group_limit": 1,
+            "observed_call_gap_ns": null,
+            "observed_calls": 1,
+            "observed_group_end_ns": 1342700,
+            "observed_requests": 1,
+            "observed_stage_ns": 589100,
+            "policy": "adaptive"
+          }
+        },
+        {
+          "size": 2,
+          "durability_groups": 1,
+          "grouping": {
+            "estimated_ready_mean": 1.25,
+            "idle_resets": 0,
+            "last_group_limit": 2,
+            "observed_call_gap_ns": 2143500,
+            "observed_calls": 2,
+            "observed_group_end_ns": 1338400,
+            "observed_requests": 3,
+            "observed_stage_ns": 454094,
+            "policy": "adaptive"
+          }
+        },
+        {
+          "size": 32,
+          "durability_groups": 2,
+          "grouping": {
+            "estimated_ready_mean": 8.9375,
+            "idle_resets": 0,
+            "last_group_limit": 22,
+            "observed_call_gap_ns": 1557900,
+            "observed_calls": 3,
+            "observed_group_end_ns": 1324829,
+            "observed_requests": 35,
+            "observed_stage_ns": 11846,
+            "policy": "adaptive"
+          }
+        },
+        {
+          "size": 256,
+          "durability_groups": 1,
+          "grouping": {
+            "estimated_ready_mean": 70.703125,
+            "idle_resets": 0,
+            "last_group_limit": 256,
+            "observed_call_gap_ns": 4243000,
+            "observed_calls": 4,
+            "observed_group_end_ns": 1342963,
+            "observed_requests": 291,
+            "observed_stage_ns": 4608,
+            "policy": "adaptive"
+          }
+        },
+        {
+          "size": 3,
+          "durability_groups": 1,
+          "grouping": {
+            "estimated_ready_mean": 53.77734375,
+            "idle_resets": 0,
+            "last_group_limit": 3,
+            "observed_call_gap_ns": 4298400,
+            "observed_calls": 5,
+            "observed_group_end_ns": 1336405,
+            "observed_requests": 294,
+            "observed_stage_ns": 7576,
+            "policy": "adaptive"
+          }
+        },
+        {
+          "size": 1,
+          "durability_groups": 1,
+          "grouping": {
+            "estimated_ready_mean": 40.5830078125,
+            "idle_resets": 0,
+            "last_group_limit": 1,
+            "observed_call_gap_ns": 1448700,
+            "observed_calls": 6,
+            "observed_group_end_ns": 1346517,
+            "observed_requests": 295,
+            "observed_stage_ns": 9554,
+            "policy": "adaptive"
+          }
+        }
+      ],
+      "rows": 295
+    }
+  ],
+  "sha256": {
+    ".scratch\\95-windows-calibration\\check-group-process.py": "ba42d528dacb4519c9013c779fa17b07fb6df27bb4bad5223e2bd9585c803405",
+    "target\\release\\flashdb-db.exe": "659dc95e30f4780897509d2cec502a6b90ebab47b26a37a053444708e301e2ed",
+    "target\\release\\flashdb-session.exe": "8ebb9eb31fe33659dc3f830f2accefa364b5f0ce614ed55f6428839f9165445e"
+  }
+}

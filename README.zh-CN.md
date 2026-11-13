@@ -6,18 +6,22 @@
 
 *一个单机数据库原型：用清楚的 API 一次表达完整业务意图，让存储表示和执行方式跟随访问模式。*
 
-目标允许同时维护多种物理表示，并按实际访问模式选择。现在已经实现通用依赖读取、带类型的原子写入程序、就绪批量的组提交，以及第一版从重复读取中形成的辅助访问路径；完整成本学习和任意混合读写图仍未完成。
+目标允许同时维护多种物理表示，并按实际访问模式选择。现在已经实现通用依赖读取、带类型的原子写入程序、就绪批量的组提交，以及第一版从重复读取中形成的辅助访问路径；有界成本控制器、排序覆盖布局、逻辑游标分页和就绪调用模式适配也已实现。任意混合读写图仍不在当前版本内，净收益和容量评估正在进行。
 
 它仍是研究原型。旧的 Linux 比分保留原实验条件，不代表目前代码或 Windows 性能；尚未证明对正常配置的 SQLite/PostgreSQL 有外部性能优势。[当前目标](docs/2_GOAL.md)、[当前路线](docs/0_ROADMAP.md)和[可执行接口](docs/7_INTERFACE.md)是继续工作的入口。
 
 **它不适用于：** 生产数据、多节点部署和 SQL。旧 inventory 适配器仍然固定；新的通用入口是 `Database` / `flashdb-db`，下面旧实验的工作负载说明不限制新入口。
 
-## 当前 Windows 入口（2026-11-12）
+## 当前 Windows 入口（2026-11-13）
 
 Rust/Cargo 和原生 PostgreSQL 工具位于 `%LOCALAPPDATA%/flashdb/tools`，不需要 WSL 或全局服务。
 先在 PowerShell 当前进程允许脚本，再加载 `scripts/windows-dev-env.ps1`。
 构建、单线程测试和三引擎功能比较的命令及证据位于[工单 94](.scratch/94-native-platform/issues.md)。
-并行训练期间的测试只验证正确性，不提供容量或 Linux 性能结论。
+当前完整原生工作区校验通过 420 项测试，源码和夹具在校验期间不变。
+256 MiB 活跃载荷（配置页缓存的八倍）经过增长、删除再增长、热点替换、确认后终止及重开，
+全部 65,536 个活跃身份和抽查载荷一致；采样进程私有内存峰值 47.3 MB，未测 OS 文件缓存。
+这些是正确性和资源观察，不提供容量、Linux 性能或物理掉电结论。
+[当前验证记录](.scratch/95-windows-calibration/issues.md)保留复现命令、原始输出和失败记录。
 
 `examples/place-order-schema.json`、`place-order-seed.json`、`place-order.json` 是实际可运行的完整业务切片：
 参数只写一次，多行库存检查/扣减、流水和订单在同一个原子块中提交；库存不足走缺货订单分支；随后返回关联读取结果。
@@ -28,13 +32,25 @@ Rust/Cargo 和原生 PostgreSQL 工具位于 `%LOCALAPPDATA%/flashdb/tools`，�
 `examples/server-priced-order-schema.json`、`server-priced-order-seed.json` 和
 `server-priced-order.json` 进一步把读取库内价格、计算明细/订单金额、绑定新行身份放进同一个原子请求。
 使用相同的 create/atomic 命令即可运行。库存不足先丢弃全部暂存修改，再执行条件分支；
-计算、类型和资源错误不会被当成库存不足。
+计算、类型和资源错误不会被当成库存不足。六个库内定价业务调用、失败分支、返回值和最终状态
+已与正常 SQLite/PG 事务核对一致；PG 每个完整调用执行一次服务端函数。
 
 `create-btree` 可选择正在验证的事务 B 树底层，提供明确的页缓存预算和可恢复的分步覆盖布局；
 默认 `create` 仍保留原 WAL/tile 格式。会话支持 `--ram-budget=字节数`、`--no-disk-adaptation`
-及 `--no-adaptation`，用于分别验证不同机制。[当前底层边界](docs/6_ARCHITECTURE.md)说明两种实现的语义与成本。
+及 `--no-adaptation`，用于分别验证不同机制；`--disk-policy=cost|work` 和
+`--group-policy=adaptive|fixed16` 选择实验控制器及固定对照。[当前底层边界](docs/6_ARCHITECTURE.md)说明两种实现的语义与成本。
 
-## 快速上手
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+. ./scripts/windows-dev-env.ps1
+cargo --config .scratch/94-native-platform/cargo-mirror.toml build --locked --offline --release --bin flashdb-db --bin flashdb-session
+$instance = Join-Path $env:TEMP ('flashdb-order-' + [guid]::NewGuid().ToString('N'))
+.\target\release\flashdb-db.exe create-btree $instance examples/server-priced-order-schema.json
+.\target\release\flashdb-db.exe atomic $instance examples/server-priced-order-seed.json
+.\target\release\flashdb-db.exe atomic $instance examples/server-priced-order.json
+```
+
+## 历史底层冒烟示例
 
 从一次干净的克隆开始，Rust 1.98.1。下面的构建命令把 crate 源固定到 aliyun 镜像并加 `--offline`，这是仓库自己的运行脚本所用的封闭形式——不联网，也不依赖宿主机的 cargo 配置：
 
@@ -61,7 +77,7 @@ phase=tileinfo tile=tile-40.tile bytes=7033309 cutoff=40 entries=40000 page_size
 
 构建命令无法重建的是 crate 本身。`--offline` 从不联网，所以缓存里必须已经有它们；在一个从未取过它们的缓存上，去掉 `--offline`，同样的固定形式会从镜像解析依赖（已用空的 `CARGO_HOME` 验证：工作区能构建）。它也既不构建 Python 测试环境（`cd harness && uv run --with pytest pytest`，需要 `uv`），也不重建那些被丢弃的测量实例与预置快照，也不做设备校准（需要 `fio` 和一块空闲的 NVMe）。
 
-## 现在能做什么
+## 旧底层与实验工具
 
 每一条都指向钉住它的代码路径或测试。
 
@@ -74,20 +90,20 @@ phase=tileinfo tile=tile-40.tile bytes=7033309 cutoff=40 entries=40000 page_size
 - **学习器可调的接口：** 每区域的 `page_size`、每区域的 `merge_min_tiles`，以及 `index_order_no` 开关，以一个 JSON 策略文件注入并按窗口重新读取（`engine/src/engine.rs` —— `LayoutPolicy`；`harness/flashdb_harness/layout_learner.py`）。策略本身不持久化：它只影响新 tile 和未来的合并，而读取方遵守每个 tile 自己存的页大小。
 - **负载测试台：** 一个确定性的 inventory 生成器（SplitMix64、整数 Zipf），配字节冻结的 JSONL 夹具（`harness/flashdb_harness/generator.py`；`harness/tests/fixtures/`）；以及一个开环（open-loop）定速器，按声明速率发请求，并报告每请求的服务延迟与调度滞后（`engine/src/bin/flashdb-load.rs`）。
 
-## 目前没有的
+## 当前边界
 
 每一条缺失都是一个带有后果的边界，而不是一个没人需要的功能。
 
 - **没有掉电证明。** 一个完整但 CRC 损坏的帧会被拒绝，而不是被截断，这无法区分"外部把一条已确认的写截断了"与"一条未确认的写只写了一半"；外部那轮的记录只带声明的设置（`flashdb --group-requests 64`），没有实测的持久性字段（`.scratch/82-controlled-m1/runs/b1/rung-200/run-flashdb-declared.json`；`docs/9_IMPLEMENTATION.md` 的 `PLAN-powerloss-durability` 行）。
-- **没有有界的恢复时间或内存承诺。** 打开时会流式读取每个活跃 tile 并与保留的 WAL 校验，所以打开时间随数据量线性增长，校验期间的峰值由保留的 WAL 后缀决定，而不是由某个目标决定（`engine/src/engine.rs` —— `open_impl`；其注释记录了在一个 118 MB 实例上 88 MB 的打开期峰值）。
+- **旧底层没有有界的恢复时间或内存承诺。** 打开时会流式读取每个活跃 tile 并与保留的 WAL 校验，所以打开时间随数据量线性增长，校验期间的峰值由保留的 WAL 后缀决定，而不是由某个目标决定（`engine/src/engine.rs` —— `open_impl`；其注释记录了在一个 118 MB 实例上 88 MB 的打开期峰值）。
 - **后台维护仍未完成。** 新的 Database 在下一次写入/就绪组之前，按默认 64 MiB 保留 WAL 阈值执行前台检查点和轮换，并允许有界超调；这不等于精确 RSS 上限或低延迟保证。自动合并和孤儿文件回收尚缺。底层 Engine 仍由调用方驱动维护。
 - **完整的任意混合请求图仍未完成。** 新接口已支持通用依赖读取、多行原子写入程序及返回读取；库内值/新行身份绑定、受检整数累加和可选引用约束已实现；通用混合 DAG、聚合算子、在线改模式、引用级联和客户端结果日志尚未实现。旧的四种 join 工作负载没有全部迁移重测。
 - **没有多节点，没有第二个写者。** 一个进程、一个目录、一个写者。
-- **布局策略不持久化。** 用不同的参数重开一个实例仍能正确服务已有 tile，只因为每个 tile 自带页大小；区域模式与策略表不是持久的（`docs/9_IMPLEMENTATION.md` 的 `PLAN-encoding-not-persisted` 行）。
+- **旧区域策略不持久化。** 用不同的参数重开一个实例仍能正确服务已有 tile，只因为每个 tile 自带页大小；区域模式与策略表不是持久的（`docs/9_IMPLEMENTATION.md` 的 `PLAN-encoding-not-persisted` 行）。
 
 ## 架构
 
-一个进程拥有一个目录。它从 WAL 恢复，通过 A/B manifest 找到活跃段和 tile。通用入口由 `model.rs` 的持久目录、`program.rs` 的业务程序和 `query.rs` 的依赖读取组成；旧库存基准继续使用固定适配器。写入落 memtable 并按组持久化；新的 Database 自动在安全组边界执行前台检查点/WAL 轮换。`adaptive.rs` 观察通用读取，在预算内收集完整辅助路径并随成功写入维护；旧库存负载的页大小、合并阈值和专用流水索引保留独立策略。后台合并调度、通用列/覆盖/磁盘布局和完整成本学习仍未完成。
+一个进程拥有一个目录。它从 WAL 恢复，通过 A/B manifest 找到活跃段和 tile。通用入口由 `model.rs` 的持久目录、`program.rs` 的业务程序和 `query.rs` 的依赖读取组成；旧库存基准继续使用固定适配器。写入落 memtable 并按组持久化；新的 Database 自动在安全组边界执行前台检查点/WAL 轮换。`adaptive.rs` 观察通用读取，在预算内收集完整辅助路径并随成功写入维护；旧库存负载的页大小、合并阈值和专用流水索引保留独立策略。旧底层后台合并调度仍未完成；新的事务 B 树底层已提供有界页缓存、页重用、可恢复排序覆盖布局和有界成本控制，成本模型的净收益仍需实测。
 
 ```
 engine/               Rust crate：引擎本体，以及驱动它的三个二进制

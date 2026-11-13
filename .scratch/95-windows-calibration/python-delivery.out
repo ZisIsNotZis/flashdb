@@ -1,0 +1,232 @@
+..................................s..................................... [ 30%]
+........................................................................ [ 60%]
+........................................................................ [ 90%]
+......................                                                   [100%]
+============================== warnings summary ===============================
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-8484d7c4-fc50-49e5-943b-b4e85e5bdc00
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-8484d7c4-fc50-49e5-943b-b4e85e5bdc00'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-a30ae9fb-c961-4c35-a4db-61e421a39c3d
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-a30ae9fb-c961-4c35-a4db-61e421a39c3d'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-b9c9e23a-8090-4e1f-8bcb-198254fdf256
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-b9c9e23a-8090-4e1f-8bcb-198254fdf256'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-d79b1a99-1d0c-4fef-80b9-ff2c48cf3737
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-d79b1a99-1d0c-4fef-80b9-ff2c48cf3737'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-54e03101-2ce4-44f5-8747-bb87ec790c98
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-54e03101-2ce4-44f5-8747-bb87ec790c98'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-8127a689-fba8-4870-9d59-9272c08e425f
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-8127a689-fba8-4870-9d59-9272c08e425f'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-f87a8f32-72f2-45ba-b311-6d3306b609fc
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-f87a8f32-72f2-45ba-b311-6d3306b609fc'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-b2fa3ef4-f395-4b23-a3b4-df9d79d7935d
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-b2fa3ef4-f395-4b23-a3b4-df9d79d7935d'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-af600015-775c-4170-bb0e-a775b91deab2
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-af600015-775c-4170-bb0e-a775b91deab2'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-373a1500-dae8-4b30-9c9b-e1c4b46c221e
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-373a1500-dae8-4b30-9c9b-e1c4b46c221e'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-d17c248c-32cf-4787-9fc3-55cb2ef6bf08
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-d17c248c-32cf-4787-9fc3-55cb2ef6bf08'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-796ab593-cfd7-42c6-be4a-60d6b032f9c3\test_main_fails_cleanly_withou0\bench\runs\20261112T011844\golden\mini_repo\work\.git
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-796ab593-cfd7-42c6-be4a-60d6b032f9c3\\test_main_fails_cleanly_withou0\\bench\\runs\\20261112T011844\\golden\\mini_repo\\work\\.git'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-796ab593-cfd7-42c6-be4a-60d6b032f9c3\test_main_fails_cleanly_withou0\bench\runs\20261112T011844\golden\mini_repo\work
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-796ab593-cfd7-42c6-be4a-60d6b032f9c3\\test_main_fails_cleanly_withou0\\bench\\runs\\20261112T011844\\golden\\mini_repo\\work'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-796ab593-cfd7-42c6-be4a-60d6b032f9c3\test_main_fails_cleanly_withou0\bench\runs\20261112T011844\golden\mini_repo
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-796ab593-cfd7-42c6-be4a-60d6b032f9c3\\test_main_fails_cleanly_withou0\\bench\\runs\\20261112T011844\\golden\\mini_repo'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-796ab593-cfd7-42c6-be4a-60d6b032f9c3\test_main_fails_cleanly_withou0\bench\runs\20261112T011844\golden
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-796ab593-cfd7-42c6-be4a-60d6b032f9c3\\test_main_fails_cleanly_withou0\\bench\\runs\\20261112T011844\\golden'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-796ab593-cfd7-42c6-be4a-60d6b032f9c3\test_main_fails_cleanly_withou0\bench\runs\20261112T011844
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-796ab593-cfd7-42c6-be4a-60d6b032f9c3\\test_main_fails_cleanly_withou0\\bench\\runs\\20261112T011844'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-796ab593-cfd7-42c6-be4a-60d6b032f9c3\test_main_fails_cleanly_withou0\bench\runs
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-796ab593-cfd7-42c6-be4a-60d6b032f9c3\\test_main_fails_cleanly_withou0\\bench\\runs'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-796ab593-cfd7-42c6-be4a-60d6b032f9c3\test_main_fails_cleanly_withou0\bench
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-796ab593-cfd7-42c6-be4a-60d6b032f9c3\\test_main_fails_cleanly_withou0\\bench'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-796ab593-cfd7-42c6-be4a-60d6b032f9c3\test_main_fails_cleanly_withou0
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-796ab593-cfd7-42c6-be4a-60d6b032f9c3\\test_main_fails_cleanly_withou0'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-796ab593-cfd7-42c6-be4a-60d6b032f9c3
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-796ab593-cfd7-42c6-be4a-60d6b032f9c3'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-d1f4173a-2759-42be-95e9-b7be2294544e
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-d1f4173a-2759-42be-95e9-b7be2294544e'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-ef45e4ee-e555-41d3-b7d1-0077933e29bc
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-ef45e4ee-e555-41d3-b7d1-0077933e29bc'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-8a3cece5-8d27-407e-bf15-43bec8c0e5c1
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-8a3cece5-8d27-407e-bf15-43bec8c0e5c1'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-4383414b-8b4d-47ad-b9de-7d88744cd036
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-4383414b-8b4d-47ad-b9de-7d88744cd036'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-5e5acd25-bb70-4bad-b015-a6b3cf38746c
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-5e5acd25-bb70-4bad-b015-a6b3cf38746c'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-97b8cf20-4f22-40e1-8ed6-60b1645e4348
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-97b8cf20-4f22-40e1-8ed6-60b1645e4348'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-7d22b690-8213-4ee6-b95b-cdb98cf7826a
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-7d22b690-8213-4ee6-b95b-cdb98cf7826a'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-4d22490d-c904-487a-95db-f4b322190f97
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-4d22490d-c904-487a-95db-f4b322190f97'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-3a4bc7fa-e92c-4fd0-ad2c-b071235e3970
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-3a4bc7fa-e92c-4fd0-ad2c-b071235e3970'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-2622ea27-53e1-4b89-b6b5-e6d01de1253c
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-2622ea27-53e1-4b89-b6b5-e6d01de1253c'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-74bec07e-c96a-45d0-b985-5505e25de81a
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-74bec07e-c96a-45d0-b985-5505e25de81a'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-5738b606-267f-4b7f-860f-04d6148fa487
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-5738b606-267f-4b7f-860f-04d6148fa487'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-bdee62e5-04e7-40b1-8adf-949ffd0c44f9
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-bdee62e5-04e7-40b1-8adf-949ffd0c44f9'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-ac5958ef-1d3b-4ae1-ba48-103e152a7594
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-ac5958ef-1d3b-4ae1-ba48-103e152a7594'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-2eeae41d-9428-4c26-a279-ed32dde33457
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-2eeae41d-9428-4c26-a279-ed32dde33457'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-c6803fdf-cdde-4ff5-b911-260566cb546d
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-c6803fdf-cdde-4ff5-b911-260566cb546d'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-972d32e5-a12d-4fe8-ba62-5a9d420b71f6
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-972d32e5-a12d-4fe8-ba62-5a9d420b71f6'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-da136614-8d5a-445a-a5fa-3e63f0b547be
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-da136614-8d5a-445a-a5fa-3e63f0b547be'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-2f8d8531-c8c7-4d0b-970f-4ea85c220fa1
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-2f8d8531-c8c7-4d0b-970f-4ea85c220fa1'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-9f948309-b38f-4e40-9c96-f21007281f4b
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-9f948309-b38f-4e40-9c96-f21007281f4b'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-bcc0fea1-8832-4d80-98e9-5a465c3629d2
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-bcc0fea1-8832-4d80-98e9-5a465c3629d2'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-9189c907-e7c7-41de-ab1b-69ffc1a022e2
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-9189c907-e7c7-41de-ab1b-69ffc1a022e2'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-0ff8b07f-0b2a-4040-9bfe-e6b2f6853660
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-0ff8b07f-0b2a-4040-9bfe-e6b2f6853660'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-f264370f-f862-4986-b4bc-3257b8eb8df9
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-f264370f-f862-4986-b4bc-3257b8eb8df9'
+    warnings.warn(
+
+C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123
+  C:\Users\Administrator\AppData\Local\uv\cache\archive-v0\cjDd3pFSFXkLZrUd\Lib\site-packages\_pytest\pathlib.py:123: PytestWarning: (rm_rf) error removing \\?\C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\garbage-2fca71ce-ded4-42eb-aade-fbbb33ba5827
+  <class 'OSError'>: [WinError 145] 目录不是空的。: '\\\\?\\C:\\Users\\Administrator\\AppData\\Local\\Temp\\pytest-of-Administrator\\garbage-2fca71ce-ded4-42eb-aade-fbbb33ba5827'
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+237 passed, 1 skipped, 45 warnings in 17.01s

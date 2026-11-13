@@ -159,3 +159,43 @@ or a fair ordinary PostgreSQL/SQLite performance result.
   performance executable affinity. `build-cpu-selection.json` confirms a bounded two-bit mask.
   New records additionally carry canonical CRLF-to-LF source fingerprints for clean-checkout
   comparison; the mutation guard still compares exact raw bytes.
+
+### Ready grouping and unused constraints (2026-11-13)
+
+`workspace-grouping-constraints.json/.out`: full native workspace, 420 passed / zero failed,
+all recorded sources/fixtures unchanged. Adds opt-in observed ready-call sizes/gaps and
+stage/group-end cost grouping; singleton requests never wait. Fixed16 remains default.
+Both pagers preserve per-request poststate and durable-prefix/unknown-suffix semantics through
+phase changes and runtime failure/reopen. Actual redb table enumeration proves undeclared
+constraints create neither unique nor reverse storage; first use and initial conflict/reopen
+remain correct. Raw failed `workspace-delivery*` checks retain two new fixture/borrow compile
+errors; they establish no positive result. `python-delivery.out` records 237 passed, one skipped;
+45 warnings concern historical global Temp cleanup, which is outside this task's ownership.
+No performance or goal-completion claim follows from these checks.
+
+### Native ready calls, full-business parity and endurance (2026-11-13)
+
+`delivery-release.json` binds the current optimized db/session binaries to unchanged sources.
+`grouping-process-check.json` / `group-process-1794554649840035100/result.json` proves the
+actual CLI policy controls, identical rows and acknowledged graceful reopen. The observed bulk
+wave used fewer groups; this is not a timing benefit claim.
+
+`priced-order-equivalent.json` / `priced-order-parity-1794554990693960100/result.json`: six
+full stored-price calls have identical outcomes, returned business values and final four-entity
+state on native, SQLite 3.53.1 WAL/FULL/FK-on/default autocheckpoint, and native PG 18.6
+fsync/synchronous_commit on. PG uses one ordinary server-side function per whole call. The first
+comparison exposed a comparator error: SQL returned an existing order after a rejected duplicate,
+while the executable contract returns only after a successful main/fallback. Corrected both
+SQL adapters and preserve absent returning as null; four focused SQLite tests and actual PG/native
+parity now pass. Failed raw runs and `observed.json` remain available. No engine semantics
+were relaxed to align the baseline.
+
+`endurance-process-check.json` / `endurance-process-1794555241867413400/result.json`: 65,536
+4 KiB-payload rows (256 MiB logical live payload, eight times the explicit 32 MiB cache), delete
+half, regrow to the same live count, then 4,096 alternating hot replacements. File size stayed
+939,528,192 bytes throughout deletion/regrowth/churn; this is capacity/page reuse, not a space
+efficiency win. Maximum sampled process RSS 59,854,848 and private 47,251,456 bytes across 90
+samples. After killing the owned session after acknowledgement, all 65,536 live identities and
+sampled payloads recovered exactly through primary keyset pages. OS file cache is unmeasured;
+process termination is not physical power loss. Runtime and throughput under other load are not
+performance evidence.

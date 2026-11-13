@@ -51,3 +51,10 @@ worktrees/
 .scratch/95-windows-calibration/cost-process-*/instance/
 
 .scratch/94-native-platform/pytest-tmp/
+
+.scratch/95-windows-calibration/group-process-*/native-*/
+.scratch/95-windows-calibration/endurance-process-*/instance/
+
+.scratch/95-windows-calibration/priced-order-parity-*/native-instance/
+.scratch/95-windows-calibration/priced-order-parity-*/pgdata/
+.scratch/95-windows-calibration/priced-order-parity-*/*.db*

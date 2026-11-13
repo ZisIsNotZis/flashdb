@@ -1,5 +1,25 @@
 # INFERRED
 
+## Current native delivery evidence (2026-11-13)
+
+- Full current Rust workspace: ticket 95 `workspace-grouping-constraints.json`, 420 passed,
+  unchanged source/fixtures. Earlier failed compile fixtures are retained, not positive evidence.
+- Native grouping CLI/data/reopen: `grouping-process-check.json` and its referenced result.
+  `grouping.rs` observes serviced ready calls/costs; fixed16 remains the default control.
+- Unused constraints: `constraint_pay_for_use.rs` inspects actual redb tables after writes/reopen;
+  no unique/reverse table without those constraints, and initial conflict/first use remains correct.
+- Full stored-price intent: `priced-order-equivalent.json`, six identical native/SQLite/PG
+  calls, successful/fallback/constraint outcomes, returned business values and final state.
+  Normal SQL comparator: `harness/flashdb_harness/priced_order_sql.py`; PG uses one function call.
+- Sustained resource/reuse/recovery observation: `endurance-process-check.json` references
+  256 MiB live payload with a 32 MiB page cache, 65,536 exact recovered identities, deletion/regrowth
+  and 4,096 hot replacements. File size unchanged through churn, sampled private peak 47.3 MB.
+  OS cache and physical power-loss durability are unmeasured; this is not a speed/space win.
+- Prospective normal-setup read assessment: `read-assessment-protocol.json`. The extended direct
+  Rust probe has a bounded open-loop producer and separate dispatch/service/queue/turnaround
+  measurements; its framework functional check and host-qualified paired runs remain in progress.
+
+
 ## Whole-intent staging and optional references (2026-11-13)
 
 - `model/program.rs`, `model/stage.rs`: bounded stored-value reads, variable/identity binding,

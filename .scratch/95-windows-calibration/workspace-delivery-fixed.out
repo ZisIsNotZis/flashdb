@@ -1,0 +1,10 @@
+   Compiling flashdb-engine v0.1.0 (D:\vibe\flashdb\engine)
+error: mismatched closing delimiter: `)`
+  --> engine\tests\constraint_pay_for_use.rs:15:34
+   |
+15 | ...on!({"version":1,"entities":{"E":{"fields":{"n":{"type":"integer"}},"unique":if unique {json!({"n":["n"]})} else {json!({})}}})).u...
+   |       -^ unclosed delimiter                                                                                                      ^ mismatched closing delimiter
+   |       |
+   |       closing delimiter possibly meant for this
+
+error: could not compile `flashdb-engine` (test "constraint_pay_for_use") due to 1 previous error

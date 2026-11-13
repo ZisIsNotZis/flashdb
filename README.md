@@ -9,21 +9,26 @@
 The goal is a clear API that expresses a whole business intention, while the database chooses
 physical representations and execution from actual access patterns. Multiple representations
 may coexist. The current implementation has a bounded general read graph, typed atomic write
-programs, ready-batch group commit and an initial workload-driven secondary representation.
+programs, ready-batch group commit, optional identity constraints, logical keyset pages, RAM secondary
+paths and persisted ordered covering projections. An opt-in cost controller charges construction
+and maintenance; an opt-in grouping controller observes ready-call patterns and native costs.
 
 It is a research prototype, not a database to adopt. External superiority is unproven; the old scoreboards retain their historical conditions (see [Status of the thesis](#status-of-the-thesis)). The current product intent is in [the goal](docs/2_GOAL.md), and current work supersedes the old milestone order in [the roadmap](docs/0_ROADMAP.md).
 
 **Not for:** production data, multi-node deployment or SQL. The implemented request subset and
 remaining boundaries are explicit in [the interface contract](docs/7_INTERFACE.md).
 
-## Native Windows development (2026-11-12)
+## Native Windows development (2026-11-13)
 
-The source-bound native Windows checkpoint has **376 passing tests**, run with one build job and one test
-thread while other training ran. This establishes correctness for those tests, not Linux
-performance or physical power-loss durability. Windows uses actual directory flush calls with
-errors propagated, and isolates bounded WAL replay from the append cursor. Rust/Cargo 1.99.1
-live in persistent user storage under `%LOCALAPPDATA%/flashdb/tools`; no WSL or system service
-is needed. [Evidence and reproduction](.scratch/94-native-platform/issues.md).
+The current source-fingerprinted native workspace check passed **420 tests** with one build job
+and one test thread. A 256 MiB live-payload instance, eight times its explicit page-cache budget,
+survived growth, deletion/regrowth, hot replacement and termination after acknowledgement.
+Sampled private memory peaked at 47.3 MB; OS file cache was not measured. These establish the
+recorded correctness/resource observations, not Linux performance or physical power-loss proof.
+Rust/Cargo 1.99.1 and native PostgreSQL 18.6 live in user storage under
+`%LOCALAPPDATA%/flashdb/tools`; no WSL or system service is needed.
+[Current evidence](.scratch/95-windows-calibration/issues.md),
+[tooling reproduction](.scratch/94-native-platform/issues.md).
 
 The first whole-intent read example asks for a customer's orders, all associated movements,
 and the matching `(sku,loc)` inventory in one request. It supports named dependencies,
@@ -41,22 +46,28 @@ The low-level `flashdb-query` and legacy inventory adapter remain separate subst
 `examples/server-priced-order-schema.json`, `server-priced-order-seed.json` and
 `server-priced-order.json` extend this to stored-price reads, checked line/order totals and
 new-row identity binding inside one private atomic context. Use the same create/atomic commands
-with these files. Missing stock rolls back every staged entity before the condition fallback;
+with these files. Six stored-price calls, their failure branches and final state also agree with
+ordinary SQLite/PG transactions; PG executes one server-side function per whole call. Missing stock rolls back every staged entity before the condition fallback;
 allocation/resource errors preserve explicit write outcomes.
 
 `create-btree` opts into the bounded-cache transactional pager and resumable learned covering
 projections. Ordinary `create` retains the legacy format while comparative validation continues.
 Session controls `--ram-budget=BYTES`, `--no-disk-adaptation` and `--no-adaptation` separate the
-mechanisms for measurement. [Architecture and cost boundaries](docs/6_ARCHITECTURE.md) explain
+mechanisms for measurement. `--disk-policy=cost|work` and
+`--group-policy=adaptive|fixed16` select the experimental controllers and fixed controls.
+[Architecture and cost boundaries](docs/6_ARCHITECTURE.md) explain
 the two backends; [ticket 95](.scratch/95-windows-calibration/issues.md) records native resource
 and kill/reopen evidence.
 
 ```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+. ./scripts/windows-dev-env.ps1
+cargo --config .scratch/94-native-platform/cargo-mirror.toml build --locked --offline --release --bin flashdb-db --bin flashdb-session
 $instance = Join-Path $env:TEMP ('flashdb-order-' + [guid]::NewGuid().ToString('N'))
-.\target\debug\flashdb-db.exe create $instance examples/place-order-schema.json
-.\target\debug\flashdb-db.exe atomic $instance examples/place-order-seed.json
-.\target\debug\flashdb-db.exe atomic $instance examples/place-order.json
-'{"op":"inspect"}' | .\target\debug\flashdb-session.exe $instance
+.\target\release\flashdb-db.exe create-btree $instance examples/server-priced-order-schema.json
+.\target\release\flashdb-db.exe atomic $instance examples/server-priced-order-seed.json
+.\target\release\flashdb-db.exe atomic $instance examples/server-priced-order.json
+'{"op":"inspect"}' | .\target\release\flashdb-session.exe $instance
 ```
 
 ```powershell
@@ -69,10 +80,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .scratch/94-native-platf
 Use a fresh demo directory: the example refuses to replace an existing instance. It checks
 that results survive checkpoint/publication and reopen. Read semantics and limits are in
 [the interface contract](docs/7_INTERFACE.md); [the request](examples/order-summary.json) and
-[data](examples/order-summary-data.json) are shared by the three-engine comparator. A general
-read/write graph, adaptive representations and workload-aware scheduling remain unfinished.
+[data](examples/order-summary-data.json) are shared by the three-engine comparator. The supported stored-value programs, ordered/covering representations and ready-call adaptation
+are implemented; arbitrary mixed DAGs, online schema evolution, cascades and multi-writer
+operation remain outside this version. Net-benefit/capacity assessment is still in progress.
 
-## Try it
+## Historical substrate smoke
 
 From a clean clone, with Rust 1.98.1. The build lines pin the crate source to the aliyun mirror and pass `--offline`, which is the hermetic form the repository's own runners use — no network, no dependence on host cargo config:
 
@@ -99,7 +111,7 @@ That is a WAL-backed seed, a read-back verification, a memtable→tile publish t
 
 What the cargo line cannot rebuild: the crates themselves. `--offline` never fetches, so the cache must already hold them; on a cache that has never fetched them, drop `--offline` and the same pinned form resolves its dependencies from the mirror (verified with an empty `CARGO_HOME`: the workspace builds). It also builds neither the Python harness environment (`cd harness && uv run --with pytest pytest`, which needs `uv`), nor the discarded measurement instances and pre-seeded snapshots, nor the device calibration (needs `fio` and an idle NVMe).
 
-## What it can do now
+## Legacy substrate and experiment tools
 
 Every item names the code path or the test that pins it.
 
@@ -112,7 +124,7 @@ Every item names the code path or the test that pins it.
 - **Learner surface:** per-region `page_size`, per-region `merge_min_tiles` and the `index_order_no` flag, injected as a JSON policy file and re-read per window (`engine/src/engine.rs` — `LayoutPolicy`; `harness/flashdb_harness/layout_learner.py`). The policy is not persisted: it affects only new tiles and future merges, and a reader honours each tile's stored page size.
 - **Workload harness:** a deterministic inventory generator (SplitMix64, integer Zipf) with byte-frozen JSONL fixtures (`harness/flashdb_harness/generator.py`; `harness/tests/fixtures/`), and an open-loop pacer that issues requests at a declared rate and reports per-request service latency and schedule lag (`engine/src/bin/flashdb-load.rs`).
 
-## What is absent
+## Implementation boundaries
 
 Each absence is a limit with a consequence, not a missing feature nobody needs yet.
 

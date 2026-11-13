@@ -32,7 +32,7 @@ fn execute(db: &mut Database, command: Command) -> io::Result<(Value, bool)> {
             }
         }
         Command::Checkpoint => { db.checkpoint()?; Ok(json!({"revision":db.revision()})) },
-        Command::Inspect => Ok(json!({"revision":db.revision(),"schema":db.schema(),"adaptation":db.adaptation_stats(),"physical":db.physical_stats(),"maintenance":db.maintenance_stats()})),
+        Command::Inspect => Ok(json!({"revision":db.revision(),"schema":db.schema(),"adaptation":db.adaptation_stats(),"physical":db.physical_stats(),"grouping":db.group_stats(),"maintenance":db.maintenance_stats()})),
     }.map_err(io::Error::other)?;
     // A returning read can fail after a successful commit. Keep its result and
     // stop this session if the database requires recovery.
@@ -67,12 +67,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut disk=true;
     let mut budget=8*1024*1024;
     let mut policy=flashdb_engine::storage::DiskPolicy::Work;
+    let mut grouping=flashdb_engine::grouping::GroupPolicy::Fixed16;
     for argument in &args[2..] {
         let argument=argument.to_str().ok_or("invalid session option")?;
         if argument=="--no-adaptation" { enabled=false; }
         else if argument=="--no-disk-adaptation" {disk=false;}
         else if argument=="--disk-policy=cost" {policy=flashdb_engine::storage::DiskPolicy::Cost;}
         else if argument=="--disk-policy=work" {policy=flashdb_engine::storage::DiskPolicy::Work;}
+        else if argument=="--group-policy=adaptive" {grouping=flashdb_engine::grouping::GroupPolicy::Adaptive;}
+        else if argument=="--group-policy=fixed16" {grouping=flashdb_engine::grouping::GroupPolicy::Fixed16;}
         else if let Some(value)=argument.strip_prefix("--ram-budget=") {
             budget=value.parse::<usize>()?;
             if budget>1024*1024*1024 {return Err("RAM representation budget exceeds 1 GiB".into());}
@@ -81,6 +84,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     db.configure_adaptation(enabled,budget);
     db.configure_disk_adaptation(enabled && disk);
     db.configure_disk_policy(policy);
+    db.configure_group_policy(grouping);
     let stdin = io::stdin();
     let stdout = io::stdout();
     let mut input = stdin.lock();

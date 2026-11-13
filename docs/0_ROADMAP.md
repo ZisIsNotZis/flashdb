@@ -63,8 +63,18 @@ four-wide-layout reopen boundary. An opt-in measured-cost policy now has 201 foc
 retry suppression and exact reopen. It learns source/entry/commit observations without importing
 Linux constants; unknown observations are null, not zero. This is not a net-benefit verdict.
 Keep the fixed work rule as default until paired cost/control experiments justify a switch.
-Next implement observed batch/grouping adaptation, then freeze and complete the sustained-growth,
-fair ordinary-baseline and net-benefit assessments. Do not let benchmark scaffolding replace the product again: ordinary SQL joins
+Observed ready-call/grouping adaptation and lazy unique-table allocation are now implemented.
+`workspace-grouping-constraints.json` passed the full 420-test native workspace with unchanged
+source/fixtures; `python-delivery.out` passed 237 tests (one skipped). Windows temporary-directory
+cleanup warnings refer to older global test remnants; they were not removed by this work.
+The grouping policy remains opt-in with fixed16 as control; no fill waiting or weaker acknowledgements.
+Freeze implementation and complete the sustained-growth, fair ordinary-baseline and net-benefit
+assessments. The ordinary SQLite/PG full-business comparator now has positive three-engine process proof
+(`priced-order-equivalent.json`): stored-price orders, repeated keys, late rollback and exact
+final state. `endurance-process-check.json` proves 256 MiB live payload with 47.3 MB sampled
+private memory, page reuse through deletion/regrowth/hot updates, and exact kill-after-ack recovery.
+These strengthen the pager decision; compare normal read service/capacity and controller net cost
+before selecting the product defaults. The frozen prospective assessment protocol is in ticket 95. Do not let benchmark scaffolding replace the product again: ordinary SQL joins
 now use an indexable composite semijoin; verify real three-engine results before any timing claim.
 Fresh PostgreSQL comparison clusters must share the other arms' D: volume.
 

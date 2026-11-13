@@ -1,0 +1,57 @@
+{
+  "scope": "Prospective Windows direct-API read assessment; no Linux or universal-efficiency claim",
+  "version": 1,
+  "case": {
+    "rows": 16384,
+    "payload_bytes": 4096,
+    "tenants": 64,
+    "groups": 256,
+    "read": "frozen typed dependent association/order/projection request from compare-session-reads.py"
+  },
+  "arms": [
+    "disabled",
+    "ram",
+    "disk",
+    "adaptive",
+    "cost",
+    "sqlite",
+    "postgres"
+  ],
+  "repetitions": 3,
+  "random_seed": 951113,
+  "levels": [
+    {
+      "rps": 100,
+      "count": 2048
+    },
+    {
+      "rps": 500,
+      "count": 5000
+    },
+    {
+      "rps": 2000,
+      "count": 20000
+    }
+  ],
+  "queue_capacity": 256,
+  "worker_count": 1,
+  "latency": {
+    "schedule_lag_p99_limit_ns": 10000000,
+    "report": [
+      "dispatch",
+      "service",
+      "schedule_lag",
+      "turnaround",
+      "last_half_service"
+    ],
+    "sustained": "all offered requests accepted and completed with correct results, no errors, schedule lag p99 within limit, in every eligible repetition; highest tested level only"
+  },
+  "learning": "Native copies start without learned representations for each arm/level/repetition; whole phase includes construction/maintenance/reclamation. Last-half numbers supplement and never replace full-phase cost.",
+  "sql": "Ordinary typed tables, normal tenant/group and group/n indexes, prepared whole-statement CTE semijoin, SQLite WAL FULL autocheckpoint1000/cache32MiB; PG ordinary native defaults with fsync and synchronous_commit on, actual values recorded. All data/PG clusters on D:.",
+  "cache": "Warm OS file cache, no cache eviction or cgroup/RSS equivalence claim. Engine caches/configuration disclosed; SQL ordinary indexes preexist as normal setup.",
+  "host": "Require a freshly observed quiet interval before a paired block and pre/post-arm samples. Record during-arm CPU/memory/device traffic; exclude compilation, VM tests and other project work from owned concurrent work. Background activity can invalidate a block; no Windows measurement is promoted to Linux. During-run physical disk traffic remains unattributed and is reported, so eligibility is conditional observed-host evidence rather than proof of zero foreign device contention.",
+  "resources": "Report setup/file sizes and process observations where available. OS-cache and PostgreSQL aggregate CPU/physical I/O may remain unmeasured; absent instruments are null, not zero. Do not claim full efficiency dominance.",
+  "scheduler": "Run noop control before the matrix; producer-dispatch jitter is reported separately from engine service. No global timer or CPU affinity changes.",
+  "timeouts": "Each process bounded by offered duration plus 60 seconds (minimum 90 seconds); retain failed raw output and no positive result for incomplete arms.",
+  "invalid_blocks": "Keep every raw block. Retry the whole paired block, at most three attempts per rate/repetition; never selectively rerun a winning arm. Immediate post-arm samples cannot wait away foreign load."
+}

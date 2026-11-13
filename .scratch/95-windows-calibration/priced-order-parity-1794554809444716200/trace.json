@@ -1,0 +1,71 @@
+[
+  {
+    "order_no": "O-1",
+    "lines": [
+      {
+        "sku": "A",
+        "qty": 2
+      },
+      {
+        "sku": "B",
+        "qty": 3
+      },
+      {
+        "sku": "A",
+        "qty": 1
+      }
+    ]
+  },
+  {
+    "order_no": "O-2",
+    "lines": [
+      {
+        "sku": "A",
+        "qty": 4
+      },
+      {
+        "sku": "A",
+        "qty": 4
+      }
+    ]
+  },
+  {
+    "order_no": "O-3",
+    "lines": [
+      {
+        "sku": "B",
+        "qty": 1
+      },
+      {
+        "sku": "missing",
+        "qty": 1
+      }
+    ]
+  },
+  {
+    "order_no": "O-1",
+    "lines": [
+      {
+        "sku": "A",
+        "qty": 1
+      }
+    ]
+  },
+  {
+    "order_no": "O-4",
+    "lines": [
+      {
+        "sku": "B",
+        "qty": 2
+      },
+      {
+        "sku": "A",
+        "qty": 1
+      }
+    ]
+  },
+  {
+    "order_no": "O-5",
+    "lines": []
+  }
+]

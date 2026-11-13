@@ -197,6 +197,7 @@ pub struct Database {
     checkpoint_trigger: u64,
     checkpoint_count: u64,
     rotation_count: u64,
+    grouping: crate::grouping::GroupController,
 }
 
 #[derive(Debug, Serialize)]
@@ -703,6 +704,7 @@ impl Database {
             checkpoint_trigger: 64 * 1024 * 1024,
             checkpoint_count: 0,
             rotation_count: 0,
+            grouping: crate::grouping::GroupController::default(),
         })
     }
 
@@ -722,6 +724,7 @@ impl Database {
             checkpoint_trigger: 64 * 1024 * 1024,
             checkpoint_count: 0,
             rotation_count: 0,
+            grouping: crate::grouping::GroupController::default(),
         })
     }
 
@@ -740,7 +743,10 @@ impl Database {
     /// optional request journal must preserve exact intent and original results.
     pub fn atomic(&mut self, mutations: &[Mutation]) -> io::Result<AtomicOutcome> {
         self.catalog.validate_mutations(mutations)?;
-        self.atomic_validated(mutations)
+        let timing = self.grouping.begin(1);
+        let result = self.atomic_validated(mutations);
+        self.grouping.finish(timing);
+        result
     }
 
     fn atomic_validated(&mut self, mutations: &[Mutation]) -> io::Result<AtomicOutcome> {
@@ -774,7 +780,10 @@ impl Database {
     /// one call. Constraint violations and errors never take the fallback.
     pub fn execute_atomic(&mut self, request: &AtomicRequest) -> io::Result<AtomicExecution> {
         self.validate_atomic(request)?;
-        self.execute_atomic_validated(request)
+        let timing = self.grouping.begin(1);
+        let result = self.execute_atomic_validated(request);
+        self.grouping.finish(timing);
+        result
     }
 
     fn validate_atomic(&self, request: &AtomicRequest) -> io::Result<()> {
@@ -914,6 +923,8 @@ impl Database {
             });
         }
         let mut durable = Vec::new();
+        let batch_timing = self.grouping.begin(requests.len());
+        let mut group_limit = 16usize;
         let mut pending = Vec::new();
         let mut groups = 0;
         let mut group_start = 0;
@@ -925,8 +936,11 @@ impl Database {
                     self.maintain()?;
                     self.engine.begin_group()?;
                     group_start = self.engine.group_input_bytes();
+                    group_limit = self.grouping.limit(requests.len() - index);
                 }
+                let stage_timing = self.grouping.timing();
                 let mut outcome = execute(self, request)?;
+                self.grouping.stage(stage_timing);
                 let allocation = outcome
                     .returned
                     .as_ref()
@@ -957,9 +971,13 @@ impl Database {
                 }
                 pending.push(outcome);
                 let written = self.engine.group_input_bytes().saturating_sub(group_start);
-                if pending.len() >= 16 || written >= 16 * 1024 * 1024 || index + 1 == requests.len()
+                if pending.len() >= group_limit
+                    || written >= 16 * 1024 * 1024
+                    || index + 1 == requests.len()
                 {
+                    let end_timing = self.grouping.timing();
                     self.engine.end_group()?;
+                    self.grouping.group_end(end_timing);
                     if written > 0 {
                         groups += 1;
                     }
@@ -968,6 +986,7 @@ impl Database {
                 Ok(())
             })();
             if let Err(source) = attempt {
+                self.grouping.finish(batch_timing);
                 self.unusable = true;
                 let unacknowledged_from = durable.len();
                 return Err(BatchFailure {
@@ -978,6 +997,7 @@ impl Database {
                 });
             }
         }
+        self.grouping.finish(batch_timing);
         Ok(BatchExecution {
             requests: durable,
             durability_groups: groups,
@@ -1270,6 +1290,12 @@ impl Database {
 
     pub fn adaptation_stats(&self) -> AdaptiveStats {
         self.adaptive.borrow().stats()
+    }
+    pub fn configure_group_policy(&mut self, policy: crate::grouping::GroupPolicy) {
+        self.grouping.configure(policy);
+    }
+    pub fn group_stats(&self) -> crate::grouping::GroupStats {
+        self.grouping.stats()
     }
 
     pub fn checkpoint(&mut self) -> io::Result<()> {

@@ -3,6 +3,7 @@
 Uses ordinary typed SQL tables/indexes and cached prepared statements. This is
 single-caller service analysis, not an open-loop capacity verdict.
 """
+import argparse
 import hashlib
 import json
 import os
@@ -22,7 +23,13 @@ from flashdb_harness.native_session import NativeSession
 from flashdb_harness.native_postgres import native_postgres
 from flashdb_harness.read_request_sql import quote
 
-export=subprocess.run([sys.executable,str(pathlib.Path(__file__).with_name("compare-session-reads.py")),"--export-only"],capture_output=True,text=True,check=True,timeout=60)
+parser=argparse.ArgumentParser()
+parser.add_argument("--rows",type=int,default=2048)
+parser.add_argument("--payload",type=int,default=512)
+parser.add_argument("--count",type=int,default=256)
+args=parser.parse_args()
+assert 1<=args.count<=100_000
+export=subprocess.run([sys.executable,str(pathlib.Path(__file__).with_name("compare-session-reads.py")),"--export-only","--rows",str(args.rows),"--payload",str(args.payload)],capture_output=True,text=True,check=True,timeout=60)
 root=pathlib.Path(json.loads(export.stdout)["root"])
 case=json.loads((root/"case.json").read_text())
 schema=json.loads((root/"schema.json").read_text())
@@ -30,7 +37,7 @@ session=repo/"target/release/flashdb-session.exe"
 creator=repo/"target/release/flashdb-db.exe"
 probe=repo/"target/release/flashdb-direct-read-probe.exe"
 sqlite_library=pathlib.Path(_sqlite3.__file__).parent/"sqlite3.dll"
-count=256
+count=args.count
 
 def rows():
     for tenant,expected in enumerate(case["expected"]):
@@ -67,7 +74,7 @@ def run(config):
     records.append(record)
     (root/(path.stem+"-result.json")).write_text(json.dumps(record,indent=2),encoding="utf-8")
 
-for mode in ("disabled","ram","disk","adaptive"):
+for mode in ("disabled","ram","disk","adaptive","cost"):
     database=root/("native-"+mode)
     shutil.copytree(root/"base-native",database)
     run({"backend":"native","mode":mode,"database":str(database)})
@@ -111,4 +118,4 @@ result={"scope":"native direct-API service experiment; no offered-load capacity 
         "sqlite_library_sha256":hashlib.sha256(sqlite_library.read_bytes()).hexdigest(),
         "records":records}
 (root/"direct-results.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
-print(json.dumps({"result":str(root/"direct-results.json"),"six_arms_equal":True}))
+print(json.dumps({"result":str(root/"direct-results.json"),"all_seven_arms_equal":True}))

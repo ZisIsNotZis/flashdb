@@ -23,7 +23,10 @@ impl Database {
     /// private writes. Parameters, arithmetic and row identities stay server-side.
     pub fn execute_input(&mut self, input: &AtomicInput) -> io::Result<AtomicExecution> {
         self.validate_input(input)?;
-        self.execute_input_validated(input)
+        let timing = self.grouping.begin(1);
+        let result = self.execute_input_validated(input);
+        self.grouping.finish(timing);
+        result
     }
     pub fn execute_inputs(
         &mut self,

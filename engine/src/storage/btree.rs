@@ -97,6 +97,7 @@ pub(crate) struct Btree {
     // Owned transaction must drop first, including on an abandoned ready group.
     group: Option<WriteTransaction>,
     group_changed: Cell<bool>,
+    unique_available: Cell<bool>,
     database: Database,
     csn: u64,
     next: u64,
@@ -152,7 +153,6 @@ impl Btree {
         txn.set_quick_repair(true);
         {
             txn.open_table(PRIMARY).map_err(error)?;
-            txn.open_table(UNIQUE).map_err(error)?;
             txn.open_table(super::layouts::META).map_err(error)?;
             txn.open_table(super::layouts::data()).map_err(error)?;
             let mut meta = txn.open_table(META).map_err(error)?;
@@ -166,6 +166,7 @@ impl Btree {
             database,
             group: None,
             group_changed: Cell::new(false),
+            unique_available: Cell::new(false),
             csn: 0,
             next: 1,
             submitted: 0,
@@ -202,6 +203,14 @@ impl Btree {
         if next == 0 {
             return Err(error("invalid allocator high-water mark"));
         }
+        let unique_available = {
+            let txn = database.begin_read().map_err(error)?;
+            let available = txn
+                .list_tables()
+                .map_err(error)?
+                .any(|table| table.name() == "flashdb.unique.v1");
+            available
+        };
         let layouts = {
             let txn = database.begin_read().map_err(error)?;
             Layouts::load(&txn.open_table(super::layouts::META).map_err(error)?)?
@@ -210,6 +219,7 @@ impl Btree {
             database,
             group: None,
             group_changed: Cell::new(false),
+            unique_available: Cell::new(unique_available),
             csn,
             next,
             submitted: 0,
@@ -283,6 +293,9 @@ impl Btree {
         field: &[u8],
         value: &[u8],
     ) -> io::Result<Option<u64>> {
+        if !self.unique_available.get() {
+            return Ok(None);
+        }
         let key = crate::keys::unique_prefix(entity, field, value)?;
         if let Some(txn) = &self.group {
             let table = txn.open_table(UNIQUE).map_err(error)?;
@@ -427,7 +440,8 @@ impl Btree {
         if bytes > 8 * 1024 * 1024 {
             return Err(invalid("block expansion exceeds 8 MiB"));
         }
-        if !effects.is_empty() {
+        let unique_effects = !effects.is_empty();
+        if unique_effects {
             let mut unique = txn.open_table(UNIQUE).map_err(error)?;
             let mut resolved = Vec::new();
             for (key, (entity, field, value, changes)) in effects {
@@ -501,6 +515,9 @@ impl Btree {
         self.csn = csn;
         self.next = next;
         self.submitted = self.submitted.saturating_add(bytes);
+        if unique_effects {
+            self.unique_available.set(true);
+        }
         self.group_changed.set(true);
         Ok(Outcome::Committed { csn })
     }

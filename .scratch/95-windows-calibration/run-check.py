@@ -17,6 +17,9 @@ root = pathlib.Path(__file__).parent
 def sources(canonical=False):
     paths = sorted(set([*repo.glob("engine/**/*.rs"), *repo.glob("bench/**/*.rs"), *repo.glob("examples/**/*.json"),
                         repo / "Cargo.lock", repo / "Cargo.toml", repo / "engine/Cargo.toml"]))
+    if any("pytest" in part or part.endswith(".py") for part in command):
+        paths=sorted(set(paths+[*(p for p in repo.glob("harness/**/*.py") if ".venv" not in p.parts),repo/"harness/pyproject.toml",repo/"harness/uv.lock"]+
+            [pathlib.Path(part).resolve() for part in command if part.endswith(".py") and pathlib.Path(part).is_file() and pathlib.Path(part).resolve().is_relative_to(repo)]))
     if "--manifest-path" in command:
         manifest=pathlib.Path(command[command.index("--manifest-path")+1]).resolve()
         if manifest.is_relative_to(repo):
@@ -64,14 +67,19 @@ with (root / (label + ".out")).open("wb") as output:
                 affinity=None
     try:
         status = child.wait(timeout=1200)
+    except subprocess.TimeoutExpired:
+        status=124
     finally:
         if child.poll() is None:
-            child.kill()
+            # This PID still belongs to our live Popen. End only its owned tree.
+            subprocess.run(["taskkill","/PID",str(child.pid),"/T","/F"],
+                capture_output=True,timeout=30,creationflags=subprocess.CREATE_NO_WINDOW)
+            if child.poll() is None:child.kill()
             child.wait(timeout=30)
 after = sources()
 raw = (root / (label + ".out")).read_bytes()
 groups = re.findall(rb"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed", raw)
-result = {"command": command, "exit_code": status, "compile_affinity_mask":affinity,"started_epoch": started,
+result = {"command": command, "runner_sha256":hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest(), "exit_code": status, "compile_affinity_mask":affinity,"started_epoch": started,
           "finished_epoch": time.time(), "source_unchanged": before == after,
           "sources": before, "canonical_sources":canonical_before,
           "source_canonicalization":"CRLF to LF for clean-checkout comparison; unchanged guard still uses raw bytes",

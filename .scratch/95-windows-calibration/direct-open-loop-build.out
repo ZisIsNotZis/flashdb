@@ -1,0 +1,3 @@
+   Compiling flashdb-engine v0.1.0 (D:\vibe\flashdb\engine)
+   Compiling flashdb-direct-read-probe v0.1.0 (D:\vibe\flashdb\.scratch\95-windows-calibration\rust-read-bench)
+    Finished `release` profile [optimized] target(s) in 51.94s

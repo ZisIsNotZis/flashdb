@@ -1,0 +1,761 @@
+{
+  "scope": "native growth beyond explicit page cache, deletion/regrowth/hot replacement and kill after acknowledgement",
+  "timing_valid_for_performance_claim": false,
+  "goal_complete": false,
+  "root": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\endurance-process-1794555241867413400",
+  "page_cache_bytes": 33554432,
+  "initial_rows": 65536,
+  "live_rows_after_recovery": 65536,
+  "logical_live_payload_bytes": 268435456,
+  "phases": [
+    {
+      "name": "grown_256MiB_logical_payload",
+      "file_bytes": 939528192,
+      "diagnostics": {
+        "adaptation": {
+          "budget_bytes": 8388608,
+          "charged_bytes": 0,
+          "enabled": false,
+          "evictions": 0,
+          "indexed_reads": 0,
+          "maintenance_entries_changed": 0,
+          "maintenance_rows_considered": 0,
+          "observed_patterns": 0,
+          "rejected_builds": 0,
+          "representations": 0,
+          "rows_collected": 0,
+          "successful_builds": 0
+        },
+        "grouping": {
+          "estimated_ready_mean": 15.999999999999996,
+          "idle_resets": 0,
+          "last_group_limit": 16,
+          "observed_call_gap_ns": 2964100,
+          "observed_calls": 1024,
+          "observed_group_end_ns": 2622391,
+          "observed_requests": 16384,
+          "observed_stage_ns": 29155,
+          "policy": "adaptive"
+        },
+        "maintenance": {
+          "backend": "btree",
+          "checkpoint_trigger_bytes": 67108864,
+          "checkpoints": 0,
+          "retained_wal_bytes": 0,
+          "rotations": 0,
+          "serving_entries": 0
+        },
+        "physical": {
+          "authoritative_commit_ns": 2291319600,
+          "budget_bytes": 67108864,
+          "budget_refusals": 0,
+          "build_commit_ns": 0,
+          "build_ns": 0,
+          "building": 0,
+          "charged_bytes": 0,
+          "cleanup_ns": 0,
+          "cleanup_rows": 0,
+          "cost_admissions": 0,
+          "cost_evictions": 0,
+          "cost_probes": 0,
+          "cost_samples": 0,
+          "covering_reads": 0,
+          "enabled": false,
+          "entries_changed": 0,
+          "estimated_entry_ns": null,
+          "evictions": 0,
+          "maintenance_ns": 0,
+          "observed_commit_ns": null,
+          "ordered_reads": 0,
+          "policy": "work",
+          "ready": 0,
+          "retiring": 0,
+          "retry_holds": 0,
+          "rows_built": 0,
+          "rows_maintained": 0,
+          "secondary_reads": 0
+        },
+        "revision": 16385,
+        "schema": {
+          "entities": {
+            "E": {
+              "fields": {
+                "n": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "payload": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "n": [
+                  "n"
+                ]
+              }
+            }
+          },
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "deleted_half",
+      "file_bytes": 939528192,
+      "diagnostics": {
+        "adaptation": {
+          "budget_bytes": 8388608,
+          "charged_bytes": 0,
+          "enabled": false,
+          "evictions": 0,
+          "indexed_reads": 0,
+          "maintenance_entries_changed": 0,
+          "maintenance_rows_considered": 0,
+          "observed_patterns": 0,
+          "rejected_builds": 0,
+          "representations": 0,
+          "rows_collected": 0,
+          "successful_builds": 0
+        },
+        "grouping": {
+          "estimated_ready_mean": 15.999999999999996,
+          "idle_resets": 0,
+          "last_group_limit": 16,
+          "observed_call_gap_ns": 2411400,
+          "observed_calls": 1536,
+          "observed_group_end_ns": 1668649,
+          "observed_requests": 24576,
+          "observed_stage_ns": 34665,
+          "policy": "adaptive"
+        },
+        "maintenance": {
+          "backend": "btree",
+          "checkpoint_trigger_bytes": 67108864,
+          "checkpoints": 0,
+          "retained_wal_bytes": 0,
+          "rotations": 0,
+          "serving_entries": 0
+        },
+        "physical": {
+          "authoritative_commit_ns": 3164570800,
+          "budget_bytes": 67108864,
+          "budget_refusals": 0,
+          "build_commit_ns": 0,
+          "build_ns": 0,
+          "building": 0,
+          "charged_bytes": 0,
+          "cleanup_ns": 0,
+          "cleanup_rows": 0,
+          "cost_admissions": 0,
+          "cost_evictions": 0,
+          "cost_probes": 0,
+          "cost_samples": 0,
+          "covering_reads": 0,
+          "enabled": false,
+          "entries_changed": 0,
+          "estimated_entry_ns": null,
+          "evictions": 0,
+          "maintenance_ns": 0,
+          "observed_commit_ns": null,
+          "ordered_reads": 0,
+          "policy": "work",
+          "ready": 0,
+          "retiring": 0,
+          "retry_holds": 0,
+          "rows_built": 0,
+          "rows_maintained": 0,
+          "secondary_reads": 0
+        },
+        "revision": 24577,
+        "schema": {
+          "entities": {
+            "E": {
+              "fields": {
+                "n": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "payload": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "n": [
+                  "n"
+                ]
+              }
+            }
+          },
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "regrown_same_live_payload",
+      "file_bytes": 939528192,
+      "diagnostics": {
+        "adaptation": {
+          "budget_bytes": 8388608,
+          "charged_bytes": 0,
+          "enabled": false,
+          "evictions": 0,
+          "indexed_reads": 0,
+          "maintenance_entries_changed": 0,
+          "maintenance_rows_considered": 0,
+          "observed_patterns": 0,
+          "rejected_builds": 0,
+          "representations": 0,
+          "rows_collected": 0,
+          "successful_builds": 0
+        },
+        "grouping": {
+          "estimated_ready_mean": 15.999999999999996,
+          "idle_resets": 0,
+          "last_group_limit": 16,
+          "observed_call_gap_ns": 3339800,
+          "observed_calls": 2048,
+          "observed_group_end_ns": 2498198,
+          "observed_requests": 32768,
+          "observed_stage_ns": 29945,
+          "policy": "adaptive"
+        },
+        "maintenance": {
+          "backend": "btree",
+          "checkpoint_trigger_bytes": 67108864,
+          "checkpoints": 0,
+          "retained_wal_bytes": 0,
+          "rotations": 0,
+          "serving_entries": 0
+        },
+        "physical": {
+          "authoritative_commit_ns": 4812483500,
+          "budget_bytes": 67108864,
+          "budget_refusals": 0,
+          "build_commit_ns": 0,
+          "build_ns": 0,
+          "building": 0,
+          "charged_bytes": 0,
+          "cleanup_ns": 0,
+          "cleanup_rows": 0,
+          "cost_admissions": 0,
+          "cost_evictions": 0,
+          "cost_probes": 0,
+          "cost_samples": 0,
+          "covering_reads": 0,
+          "enabled": false,
+          "entries_changed": 0,
+          "estimated_entry_ns": null,
+          "evictions": 0,
+          "maintenance_ns": 0,
+          "observed_commit_ns": null,
+          "ordered_reads": 0,
+          "policy": "work",
+          "ready": 0,
+          "retiring": 0,
+          "retry_holds": 0,
+          "rows_built": 0,
+          "rows_maintained": 0,
+          "secondary_reads": 0
+        },
+        "revision": 32769,
+        "schema": {
+          "entities": {
+            "E": {
+              "fields": {
+                "n": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "payload": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "n": [
+                  "n"
+                ]
+              }
+            }
+          },
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "hot_replace_0",
+      "file_bytes": 939528192,
+      "diagnostics": {
+        "adaptation": {
+          "budget_bytes": 8388608,
+          "charged_bytes": 0,
+          "enabled": false,
+          "evictions": 0,
+          "indexed_reads": 0,
+          "maintenance_entries_changed": 0,
+          "maintenance_rows_considered": 0,
+          "observed_patterns": 0,
+          "rejected_builds": 0,
+          "representations": 0,
+          "rows_collected": 0,
+          "successful_builds": 0
+        },
+        "grouping": {
+          "estimated_ready_mean": 15.999999999999996,
+          "idle_resets": 0,
+          "last_group_limit": 16,
+          "observed_call_gap_ns": 1946500,
+          "observed_calls": 2112,
+          "observed_group_end_ns": 1591389,
+          "observed_requests": 33792,
+          "observed_stage_ns": 9192,
+          "policy": "adaptive"
+        },
+        "maintenance": {
+          "backend": "btree",
+          "checkpoint_trigger_bytes": 67108864,
+          "checkpoints": 0,
+          "retained_wal_bytes": 0,
+          "rotations": 0,
+          "serving_entries": 0
+        },
+        "physical": {
+          "authoritative_commit_ns": 4908971600,
+          "budget_bytes": 67108864,
+          "budget_refusals": 0,
+          "build_commit_ns": 0,
+          "build_ns": 0,
+          "building": 0,
+          "charged_bytes": 0,
+          "cleanup_ns": 0,
+          "cleanup_rows": 0,
+          "cost_admissions": 0,
+          "cost_evictions": 0,
+          "cost_probes": 0,
+          "cost_samples": 0,
+          "covering_reads": 0,
+          "enabled": false,
+          "entries_changed": 0,
+          "estimated_entry_ns": null,
+          "evictions": 0,
+          "maintenance_ns": 0,
+          "observed_commit_ns": null,
+          "ordered_reads": 0,
+          "policy": "work",
+          "ready": 0,
+          "retiring": 0,
+          "retry_holds": 0,
+          "rows_built": 0,
+          "rows_maintained": 0,
+          "secondary_reads": 0
+        },
+        "revision": 33793,
+        "schema": {
+          "entities": {
+            "E": {
+              "fields": {
+                "n": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "payload": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "n": [
+                  "n"
+                ]
+              }
+            }
+          },
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "hot_replace_1",
+      "file_bytes": 939528192,
+      "diagnostics": {
+        "adaptation": {
+          "budget_bytes": 8388608,
+          "charged_bytes": 0,
+          "enabled": false,
+          "evictions": 0,
+          "indexed_reads": 0,
+          "maintenance_entries_changed": 0,
+          "maintenance_rows_considered": 0,
+          "observed_patterns": 0,
+          "rejected_builds": 0,
+          "representations": 0,
+          "rows_collected": 0,
+          "successful_builds": 0
+        },
+        "grouping": {
+          "estimated_ready_mean": 15.999999999999996,
+          "idle_resets": 0,
+          "last_group_limit": 16,
+          "observed_call_gap_ns": 1995700,
+          "observed_calls": 2176,
+          "observed_group_end_ns": 1577381,
+          "observed_requests": 34816,
+          "observed_stage_ns": 10290,
+          "policy": "adaptive"
+        },
+        "maintenance": {
+          "backend": "btree",
+          "checkpoint_trigger_bytes": 67108864,
+          "checkpoints": 0,
+          "retained_wal_bytes": 0,
+          "rotations": 0,
+          "serving_entries": 0
+        },
+        "physical": {
+          "authoritative_commit_ns": 5008192700,
+          "budget_bytes": 67108864,
+          "budget_refusals": 0,
+          "build_commit_ns": 0,
+          "build_ns": 0,
+          "building": 0,
+          "charged_bytes": 0,
+          "cleanup_ns": 0,
+          "cleanup_rows": 0,
+          "cost_admissions": 0,
+          "cost_evictions": 0,
+          "cost_probes": 0,
+          "cost_samples": 0,
+          "covering_reads": 0,
+          "enabled": false,
+          "entries_changed": 0,
+          "estimated_entry_ns": null,
+          "evictions": 0,
+          "maintenance_ns": 0,
+          "observed_commit_ns": null,
+          "ordered_reads": 0,
+          "policy": "work",
+          "ready": 0,
+          "retiring": 0,
+          "retry_holds": 0,
+          "rows_built": 0,
+          "rows_maintained": 0,
+          "secondary_reads": 0
+        },
+        "revision": 34817,
+        "schema": {
+          "entities": {
+            "E": {
+              "fields": {
+                "n": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "payload": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "n": [
+                  "n"
+                ]
+              }
+            }
+          },
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "hot_replace_2",
+      "file_bytes": 939528192,
+      "diagnostics": {
+        "adaptation": {
+          "budget_bytes": 8388608,
+          "charged_bytes": 0,
+          "enabled": false,
+          "evictions": 0,
+          "indexed_reads": 0,
+          "maintenance_entries_changed": 0,
+          "maintenance_rows_considered": 0,
+          "observed_patterns": 0,
+          "rejected_builds": 0,
+          "representations": 0,
+          "rows_collected": 0,
+          "successful_builds": 0
+        },
+        "grouping": {
+          "estimated_ready_mean": 15.999999999999996,
+          "idle_resets": 0,
+          "last_group_limit": 16,
+          "observed_call_gap_ns": 1913900,
+          "observed_calls": 2240,
+          "observed_group_end_ns": 1479466,
+          "observed_requests": 35840,
+          "observed_stage_ns": 9013,
+          "policy": "adaptive"
+        },
+        "maintenance": {
+          "backend": "btree",
+          "checkpoint_trigger_bytes": 67108864,
+          "checkpoints": 0,
+          "retained_wal_bytes": 0,
+          "rotations": 0,
+          "serving_entries": 0
+        },
+        "physical": {
+          "authoritative_commit_ns": 5108104200,
+          "budget_bytes": 67108864,
+          "budget_refusals": 0,
+          "build_commit_ns": 0,
+          "build_ns": 0,
+          "building": 0,
+          "charged_bytes": 0,
+          "cleanup_ns": 0,
+          "cleanup_rows": 0,
+          "cost_admissions": 0,
+          "cost_evictions": 0,
+          "cost_probes": 0,
+          "cost_samples": 0,
+          "covering_reads": 0,
+          "enabled": false,
+          "entries_changed": 0,
+          "estimated_entry_ns": null,
+          "evictions": 0,
+          "maintenance_ns": 0,
+          "observed_commit_ns": null,
+          "ordered_reads": 0,
+          "policy": "work",
+          "ready": 0,
+          "retiring": 0,
+          "retry_holds": 0,
+          "rows_built": 0,
+          "rows_maintained": 0,
+          "secondary_reads": 0
+        },
+        "revision": 35841,
+        "schema": {
+          "entities": {
+            "E": {
+              "fields": {
+                "n": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "payload": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "n": [
+                  "n"
+                ]
+              }
+            }
+          },
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "hot_replace_3",
+      "file_bytes": 939528192,
+      "diagnostics": {
+        "adaptation": {
+          "budget_bytes": 8388608,
+          "charged_bytes": 0,
+          "enabled": false,
+          "evictions": 0,
+          "indexed_reads": 0,
+          "maintenance_entries_changed": 0,
+          "maintenance_rows_considered": 0,
+          "observed_patterns": 0,
+          "rejected_builds": 0,
+          "representations": 0,
+          "rows_collected": 0,
+          "successful_builds": 0
+        },
+        "grouping": {
+          "estimated_ready_mean": 15.999999999999996,
+          "idle_resets": 0,
+          "last_group_limit": 16,
+          "observed_call_gap_ns": 1979300,
+          "observed_calls": 2304,
+          "observed_group_end_ns": 1819966,
+          "observed_requests": 36864,
+          "observed_stage_ns": 13055,
+          "policy": "adaptive"
+        },
+        "maintenance": {
+          "backend": "btree",
+          "checkpoint_trigger_bytes": 67108864,
+          "checkpoints": 0,
+          "retained_wal_bytes": 0,
+          "rotations": 0,
+          "serving_entries": 0
+        },
+        "physical": {
+          "authoritative_commit_ns": 5233168500,
+          "budget_bytes": 67108864,
+          "budget_refusals": 0,
+          "build_commit_ns": 0,
+          "build_ns": 0,
+          "building": 0,
+          "charged_bytes": 0,
+          "cleanup_ns": 0,
+          "cleanup_rows": 0,
+          "cost_admissions": 0,
+          "cost_evictions": 0,
+          "cost_probes": 0,
+          "cost_samples": 0,
+          "covering_reads": 0,
+          "enabled": false,
+          "entries_changed": 0,
+          "estimated_entry_ns": null,
+          "evictions": 0,
+          "maintenance_ns": 0,
+          "observed_commit_ns": null,
+          "ordered_reads": 0,
+          "policy": "work",
+          "ready": 0,
+          "retiring": 0,
+          "retry_holds": 0,
+          "rows_built": 0,
+          "rows_maintained": 0,
+          "secondary_reads": 0
+        },
+        "revision": 36865,
+        "schema": {
+          "entities": {
+            "E": {
+              "fields": {
+                "n": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "payload": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "n": [
+                  "n"
+                ]
+              }
+            }
+          },
+          "version": 1
+        }
+      }
+    }
+  ],
+  "max_sampled_rss": 59854848,
+  "max_sampled_private": 47251456,
+  "sample_count": 90,
+  "process_io_last_sample": {
+    "epoch": 1794555253.1846848,
+    "rss": 57708544,
+    "private": 45182976,
+    "read_bytes": 689882962,
+    "write_bytes": 1059176894
+  },
+  "os_file_cache_bytes": null,
+  "reopened": {
+    "adaptation": {
+      "budget_bytes": 8388608,
+      "charged_bytes": 0,
+      "enabled": false,
+      "evictions": 0,
+      "indexed_reads": 0,
+      "maintenance_entries_changed": 0,
+      "maintenance_rows_considered": 0,
+      "observed_patterns": 0,
+      "rejected_builds": 0,
+      "representations": 0,
+      "rows_collected": 0,
+      "successful_builds": 0
+    },
+    "grouping": {
+      "estimated_ready_mean": 1.0,
+      "idle_resets": 0,
+      "last_group_limit": null,
+      "observed_call_gap_ns": null,
+      "observed_calls": 0,
+      "observed_group_end_ns": null,
+      "observed_requests": 0,
+      "observed_stage_ns": null,
+      "policy": "fixed16"
+    },
+    "maintenance": {
+      "backend": "btree",
+      "checkpoint_trigger_bytes": 67108864,
+      "checkpoints": 0,
+      "retained_wal_bytes": 0,
+      "rotations": 0,
+      "serving_entries": 0
+    },
+    "physical": {
+      "authoritative_commit_ns": 0,
+      "budget_bytes": 67108864,
+      "budget_refusals": 0,
+      "build_commit_ns": 0,
+      "build_ns": 0,
+      "building": 0,
+      "charged_bytes": 0,
+      "cleanup_ns": 0,
+      "cleanup_rows": 0,
+      "cost_admissions": 0,
+      "cost_evictions": 0,
+      "cost_probes": 0,
+      "cost_samples": 0,
+      "covering_reads": 0,
+      "enabled": false,
+      "entries_changed": 0,
+      "estimated_entry_ns": null,
+      "evictions": 0,
+      "maintenance_ns": 0,
+      "observed_commit_ns": null,
+      "ordered_reads": 0,
+      "policy": "work",
+      "ready": 0,
+      "retiring": 0,
+      "retry_holds": 0,
+      "rows_built": 0,
+      "rows_maintained": 0,
+      "secondary_reads": 0
+    },
+    "revision": 36865,
+    "schema": {
+      "entities": {
+        "E": {
+          "fields": {
+            "n": {
+              "nullable": false,
+              "type": "integer"
+            },
+            "payload": {
+              "nullable": false,
+              "type": "text"
+            }
+          },
+          "unique": {
+            "n": [
+              "n"
+            ]
+          }
+        }
+      },
+      "version": 1
+    }
+  },
+  "sha256": {
+    ".scratch\\95-windows-calibration\\check-endurance-process.py": "f8314e076a30c0604e2cd87b0d5aa4504e145114911f5c88aa0dbd871237a0b7",
+    ".scratch\\95-windows-calibration\\endurance-process-1794555241867413400\\schema.json": "deb794f6fdcb4fcac9aa7e27b1e3f5b1b00dce667b5a8489e38b91e328a35da2",
+    "target\\release\\flashdb-db.exe": "659dc95e30f4780897509d2cec502a6b90ebab47b26a37a053444708e301e2ed",
+    "target\\release\\flashdb-session.exe": "8ebb9eb31fe33659dc3f830f2accefa364b5f0ce614ed55f6428839f9165445e"
+  }
+}
