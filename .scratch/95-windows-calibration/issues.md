@@ -109,3 +109,22 @@ or a fair ordinary PostgreSQL/SQLite performance result.
   or performance claim follows.
 - Current full Python harness: 232 passed, one skipped. Pytest reports old unrelated global Temp
   garbage cleanup warnings; no unrelated directories were removed.
+
+- `pagination-current.json`: the initial three new cases failed because their fixture created
+  the very directory that Database::create correctly requires to be absent. Fixed isolation with
+  a fresh owned parent and an absent child, without relaxing instance creation. Also made the
+  invalid-cursor mutation otherwise valid so rejection actually distinguishes cursor validation.
+- `pagination-identity-fixed.json`: 46 tests passed on unchanged sources/fixtures, including
+  null-first compound pages, identity ties, hidden sort columns, deleted boundaries and returning
+  continuations. One-row logical selectors now accept `_ref` and check all remaining predicates
+  against both private inserts and committed rows.
+- The focused SQL/pacer suite passes 12 tests including ordinary SQL compound keysets. A focused
+  run exposed an import-order dependency hidden by the full suite; pytest now explicitly adds
+  the harness root to pythonpath, making root-launched focused checks independent of collection
+  order. The corrected command passes without relying on another test to edit sys.path.
+
+- `pagination-bounded.json`: 193 tests passed on unchanged sources/fixtures. Cursor metadata
+  is included in the batch encoded budget, independently of its allocation charge; omitted output
+  retains outcomes and drops its cursors. Empty B-tree groups now abort rather than commit when
+  neither business nor physical state changed. A fault-injection test proves a condition-only
+  group does not consume the next write barrier; physical-only builds still mark the group dirty.

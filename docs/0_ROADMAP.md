@@ -54,8 +54,10 @@ Optional typed references and reverse uniqueness now validate that same final st
 Reverse traversal streams to the first useful witness; undeclared references create no checks
 or reverse entries, and the B-tree reverse table is lazy. `references-current.json` passed 187
 source/fixture-fingerprinted tests, including parent deletion, identity domains, atomic reverse
-swaps, rollback and recovery. Broad ordered projections/keyset paging, measured net-cost selection
-and learned arrival/grouping remain real gaps. Do not let benchmark scaffolding replace the product again: ordinary SQL joins
+swaps, rollback and recovery. Logical keyset paging now returns typed continuations independent of physical layout, with
+shared row/metadata budgets. `pagination-bounded.json` passed 193 source/fixture-fingerprinted
+tests. Broad ordered projections, measured net-cost selection and learned arrival/grouping remain
+real gaps. Do not let benchmark scaffolding replace the product again: ordinary SQL joins
 now use an indexable composite semijoin; verify real three-engine results before any timing claim.
 Fresh PostgreSQL comparison clusters must share the other arms' D: volume.
 

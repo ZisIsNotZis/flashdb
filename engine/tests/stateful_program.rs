@@ -195,3 +195,34 @@ fn batch_preflight_validates_later_program_shapes_before_any_request_commits() {
         std::fs::remove_dir_all(path).unwrap();
     }
 }
+
+#[test]
+fn one_row_identity_selectors_see_private_inserts_and_check_every_remaining_predicate() {
+    for backend in [StorageBackend::Legacy, StorageBackend::Btree] {
+        let (path, mut db) = setup(backend);
+        let program = |expected| {
+            input(json!({"steps":[
+                {"op":"insert","entity":"Order","row":{"order_no":{"value":"bound"},"total":{"value":7}},"bind":"identity"},
+                {"op":"read_one","entity":"Order","where":{"_ref":{"var":"identity"},"order_no":{"value":expected}},"select":["total","_ref"],"bind":"found"},
+                {"op":"adjust_one","entity":"Order","where":{"_ref":{"var":"found","path":"/_ref"}},"field":"total","delta":{"var":"found","path":"/total"}}
+            ]}))
+        };
+        let revision = db.revision();
+        assert_eq!(
+            db.execute_input(&program("different")).unwrap().main,
+            AtomicOutcome::ConditionFailed
+        );
+        assert_eq!(db.revision(), revision);
+        assert!(rows(&db, "Order", json!(["total"])).is_empty());
+        assert!(matches!(
+            db.execute_input(&program("bound")).unwrap().main,
+            AtomicOutcome::Committed { .. }
+        ));
+        assert_eq!(
+            rows(&db, "Order", json!(["total"])),
+            vec![json!({"total":14})]
+        );
+        drop(db);
+        std::fs::remove_dir_all(path).unwrap();
+    }
+}

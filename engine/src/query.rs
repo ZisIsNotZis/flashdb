@@ -41,6 +41,59 @@ pub struct Find {
     pub select: Vec<String>,
     pub order_by: Vec<String>,
     pub limit: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<Binding>,
+}
+
+/// Exclusive logical position in the requested ascending order. It contains no
+/// page/file address and does not promise a historical snapshot between calls.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct PageCursor {
+    pub values: Vec<Value>,
+    pub reference: u64,
+}
+impl Find {
+    pub(crate) fn page_cursor(
+        &self,
+        params: &BTreeMap<String, Value>,
+    ) -> io::Result<Option<PageCursor>> {
+        let Some(binding) = &self.after else {
+            return Ok(None);
+        };
+        let value = binding.resolve(params)?;
+        if value.is_null() {
+            return Ok(None);
+        }
+        crate::budget::validate_value(value)?;
+        crate::budget::encoded_size(value, MAX_DOC_BYTES, "page cursor exceeds 64 KiB")?;
+        let cursor: PageCursor = serde_json::from_value(value.clone())
+            .map_err(|error| invalid(format!("invalid page cursor: {error}")))?;
+        if cursor.reference == 0 || cursor.values.len() != self.order_by.len() {
+            return Err(invalid(
+                "page cursor requires one value per order field and a positive identity",
+            ));
+        }
+        for value in &cursor.values {
+            atom(value)?;
+        }
+        Ok(Some(cursor))
+    }
+}
+
+pub(crate) fn continuations_charge(cursors: &BTreeMap<String, PageCursor>) -> usize {
+    cursors.iter().fold(1024usize, |total, (name, cursor)| {
+        total
+            .saturating_add(256 + name.capacity())
+            .saturating_add(cursor.values.capacity() * std::mem::size_of::<Value>())
+            .saturating_add(
+                cursor
+                    .values
+                    .iter()
+                    .map(crate::budget::heap)
+                    .fold(0usize, usize::saturating_add),
+            )
+    })
 }
 
 /// An explicit literal or parameter reference; strings are never parsed as code.
@@ -81,9 +134,14 @@ pub struct ReadPlan {
 pub struct ReadExecution {
     /// Compact JSON size of `blocks`, including keys and separators.
     pub encoded_result_bytes: usize,
+    #[serde(skip)]
+    pub(crate) encoded_continuation_bytes: usize,
     pub blocks: BTreeMap<String, Vec<Value>>,
     /// Separate diagnostics, not required application input or physical hints.
     pub work: BTreeMap<String, ReadWork>,
+    /// Present only when that block has further matching rows after its limit.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub continuations: BTreeMap<String, PageCursor>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -110,6 +168,9 @@ pub(crate) fn validate_binding_budget(
         for binding in block.find.predicates.values() {
             crate::budget::validate_value(binding.resolve(params)?)?;
         }
+        if let Some(binding) = &block.find.after {
+            crate::budget::validate_value(binding.resolve(params)?)?;
+        }
     }
     Ok(())
 }
@@ -128,6 +189,22 @@ enum Atom {
     Bool(bool),
     Integer(i128),
     Text(String),
+}
+impl Atom {
+    fn value(&self) -> Value {
+        match self {
+            Self::Null => Value::Null,
+            Self::Bool(value) => Value::from(*value),
+            Self::Integer(value) => {
+                if let Ok(value) = i64::try_from(*value) {
+                    Value::from(value)
+                } else {
+                    Value::from(u64::try_from(*value).expect("JSON integer domain"))
+                }
+            }
+            Self::Text(value) => Value::from(value.clone()),
+        }
+    }
 }
 
 fn selected_charge(key: &(Vec<Atom>, u64), value: &Value) -> usize {
@@ -189,6 +266,7 @@ impl ReadPlan {
                 return Err(invalid("invalid block or entity name"));
             }
             let f = &block.find;
+            f.page_cursor(&request.params)?;
             if !(1..=MAX_ROWS).contains(&f.limit) || f.select.is_empty() || f.order_by.is_empty() {
                 return Err(invalid(
                     "find requires projection, ordering and limit in 1..1000",
@@ -273,9 +351,24 @@ impl ReadPlan {
         let mut work = BTreeMap::new();
         let mut result_bytes = 2usize;
         let mut retained_bytes = 1024usize;
+        let mut continuations = BTreeMap::new();
         for key in &self.order {
             let started = std::time::Instant::now();
             let f = &self.request.blocks[key].find;
+            let after = f
+                .page_cursor(&self.request.params)?
+                .map(|cursor| {
+                    Ok::<_, io::Error>((
+                        cursor
+                            .values
+                            .iter()
+                            .map(atom)
+                            .collect::<io::Result<Vec<_>>>()?,
+                        cursor.reference,
+                    ))
+                })
+                .transpose()?;
+            let mut eligible = 0usize;
             let mut stats = ReadWork {
                 access_path: "scan",
                 ..ReadWork::default()
@@ -368,6 +461,10 @@ impl ReadPlan {
                         .map(|field| atom(row.get(field).unwrap_or(&Value::Null)))
                         .collect::<io::Result<Vec<_>>>()?;
                     let position = (sort, handle);
+                    if after.as_ref().is_some_and(|after| &position <= after) {
+                        return Ok(());
+                    }
+                    eligible += 1;
                     if selected.len() == f.limit
                         && selected
                             .last_key_value()
@@ -423,6 +520,20 @@ impl ReadPlan {
             } else {
                 stats.access_path = "empty_dependency";
             }
+            if eligible > f.limit {
+                if let Some(((sort, reference), _)) = selected.last_key_value() {
+                    let cursor = PageCursor {
+                        values: sort.iter().map(Atom::value).collect(),
+                        reference: *reference,
+                    };
+                    retained_bytes = retained_bytes.saturating_add(
+                        256 + key.len()
+                            + cursor.values.capacity() * std::mem::size_of::<Value>()
+                            + cursor.values.iter().map(crate::budget::heap).sum::<usize>(),
+                    );
+                    continuations.insert(key.clone(), cursor);
+                }
+            }
             let rows: Vec<_> = selected.into_values().collect();
             stats.rows_returned = rows.len();
             result_bytes += crate::budget::encoded_size(
@@ -446,10 +557,21 @@ impl ReadPlan {
             stats.elapsed_ns = started.elapsed().as_nanos().min(u64::MAX as u128) as u64;
             work.insert(key.clone(), stats);
         }
+        let encoded_continuation_bytes = if continuations.is_empty() {
+            0
+        } else {
+            crate::budget::encoded_size(
+                &continuations,
+                MAX_RESULT_BYTES,
+                "read continuation metadata exceeds 4 MiB",
+            )?
+        };
         Ok(ReadExecution {
             blocks,
             work,
             encoded_result_bytes: result_bytes,
+            continuations,
+            encoded_continuation_bytes,
         })
     }
 }

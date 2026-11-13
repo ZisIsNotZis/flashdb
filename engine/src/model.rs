@@ -132,6 +132,8 @@ pub struct AtomicExecution {
     pub returned: Option<BTreeMap<String, Vec<Value>>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub read_error: Option<ReadFailure>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub continuations: Option<BTreeMap<String, crate::query::PageCursor>>,
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -428,6 +430,13 @@ impl Catalog {
                     return Err(invalid("one-row mutation requires a nonempty selector"));
                 }
                 for (field, value) in predicates {
+                    if field == "_ref" {
+                        if !value.is_null() && value.as_i64().is_none() && value.as_u64().is_none()
+                        {
+                            return Err(invalid("identity selector requires an integer or null"));
+                        }
+                        continue;
+                    }
                     let declared = definition
                         .fields
                         .get(field)
@@ -487,10 +496,14 @@ impl Catalog {
         predicates: &BTreeMap<String, Value>,
         projected: &BTreeMap<(String, u64), Option<Map<String, Value>>>,
     ) -> io::Result<Option<u64>> {
-        let matches = |row: &Map<String, Value>| {
-            predicates
-                .iter()
-                .all(|(field, value)| row.get(field) == Some(value))
+        let matches = |reference: u64, row: &Map<String, Value>| {
+            predicates.iter().all(|(field, value)| {
+                if field == "_ref" {
+                    value == &Value::from(reference)
+                } else {
+                    row.get(field) == Some(value)
+                }
+            })
         };
         let mut found = None;
         let mut accept = |reference| -> io::Result<()> {
@@ -501,9 +514,29 @@ impl Catalog {
             Ok(())
         };
         for ((name, reference), row) in projected {
-            if name == entity && row.as_ref().is_some_and(&matches) {
+            if name == entity && row.as_ref().is_some_and(|row| matches(*reference, row)) {
                 accept(*reference)?;
             }
+        }
+        if let Some(identity) = predicates.get("_ref") {
+            if let Some(reference) = identity.as_u64() {
+                if !projected.contains_key(&(entity.to_owned(), reference)) {
+                    if let Some(doc) = engine.get(entity.as_bytes(), reference)? {
+                        if doc.len() > 65_536 {
+                            return Err(io::Error::new(
+                                ErrorKind::InvalidData,
+                                "stored row exceeds 64 KiB",
+                            ));
+                        }
+                        let row: Map<String, Value> = serde_json::from_slice(&doc)
+                            .map_err(|e| io::Error::new(ErrorKind::InvalidData, e))?;
+                        if matches(reference, &row) {
+                            accept(reference)?;
+                        }
+                    }
+                }
+            }
+            return Ok(found);
         }
         let definition = &self.schema.entities[entity];
         // An ordinary declared candidate key is usable without exposing its
@@ -531,7 +564,7 @@ impl Catalog {
                     }
                     let row: Map<String, Value> = serde_json::from_slice(&doc)
                         .map_err(|e| io::Error::new(ErrorKind::InvalidData, e))?;
-                    if matches(&row) {
+                    if matches(reference, &row) {
                         accept(reference)?;
                     }
                 }
@@ -549,7 +582,7 @@ impl Catalog {
                 }
                 let row: Map<String, Value> = serde_json::from_slice(doc)
                     .map_err(|e| io::Error::new(ErrorKind::InvalidData, e))?;
-                if matches(&row) {
+                if matches(reference, &row) {
                     accept(reference)?;
                 }
                 Ok(())
@@ -563,6 +596,36 @@ impl Catalog {
 mod failure_tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn read_only_or_rejected_groups_do_not_consume_a_write_barrier() {
+        for backend in [StorageBackend::Legacy, StorageBackend::Btree] {
+            let root = crate::platform::test_directory("no-op-barrier");
+            let path = root.join("database");
+            let schema: Schema = serde_json::from_value(
+                json!({"version":1,"entities":{"E":{"fields":{"n":{"type":"integer"}}}}}),
+            )
+            .unwrap();
+            let mut db = Database::create_with_backend(&path, schema, backend).unwrap();
+            let missing: AtomicRequest = serde_json::from_value(
+                json!({"mutations":[{"op":"delete","entity":"E","reference":999}]}),
+            )
+            .unwrap();
+            db.engine.arm_sync_error();
+            let result = db.execute_batch(&[missing]).unwrap();
+            assert_eq!(result.durability_groups, 0);
+            assert_eq!(result.requests[0].main, AtomicOutcome::ConditionFailed);
+            let write: AtomicRequest = serde_json::from_value(
+                json!({"mutations":[{"op":"insert","entity":"E","row":{"n":1}}]}),
+            )
+            .unwrap();
+            let failure = db.execute_batch(&[write]).unwrap_err();
+            assert!(failure.source.to_string().contains("injected"));
+            assert!(failure.durable.is_empty());
+            drop(db);
+            std::fs::remove_dir_all(root).unwrap();
+        }
+    }
 
     #[test]
     fn failed_batch_sync_does_not_acknowledge_published_but_unsynced_rows() {
@@ -760,12 +823,18 @@ impl Database {
         let mut returned = None;
         let mut returned_bytes = 0;
         let mut read_error = None;
+        let mut continuations = None;
         if succeeded {
             if let Some(query) = returning {
                 match self.read(query.clone()) {
                     Ok(result) => {
-                        returned_bytes = result.encoded_result_bytes;
+                        returned_bytes = result
+                            .encoded_result_bytes
+                            .saturating_add(result.encoded_continuation_bytes);
                         returned = Some(result.blocks);
+                        if !result.continuations.is_empty() {
+                            continuations = Some(result.continuations);
+                        }
                     }
                     Err(error) => {
                         let requires_reopen = error.kind() != ErrorKind::InvalidInput;
@@ -784,6 +853,7 @@ impl Database {
             on_condition_miss,
             returned,
             read_error,
+            continuations,
         })
     }
 
@@ -861,12 +931,20 @@ impl Database {
                     .returned
                     .as_ref()
                     .map(crate::budget::blocks)
-                    .unwrap_or(0);
+                    .unwrap_or(0)
+                    .saturating_add(
+                        outcome
+                            .continuations
+                            .as_ref()
+                            .map(crate::query::continuations_charge)
+                            .unwrap_or(0),
+                    );
                 let allocation_overflow =
                     returned_allocation.saturating_add(allocation) > crate::budget::WORKING_BYTES;
                 if returned_bytes + outcome.returned_bytes > 16 * 1024 * 1024 || allocation_overflow
                 {
                     outcome.returned = None;
+                    outcome.continuations = None;
                     outcome.returned_bytes = 0;
                     outcome.read_error = Some(ReadFailure {
                         message: if allocation_overflow {"batch returned allocation exceeds 32 MiB; write outcome remains authoritative"} else {"batch returned data exceeds 16 MiB; write outcome remains authoritative"}.into(),
@@ -961,6 +1039,30 @@ impl Database {
                 };
                 if !valid {
                     return Err(invalid("predicate type differs from its schema field"));
+                }
+            }
+            if let Some(cursor) = find.page_cursor(&request.params)? {
+                for (field, value) in find.order_by.iter().zip(&cursor.values) {
+                    if value.is_null() {
+                        continue;
+                    }
+                    let kind = if field == "_ref" {
+                        &FieldType::Reference
+                    } else {
+                        &entity.fields[field].kind
+                    };
+                    let valid = match kind {
+                        FieldType::Text => value.is_string(),
+                        FieldType::Integer => value.as_i64().is_some(),
+                        FieldType::Boolean => value.is_boolean(),
+                        FieldType::Reference => {
+                            value.as_u64().is_some_and(|reference| reference > 0)
+                        }
+                        FieldType::Json => false,
+                    };
+                    if !valid {
+                        return Err(invalid("cursor type differs from its schema order field"));
+                    }
                 }
             }
             if let Some(join) = &find.join {

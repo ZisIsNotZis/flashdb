@@ -106,6 +106,37 @@ def compile_request(request: dict, dialect: str, catalog=None) -> tuple[str, tup
             # the whole child table in the measured direct-API probe.
             where.append('(' + ','.join(left) + ') IN (SELECT ' + ','.join(right) +
                          ' FROM ' + quote(aliases[join['from']]) + ' p)')
+        if expression := find.get('after'):
+            if set(expression)=={'param'}:
+                cursor=params[expression['param']]
+            elif set(expression)=={'value'}:
+                cursor=expression['value']
+            else:
+                raise ValueError('invalid cursor binding')
+            if cursor is not None:
+                if (not isinstance(cursor,dict) or set(cursor)!={'values','reference'}
+                        or not isinstance(cursor['values'],list) or len(cursor['values'])!=len(sort)
+                        or type(cursor['reference']) is not int or cursor['reference']<=0):
+                    raise ValueError('invalid page cursor')
+                # Null-first lexicographic order, then stable logical identity.
+                alternatives=[]
+                for position in range(len(sort)+1):
+                    terms=[]
+                    for field,value in zip(sort[:position],cursor['values'][:position]):
+                        column='d.'+quote('_handle' if field=='_ref' else field)
+                        if value is None: terms.append(column+' IS NULL')
+                        else: terms.append(column+'='+placeholder);bindings.append(value)
+                    if position==len(sort):
+                        terms.append('d._handle>'+placeholder);bindings.append(cursor['reference'])
+                    else:
+                        field,value=sort[position],cursor['values'][position]
+                        column='d.'+quote('_handle' if field=='_ref' else field)
+                        if value is None: terms.append(column+' IS NOT NULL')
+                        elif isinstance(value,(str,int,bool)):
+                            terms.append(column+'>'+placeholder);bindings.append(value)
+                        else: raise ValueError('unsupported cursor scalar')
+                    alternatives.append('('+' AND '.join(terms)+')')
+                where.append('('+' OR '.join(alternatives)+')')
         ordering = ','.join('d.' + quote('_handle' if field == '_ref' else field) + ' ASC NULLS FIRST' for field in sort) + ',d._handle'
         columns = ','.join('d.' + quote('_handle' if field == '_ref' else field) + ' AS ' + quote(field) for field in projection)
         ordinal = '__fdb_ordinal'

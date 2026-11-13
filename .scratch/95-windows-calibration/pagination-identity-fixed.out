@@ -1,0 +1,90 @@
+   Compiling flashdb-engine v0.1.0 (D:\vibe\flashdb\engine)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 29s
+     Running tests\adaptive_reads.rs (target\debug\deps\adaptive_reads-968f3907edc0e25a.exe)
+
+running 7 tests
+test a_failed_read_charges_collection_work_without_publishing_a_partial_path ... ok
+test broad_repeated_reads_do_not_admit_an_unselective_representation ... ok
+test budget_refusal_and_policy_off_always_use_the_authoritative_scan ... ok
+test changing_access_shapes_replace_old_representations_within_the_slot_budget ... ok
+test learned_composite_associations_preserve_same_parent_row_and_complete_empty_results ... ok
+test repeated_selective_reads_learn_complete_nonunique_paths_and_maintain_every_change ... ok
+test write_growth_evicts_an_over_budget_representation_as_a_whole ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.17s
+
+     Running tests\btree_model.rs (target\debug\deps\btree_model-3e2ece740df2927b.exe)
+
+running 7 tests
+test bounded_registry_reclaims_cold_layouts_after_access_pattern_drift ... ok
+test btree_can_learn_and_keep_secondary_candidates_current_across_mutations ... ok
+test btree_unique_swap_is_validated_by_net_effect_and_conflict_changes_nothing ... ok
+test identity_association_keeps_rows_when_source_documents_exceed_candidate_cache ... ok
+test incremental_covering_build_keeps_updates_deletes_and_late_inserts_consistent ... ok
+test logical_identity_lookup_and_association_are_complete_without_learning ... ok
+test logical_results_match_both_pagers_through_groups_conflicts_guards_and_reopen ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.18s
+
+     Running tests\logical_model.rs (target\debug\deps\logical_model-17e0b25d0ee35792.exe)
+
+running 16 tests
+test automatic_maintenance_runs_between_groups_and_recovers_every_acknowledged_row ... ok
+test batch_input_errors_are_rejected_before_any_commit_without_poisoning ... ok
+test batch_returned_data_is_bounded_without_hiding_write_outcomes ... ok
+test general_reads_reuse_complete_composite_candidate_keys ... ok
+test logical_selectors_use_projected_rows_and_reject_ambiguous_matches ... ok
+test maintenance_failure_precedes_new_business_writes_and_preserves_prior_acks ... ok
+test multiline_guard_failure_discards_every_entitys_staged_changes ... ok
+test nullable_unique_predicates_do_not_claim_a_complete_single_row_probe ... ok
+test one_parameterized_order_call_commits_or_runs_only_its_condition_fallback ... ok
+test optional_constraints_change_semantics_only_when_declared ... ok
+test program_compilation_checks_references_quantities_and_expansion_work ... ok
+test ready_batches_preserve_sequential_results_with_bounded_durability_groups ... ok
+test repeated_adjustments_share_projected_state_and_survive_reopen ... ok
+test returning_is_validated_before_writes_and_reports_committed_output_overflow ... ok
+test runtime_batch_failure_reports_only_the_durable_prefix_and_requires_reopen ... ok
+test schema_validation_and_single_writer_lease_precede_storage_mutation ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.27s
+
+     Running tests\logical_references.rs (target\debug\deps\logical_references-35dbadac975fe955.exe)
+
+running 4 tests
+test references_target_entity_identity_and_restrict_parent_deletion_after_reopen ... ok
+test reverse_maintenance_is_atomic_with_uniques_condition_misses_and_ready_groups ... ok
+test reverse_unique_checks_the_final_owners_and_allows_atomic_swaps_or_nulls ... ok
+test typed_reference_joins_match_only_the_declared_identity_domain ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+
+     Running tests\pagination.rs (target\debug\deps\pagination-49861d92c491e785.exe)
+
+running 3 tests
+test a_cursor_is_a_logical_position_even_after_its_boundary_row_is_deleted ... ok
+test malformed_cursor_is_rejected_before_writes_and_returning_preserves_continuation ... ok
+test pages_cover_nulls_extreme_integers_text_and_duplicate_sort_keys_without_exposing_sort_columns ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+
+     Running tests\stateful_program.rs (target\debug\deps\stateful_program-3c46a0c982b276a3.exe)
+
+running 6 tests
+test arithmetic_and_ambiguous_selector_errors_publish_nothing_and_never_take_fallback ... ok
+test batch_preflight_validates_later_program_shapes_before_any_request_commits ... ok
+test condition_failure_discards_all_private_writes_and_fallback_reads_original_state ... ok
+test one_row_identity_selectors_see_private_inserts_and_check_every_remaining_predicate ... ok
+test ready_programs_share_durability_but_keep_individual_final_net_constraints ... ok
+test stored_prices_repeated_stock_keys_inserted_identity_and_total_are_one_intent ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests\working_budget.rs (target\debug\deps\working_budget-49181baef0881330.exe)
+
+running 3 tests
+test acknowledged_rust_json_values_match_the_actual_stored_document_reader_depth ... ok
+test json_allocation_amplification_is_bounded_without_partial_writes_or_poisoning ... ok
+test retained_dependency_blocks_share_one_working_set_budget ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.62s
+

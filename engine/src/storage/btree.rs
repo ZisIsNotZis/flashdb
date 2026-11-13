@@ -63,6 +63,7 @@ pub(super) fn upper(prefix: &[u8]) -> Vec<u8> {
 pub(crate) struct Btree {
     // Owned transaction must drop first, including on an abandoned ready group.
     group: Option<WriteTransaction>,
+    group_changed: Cell<bool>,
     database: Database,
     csn: u64,
     next: u64,
@@ -107,6 +108,7 @@ impl Btree {
         Ok(Self {
             database,
             group: None,
+            group_changed: Cell::new(false),
             csn: 0,
             next: 1,
             submitted: 0,
@@ -150,6 +152,7 @@ impl Btree {
         Ok(Self {
             database,
             group: None,
+            group_changed: Cell::new(false),
             csn,
             next,
             submitted: 0,
@@ -184,6 +187,7 @@ impl Btree {
         // Default Immediate durability: acknowledgement includes both barriers.
         txn.set_quick_repair(true);
         self.group = Some(txn);
+        self.group_changed.set(false);
         Ok(())
     }
     pub fn end_group(&mut self) -> io::Result<()> {
@@ -191,6 +195,10 @@ impl Btree {
             .group
             .take()
             .ok_or_else(|| invalid("no durability group open"))?;
+        if !self.group_changed.replace(false) {
+            drop(txn);
+            return Ok(());
+        }
         #[cfg(test)]
         if std::mem::take(&mut self.fail_sync) {
             drop(txn);
@@ -436,6 +444,7 @@ impl Btree {
         self.csn = csn;
         self.next = next;
         self.submitted = self.submitted.saturating_add(bytes);
+        self.group_changed.set(true);
         Ok(Outcome::Committed { csn })
     }
     pub fn ensure_healthy(&self) -> io::Result<()> {
@@ -490,6 +499,7 @@ impl Btree {
         }
         let result = (|| {
             if let Some(txn) = &self.group {
+                self.group_changed.set(true);
                 layouts.tick(txn, PRIMARY)
             } else {
                 let mut txn = self.database.begin_write().map_err(error)?;

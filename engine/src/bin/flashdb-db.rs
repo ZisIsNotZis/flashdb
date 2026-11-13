@@ -33,7 +33,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     if args.len() != 4 {
         return Err(
-            "usage: flashdb-db <create|create-btree|read|atomic|batch> <instance-dir> <input.json>".into(),
+            "usage: flashdb-db <create|create-btree|read|read-page|atomic|batch> <instance-dir> <input.json>".into(),
         );
     }
     let result = match args[1].to_str() {
@@ -43,10 +43,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let db = Database::create_with_backend(&args[2], schema, backend)?;
             serde_json::json!({"status":"created","revision":db.revision(),"backend":db.storage_backend()})
         }
-        Some("read") => {
+        Some("read" | "read-page") => {
             let request: ReadRequest = input(&args[3])?;
             let db = Database::open(&args[2])?;
-            serde_json::to_value(db.read(request)?.blocks)?
+            let result=db.read(request)?;
+            if args[1]=="read-page" {serde_json::to_value(result)?} else {serde_json::to_value(result.blocks)?}
         }
         Some("atomic") => {
             let request = input::<AtomicInput>(&args[3])?;

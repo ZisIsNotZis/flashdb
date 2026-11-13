@@ -52,6 +52,19 @@ not associate rows. A read changes no business rows or logical revision; `Databa
 build or reclaim disposable physical projections after producing its logical result. A borrowed single-writer engine state
 is stable for its execution; no multi-writer isolation claim follows.
 
+Keyset pagination uses optional `find.after: {"param":"cursor"}` (or `{value: ...}`).
+A null cursor starts at the beginning. A block with further matching rows emits
+`continuations[block] = {"values":[...],"reference":42}`: one value for each requested order
+field, followed by the stable identity tie-break. Bind that object as the next cursor without
+projecting the sort columns into application rows. No physical addresses are exposed. A removed
+boundary row does not invalidate its position. Pages observe current committed state per call;
+this is not a historical snapshot across calls, and concurrent/intervening changes can alter
+which rows follow the position. Malformed or incorrectly typed cursors fail before writes.
+Atomic returning reads preserve their `continuations`; omitted batch output drops rows and
+cursors together. Cursor metadata has its own 4 MiB encoded bound and shares the batch 16 MiB
+encoded / 32 MiB allocation budget. `flashdb-db read-page` returns the full read response;
+ordinary `read` retains its block-only output. The JSONL `read` command includes metadata.
+
 The catalog-backed executor uses declared candidate keys when all their fields are bound;
 nullable unique keys queried with null use the complete scan instead. This ordinary planning
 is independent of adaptive policy. It does not expose physical layout in a request.

@@ -66,3 +66,27 @@ def test_semijoin_uses_a_normal_child_lookup_index_instead_of_a_correlated_full_
         assert execute(connection,request,'sqlite',catalog)['children']==[{'n':n} for n in range(7,1000,100)]
     finally:
         connection.close()
+
+
+def test_keyset_is_null_first_lexicographic_with_identity_ties_and_bound_cursor_values():
+    connection=sqlite3.connect(':memory:')
+    try:
+        connection.execute('CREATE TABLE E (_handle INTEGER PRIMARY KEY,n BIGINT,g BIGINT,rank BIGINT,label TEXT,enabled BOOLEAN)')
+        data=[(1,0,1,None,None,False),(2,1,1,None,None,True),
+              (3,2,1,None,'a',False),(4,3,1,-9,'a',False),(5,4,1,-9,'a',False),
+              (6,5,1,0,"a' OR 1=1 --",False),(7,6,1,0,'汉字',False),
+              (8,7,1,2**63-1,'z',True),(9,8,2,2**63-1,'zz',True)]
+        connection.executemany('INSERT INTO E VALUES (?,?,?,?,?,?)',data)
+        catalog={'E':{'n':'BIGINT','g':'BIGINT','rank':'BIGINT','label':'TEXT','enabled':'BOOLEAN'}}
+        request={'version':1,'params':{'cursor':None},'blocks':{'q':{'find':{
+            'entity':'E','where':{'g':{'value':1}},'select':['n'],
+            'order_by':['rank','label','enabled'],'limit':2,'after':{'param':'cursor'}}}}}
+        assert execute(connection,request,'sqlite',catalog)['q']==[{'n':0},{'n':1}]
+        for position,row in enumerate(data[:-1]):
+            request['params']['cursor']={'values':[row[3],row[4],bool(row[5])],'reference':row[0]}
+            assert execute(connection,request,'sqlite',catalog)['q']==[{'n':n} for n in range(position+1,min(position+3,8))]
+        request['params']['cursor']={'values':[0], 'reference':1}
+        with pytest.raises(ValueError,match='cursor'):
+            compile_request(request,'sqlite',catalog)
+    finally:
+        connection.close()

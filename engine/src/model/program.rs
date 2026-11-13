@@ -115,6 +115,9 @@ impl Database {
                     return Err(invalid("one-row operation requires a nonempty selector"));
                 }
                 for field in predicates.keys() {
+                    if field == "_ref" {
+                        continue;
+                    }
                     let field = definition
                         .fields
                         .get(field)
