@@ -1,0 +1,6 @@
+{
+  "mutations": [
+    {"op":"insert","entity":"Stock","row":{"sku":"A","loc":"X","on_hand":10}},
+    {"op":"insert","entity":"Stock","row":{"sku":"B","loc":"Y","on_hand":3}}
+  ]
+}

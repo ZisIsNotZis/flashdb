@@ -311,46 +311,25 @@ pub fn execute_request(engine: &mut Engine, req: &Value) -> io::Result<RequestRe
         }
         ReadKind::Movements => {
             let order_no = req["blocks"]["q"]["find"]["StockMovement"]["where"]["order_no"].as_str().unwrap();
-            // Derived secondary access path (WP-M): a `order_no -> handle` index
-            // built off the request path. A hit short-circuits the full-entity
-            // scan; it is cross-checked against the document's own `order_no`, so
-            // a stale/corrupt/absent index can never return a wrong answer — a
-            // mismatch or a miss falls through to the authoritative scan below.
-            if let Some(handle) = engine.lookup_movement_by_order_no(order_no.as_bytes())? {
-                if let Some(doc) = engine.get(MOVEMENT.entity.as_bytes(), handle)? {
-                    if doc.len() <= MAX_MOVEMENT_DOC_BYTES {
-                        if let Ok(row) = document_row(&doc, MOVEMENT.entity) {
-                            if row["order_no"].as_str() == Some(order_no) {
-                                // Same shape as the scan path: a top-100 array
-                                // (one element here).
-                                return Ok(BTreeMap::from([("q".into(), result("ok", None, Some(Value::Array(vec![row]))))]));
-                            }
-                        }
+            let mut rows = BTreeMap::new();
+            let mut retained_bytes = 0usize;
+            let mut complete = false;
+            if let Some(handles) = engine.movement_candidates_by_order_no(order_no.as_bytes())? {
+                complete = true;
+                for handle in handles {
+                    match engine.get(MOVEMENT.entity.as_bytes(), handle)? {
+                        Some(doc) if retain_movement(&mut rows, &mut retained_bytes, handle, &doc, order_no)? => {},
+                        _ => { complete = false; break; }
                     }
                 }
             }
-            let mut rows = BTreeMap::new();
-            let mut retained_bytes = 0usize;
-            engine.scan_primary(MOVEMENT.entity.as_bytes(), |handle, doc| {
-                if doc.len() > MAX_MOVEMENT_DOC_BYTES {
-                    return Err(io::Error::new(ErrorKind::InvalidData, "movement document exceeds scan byte cap"));
-                }
-                let row = document_row(doc, MOVEMENT.entity)?;
-                let actual_order = row["order_no"].as_str()
-                    .ok_or_else(|| io::Error::new(ErrorKind::InvalidData, "StockMovement.order_no is not a string"))?;
-                let movement_no = row["movement_no"].as_str()
-                    .ok_or_else(|| io::Error::new(ErrorKind::InvalidData, "StockMovement.movement_no is not a string"))?;
-                if actual_order == order_no {
-                    if let Some((_, old_size)) = rows.insert((movement_no.to_owned(), handle), (row, doc.len())) {
-                        retained_bytes -= old_size;
-                    }
-                    retained_bytes += doc.len();
-                    if rows.len() > 100 {
-                        if let Some((_, (_, removed_size))) = rows.pop_last() { retained_bytes -= removed_size; }
-                    }
-                }
-                Ok(())
-            })?;
+            if !complete {
+                rows.clear();
+                retained_bytes = 0;
+                engine.scan_primary(MOVEMENT.entity.as_bytes(), |handle, doc| {
+                    retain_movement(&mut rows, &mut retained_bytes, handle, doc, order_no).map(|_| ())
+                })?;
+            }
             // Selection may evict earlier, larger rows: enforce the result cap
             // only on the final ordered top-100. Transient retention stays bounded
             // by 101 * MAX_MOVEMENT_DOC_BYTES (<6.4 MiB of encoded documents).
@@ -361,6 +340,33 @@ pub fn execute_request(engine: &mut Engine, req: &Value) -> io::Result<RequestRe
         }
     };
     Ok(BTreeMap::from([("q".into(), result(if row.is_some() { "ok" } else { "empty" }, None, row))]))
+}
+
+// The same ordered top-100 selection and byte limits serve both access paths.
+fn retain_movement(
+    rows: &mut BTreeMap<(String, u64), (Value, usize)>,
+    retained_bytes: &mut usize,
+    handle: u64,
+    doc: &[u8],
+    order_no: &str,
+) -> io::Result<bool> {
+    if doc.len() > MAX_MOVEMENT_DOC_BYTES {
+        return Err(io::Error::new(ErrorKind::InvalidData, "movement document exceeds scan byte cap"));
+    }
+    let row = document_row(doc, MOVEMENT.entity)?;
+    let actual_order = row["order_no"].as_str()
+        .ok_or_else(|| io::Error::new(ErrorKind::InvalidData, "StockMovement.order_no is not a string"))?;
+    let movement_no = row["movement_no"].as_str()
+        .ok_or_else(|| io::Error::new(ErrorKind::InvalidData, "StockMovement.movement_no is not a string"))?;
+    if actual_order != order_no { return Ok(false); }
+    if let Some((_, old_size)) = rows.insert((movement_no.to_owned(), handle), (row, doc.len())) {
+        *retained_bytes -= old_size;
+    }
+    *retained_bytes += doc.len();
+    if rows.len() > 100 {
+        if let Some((_, (_, removed_size))) = rows.pop_last() { *retained_bytes -= removed_size; }
+    }
+    Ok(true)
 }
 
 fn unique(catalog: &Catalog, value: Vec<u8>, handle: u64) -> Op {

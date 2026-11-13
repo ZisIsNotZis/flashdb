@@ -4,13 +4,35 @@
 
 # flashdb
 
-*一个单机、日志结构（log-structured）的文档存储引擎：每个区域的物理布局是从工作负载里学出来的，而不是让用户先声明。*
+*一个单机数据库原型：用清楚的 API 一次表达完整业务意图，让存储表示和执行方式跟随访问模式。*
 
-**在数据还不存在时先声明布局，是一个要用实例的整个生命周期来还的猜测：页大小、合并阈值、要不要建二级索引，这些通常都由引擎在开头一次定死，而选错的那一个要等到代价显现才会被发现。flashdb 观察真实的请求轨迹，在运行时按键空间（keyspace）的每个区域重新做这些选择，让布局跟着数据走。**
+目标允许同时维护多种物理表示，并按实际访问模式选择。现在已经实现通用依赖读取、带类型的原子写入程序、就绪批量的组提交，以及第一版从重复读取中形成的辅助访问路径；完整成本学习和任意混合读写图仍未完成。
 
-它是一个研究原型，核心论点正在被检验，不是一个可以拿来用的数据库：用来裁决它的那次对比，在单机上对着 sqlite 和 postgres 打过一遍，结果是输了（见[论点的现状](#论点的现状)）。
+它仍是研究原型。旧的 Linux 比分保留原实验条件，不代表目前代码或 Windows 性能；尚未证明对正常配置的 SQLite/PostgreSQL 有外部性能优势。[当前目标](docs/2_GOAL.md)、[当前路线](docs/0_ROADMAP.md)和[可执行接口](docs/7_INTERFACE.md)是继续工作的入口。
 
-**它不适用于：** 生产数据、多节点部署、SQL，以及除了仓库里那条固定 inventory 轨迹以外的任何负载——请求适配层只接受一种块图（block graph），`cust → take`（见[目前没有的](#目前没有的)）。
+**它不适用于：** 生产数据、多节点部署和 SQL。旧 inventory 适配器仍然固定；新的通用入口是 `Database` / `flashdb-db`，下面旧实验的工作负载说明不限制新入口。
+
+## 当前 Windows 入口（2026-11-12）
+
+Rust/Cargo 和原生 PostgreSQL 工具位于 `%LOCALAPPDATA%/flashdb/tools`，不需要 WSL 或全局服务。
+先在 PowerShell 当前进程允许脚本，再加载 `scripts/windows-dev-env.ps1`。
+构建、单线程测试和三引擎功能比较的命令及证据位于[工单 94](.scratch/94-native-platform/issues.md)。
+并行训练期间的测试只验证正确性，不提供容量或 Linux 性能结论。
+
+`examples/place-order-schema.json`、`place-order-seed.json`、`place-order.json` 是实际可运行的完整业务切片：
+参数只写一次，多行库存检查/扣减、流水和订单在同一个原子块中提交；库存不足走缺货订单分支；随后返回关联读取结果。
+`flashdb-db create|atomic|read|batch <实例目录> <JSON文件>` 执行单次调用。
+`flashdb-session <实例目录>` 接受 JSONL 命令并保持实例打开，使连续请求能学习访问模式；关闭标准输入即退出。
+返回查询失败与已提交写入分别报告，避免把已经成功的业务误当成未提交而重试。
+
+`examples/server-priced-order-schema.json`、`server-priced-order-seed.json` 和
+`server-priced-order.json` 进一步把读取库内价格、计算明细/订单金额、绑定新行身份放进同一个原子请求。
+使用相同的 create/atomic 命令即可运行。库存不足先丢弃全部暂存修改，再执行条件分支；
+计算、类型和资源错误不会被当成库存不足。
+
+`create-btree` 可选择正在验证的事务 B 树底层，提供明确的页缓存预算和可恢复的分步覆盖布局；
+默认 `create` 仍保留原 WAL/tile 格式。会话支持 `--ram-budget=字节数`、`--no-disk-adaptation`
+及 `--no-adaptation`，用于分别验证不同机制。[当前底层边界](docs/6_ARCHITECTURE.md)说明两种实现的语义与成本。
 
 ## 快速上手
 
@@ -48,7 +70,7 @@ phase=tileinfo tile=tile-40.tile bytes=7033309 cutoff=40 entries=40000 page_size
 - **Tile：** `FDBTILE3` 文件格式——按页划分、带 CRC 校验的数据块（每 tile 4 KiB–64 KiB，默认 4 KiB）、一份放在磁盘上且受 CRC 保护的 fence 目录、一个稀疏的内存索引（每个*目录块*只存一条引用）、可选的 bloom 段、superblock 与 trailer（`engine/src/tile.rs`；`engine/tests/tile_format.rs`、`engine/tests/tile_layout.rs`、`engine/tests/tile_read.rs`）。
 - **Manifest：** 一个链式串起续页（continuation page）的 A/B 根，使 `MAX_TILES = 4096` 个活跃 tile 放得下；一页被撕裂就退回较旧的那份有效页，链结构损坏则失败（`engine/src/manifest.rs`；`engine/tests/manifest_engine.rs`、`engine/tests/partitioned_publish_cap.rs`）。
 - **维护调用：** `maybe_checkpoint(max_wal_bytes)` 发布 memtable；`rotate_wal(max_wal_bytes)` 把已完全发布的 WAL 退休到 manifest 里指名的全新段上；`maybe_compact_shape` 在三种形态之一下合并有界 runs，触发条件是每区域的 `merge_min_tiles`；`compact()` 则按调用把整个活跃列表折叠成一个 tile（`engine/src/engine.rs`、`engine/src/wal.rs`；`engine/tests/multi_tile.rs`、`engine/tests/region_compaction.rs`、`engine/tests/merge_threshold.rs`）。
-- **学习轴：** 为 `P|StockMovement` 派生出的 `order_no → handle` 二级访问路径，在请求路径之外、从 memtable+tile 的合并视图构建，只当作提示使用：每次命中都被交叉校验，每次未命中都退回全扫描，只要策略要求就在每次打开时重建（`engine/src/index.rs`、`engine/src/bin/flashdb-load.rs`；`engine/tests/order_no_index.rs`）。
+- **旧负载的专用访问路径：** `order_no → handles` 保留同一订单的全部流水；只有覆盖当前状态且候选集合完整、未超限时才能直接回答，过期或过宽则扫描。旧的单句柄提示接口仍保留。新的通用辅助路径在 `adaptive.rs` 中实现，二者不混称同一个学习器。
 - **学习器可调的接口：** 每区域的 `page_size`、每区域的 `merge_min_tiles`，以及 `index_order_no` 开关，以一个 JSON 策略文件注入并按窗口重新读取（`engine/src/engine.rs` —— `LayoutPolicy`；`harness/flashdb_harness/layout_learner.py`）。策略本身不持久化：它只影响新 tile 和未来的合并，而读取方遵守每个 tile 自己存的页大小。
 - **负载测试台：** 一个确定性的 inventory 生成器（SplitMix64、整数 Zipf），配字节冻结的 JSONL 夹具（`harness/flashdb_harness/generator.py`；`harness/tests/fixtures/`）；以及一个开环（open-loop）定速器，按声明速率发请求，并报告每请求的服务延迟与调度滞后（`engine/src/bin/flashdb-load.rs`）。
 
@@ -58,14 +80,14 @@ phase=tileinfo tile=tile-40.tile bytes=7033309 cutoff=40 entries=40000 page_size
 
 - **没有掉电证明。** 一个完整但 CRC 损坏的帧会被拒绝，而不是被截断，这无法区分"外部把一条已确认的写截断了"与"一条未确认的写只写了一半"；外部那轮的记录只带声明的设置（`flashdb --group-requests 64`），没有实测的持久性字段（`.scratch/82-controlled-m1/runs/b1/rung-200/run-flashdb-declared.json`；`docs/9_IMPLEMENTATION.md` 的 `PLAN-powerloss-durability` 行）。
 - **没有有界的恢复时间或内存承诺。** 打开时会流式读取每个活跃 tile 并与保留的 WAL 校验，所以打开时间随数据量线性增长，校验期间的峰值由保留的 WAL 后缀决定，而不是由某个目标决定（`engine/src/engine.rs` —— `open_impl`；其注释记录了在一个 118 MB 实例上 88 MB 的打开期峰值）。
-- **没有自动后台维护。** `Engine` 只起一个线程（`fdatasync` 工作线程），驱动方还可能再加一个预读告警线程（`engine/src/readahead.rs`）；它们都不做 checkpoint、rotate 或 compact。那些是打开实例的进程按自己的阈值发起的调用（`flashdb-load --checkpoint-bytes --rotate-bytes --compact-bytes`），而一个从不调用它们的进程会一直留着一个不断变大的 WAL 和零个 tile。
-- **没有通用请求 API。** `engine/src/request.rs` 把 `params` 固定为 `sku/loc/qty/email/order_no`，并拒绝除 `cust → take` 以外的任何块图，所以一次请求就是一条固定的 inventory 订单，而不是一种查询语言；负载研究里的四种 join 形态有三种没有执行路径（`docs/9_IMPLEMENTATION.md` 的 `PLAN-request-surface` 行）。
+- **后台维护仍未完成。** 新的 Database 在下一次写入/就绪组之前，按默认 64 MiB 保留 WAL 阈值执行前台检查点和轮换，并允许有界超调；这不等于精确 RSS 上限或低延迟保证。自动合并和孤儿文件回收尚缺。底层 Engine 仍由调用方驱动维护。
+- **完整的任意混合请求图仍未完成。** 新接口已支持通用依赖读取、多行原子写入程序及返回读取；库内值/新行身份绑定、受检整数累加和可选引用约束已实现；通用混合 DAG、聚合算子、在线改模式、引用级联和客户端结果日志尚未实现。旧的四种 join 工作负载没有全部迁移重测。
 - **没有多节点，没有第二个写者。** 一个进程、一个目录、一个写者。
 - **布局策略不持久化。** 用不同的参数重开一个实例仍能正确服务已有 tile，只因为每个 tile 自带页大小；区域模式与策略表不是持久的（`docs/9_IMPLEMENTATION.md` 的 `PLAN-encoding-not-persisted` 行）。
 
 ## 架构
 
-一个进程拥有一个目录。它从自己的 WAL 恢复，读一个 A/B manifest（其中指名活跃 WAL 段与活跃 tile），并通过一个只固定一种块图的请求适配层提供服务（`cust → take`，参数为 `sku/loc/qty/email/order_no`）。写入先落 memtable，由后台 `fdatasync` 线程按提交组变持久；checkpoint 把 memtable 发布成 `FDBTILE3` 格式的 tile 并链入 manifest；rotate 把已完全发布的 WAL 退休到一个新段。后台除了那道屏障（barrier）不做任何维护——checkpoint、rotate、merge 都是驱动方按自己的字节阈值发起的调用。学习轴挂在请求路径旁边：策略文件（每区域 `page_size`、`merge_min_tiles`、`index_order_no`）由驱动方按窗口重新读取并以 `LayoutPolicy` 进入引擎；派生的 `order_no → handle` 索引在请求路径之外从 memtable+tile 的合并视图构建，只作提示，并在每次打开时重建。
+一个进程拥有一个目录。它从 WAL 恢复，通过 A/B manifest 找到活跃段和 tile。通用入口由 `model.rs` 的持久目录、`program.rs` 的业务程序和 `query.rs` 的依赖读取组成；旧库存基准继续使用固定适配器。写入落 memtable 并按组持久化；新的 Database 自动在安全组边界执行前台检查点/WAL 轮换。`adaptive.rs` 观察通用读取，在预算内收集完整辅助路径并随成功写入维护；旧库存负载的页大小、合并阈值和专用流水索引保留独立策略。后台合并调度、通用列/覆盖/磁盘布局和完整成本学习仍未完成。
 
 ```
 engine/               Rust crate：引擎本体，以及驱动它的三个二进制

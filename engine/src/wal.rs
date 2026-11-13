@@ -42,6 +42,33 @@ pub struct Wal {
     inject_barrier_error: bool,
 }
 
+/// A cursor-isolated reader captured while a WAL object is still linked. It
+/// keeps reading that same object after rotation retires its pathname.
+#[derive(Debug)]
+pub struct ReplayFile {
+    file: File,
+}
+
+impl ReplayFile {
+    pub fn capture(file: &File) -> io::Result<Self> {
+        #[cfg(windows)]
+        let file = crate::platform::independent_reader(file)?;
+        #[cfg(unix)]
+        let file = file.try_clone()?;
+        Ok(Self { file })
+    }
+
+    pub fn replay_each(&self, limit: u64, visit: impl FnMut(&[u8]) -> io::Result<()>) -> io::Result<u64> {
+        replay_positional_each(&self.file, limit, visit)
+    }
+
+    pub fn replay(&self, limit: u64) -> io::Result<(Vec<Vec<u8>>, u64)> {
+        let mut records = Vec::new();
+        let valid = self.replay_each(limit, |payload| { records.push(payload.to_vec()); Ok(()) })?;
+        Ok((records, valid))
+    }
+}
+
 impl Wal {
     /// 仅新建：绝不截断已有 WAL；同步父目录使新文件名先于提交可持久。
     pub fn create(path: impl AsRef<Path>) -> io::Result<Wal> {
@@ -52,7 +79,7 @@ impl Wal {
             .create_new(true)
             .open(path)?;
         let parent = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
-        File::open(parent)?.sync_all()?;
+        crate::platform::sync_directory(parent)?;
         Ok(Wal { file, path: path.to_path_buf(), valid_len: 0, poisoned: false,
             #[cfg(test)] inject_partial_append: false, #[cfg(test)] inject_sync_error: false,
             #[cfg(test)] inject_barrier_error: false })
@@ -152,8 +179,8 @@ impl Wal {
     /// A duplicated handle to the live WAL file (for off-request-path workers
     /// that must read a bounded suffix without reopening the path, which a
     /// concurrent rotation may have renamed or unlinked).
-    pub(crate) fn file_clone(&self) -> io::Result<File> {
-        self.file.try_clone()
+    pub(crate) fn file_clone(&self) -> io::Result<ReplayFile> {
+        ReplayFile::capture(&self.file)
     }
 
     /// A duplicated handle to the live WAL file for an overlapped append+barrier
@@ -182,6 +209,11 @@ impl Wal {
     #[cfg(test)]
     pub(crate) fn arm_partial_append_fault(&mut self) {
         self.inject_partial_append = true;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn arm_sync_error(&mut self) {
+        self.inject_sync_error = true;
     }
 
     /// Test-only: arm the next overlapped barrier to fail its `fdatasync`, so an
@@ -228,7 +260,11 @@ pub fn replay_each(path: impl AsRef<Path>, visit: impl FnMut(&[u8]) -> io::Resul
 /// 用 `pread`（`FileExt::read_at`）按显式偏移读，绝不动用共享的文件偏移：
 /// `file` 通常来自 `Wal::file_clone`（dup），它与写路径共享同一个文件描述，
 /// 若用带偏移的 `Read` 会把写游标一起搅乱。
-pub fn replay_file_each(file: &File, limit: u64, mut visit: impl FnMut(&[u8]) -> io::Result<()>) -> io::Result<u64> {
+pub fn replay_file_each(file: &File, limit: u64, visit: impl FnMut(&[u8]) -> io::Result<()>) -> io::Result<u64> {
+    ReplayFile::capture(file)?.replay_each(limit, visit)
+}
+
+fn replay_positional_each(file: &File, limit: u64, mut visit: impl FnMut(&[u8]) -> io::Result<()>) -> io::Result<u64> {
     let mut offset: u64 = 0;
     let mut valid: u64 = 0;
     loop {
@@ -277,7 +313,7 @@ pub fn replay_file_each(file: &File, limit: u64, mut visit: impl FnMut(&[u8]) ->
 
 /// `pread` 精确读：显式偏移读满 `bytes`，不依赖也不改动共享文件偏移。
 fn read_at_exact(file: &File, mut bytes: &mut [u8], mut offset: u64) -> io::Result<()> {
-    use std::os::unix::fs::FileExt;
+    use crate::platform::OffsetIo;
     while !bytes.is_empty() {
         match file.read_at(bytes, offset) {
             Ok(0) => return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "WAL truncated during read")),
@@ -356,12 +392,9 @@ pub(crate) fn remove(path: impl AsRef<Path>) {
 mod tests {
     use super::*;
     use std::fs;
-    use std::process;
 
     fn tmp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("flashdb-wal-{}-{name}", process::id()));
-        fs::create_dir_all(&d).unwrap();
-        d.join(name)
+        crate::platform::test_directory(&format!("wal-{name}")).join(name)
     }
 
     #[test]

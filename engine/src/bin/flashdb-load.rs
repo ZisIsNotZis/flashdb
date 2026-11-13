@@ -1323,7 +1323,7 @@ impl OrderNoIndexDriver {
         // compaction apply path uses. A delta writes nothing, so it needs no sync.
         let writes_device_bytes = matches!(result.product, IndexProduct::Index(_));
         if writes_device_bytes {
-            File::open(index_dir)?.sync_all()?;
+            flashdb_engine::platform::sync_directory(index_dir)?;
         }
         let adopted: io::Result<u64> = match result.product {
             IndexProduct::Index(build) => {
@@ -1590,7 +1590,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         match startup_order_no_index(&engine, &index_dir)? {
             Some(build) => {
                 let output_bytes = build.output_bytes;
-                File::open(&index_dir)?.sync_all()?;
+                flashdb_engine::platform::sync_directory(&index_dir)?;
                 engine.adopt_order_no_index(build.index);
                 engine.record_order_no_index_build(output_bytes);
             }
@@ -2826,11 +2826,16 @@ mod tests {
     /// A fresh directory for the driver tests that drive a real engine.
     fn tmp_dir(name: &str) -> std::path::PathBuf {
         static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        loop {
         let d = std::env::temp_dir().join(format!(
             "flashdb-load-{}-{}-{name}", std::process::id(),
             NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
-        std::fs::create_dir_all(&d).unwrap();
-        d
+        match std::fs::create_dir(&d) {
+            Ok(())=>return d,
+            Err(error) if error.kind()==std::io::ErrorKind::AlreadyExists=>continue,
+            Err(error)=>panic!("cannot create isolated driver test directory: {error}"),
+        }
+        }
     }
 
     /// A movement document at the shape the request adapter writes
@@ -2887,12 +2892,16 @@ mod tests {
     /// hook is non-blocking by design (it must never hold the pacer), so a test polls
     /// it the way the window loop does.
     fn settle(driver: &mut OrderNoIndexDriver, engine: &mut Engine, dir: &Path) {
-        for _ in 0..400 {
+        // This is a correctness wait, not a 2-second device-performance gate.
+        // Native Windows flush/rename and concurrent training may delay a job.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        loop {
             driver.manage(engine, dir).unwrap();
             if !driver.slot.is_busy() { return; }
+            assert!(std::time::Instant::now() < deadline,
+                "the derived index rebuild did not finish within the 30-second correctness timeout");
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
-        panic!("the derived index rebuild never finished");
     }
 
     /// No snapshot ran, so the boundary's index-scan cost is zero - the value the
@@ -3235,6 +3244,9 @@ mod tests {
         engine.commit_block(b"m0", &[movement_op(1, "O1")]).unwrap();
         engine.set_layout_policy(index_wanted_policy());
         let mut driver = OrderNoIndexDriver::new();
+        // Exercise adoption, independent of concurrent-host/device speed. The
+        // production drain budget remains INDEX_DRAIN_TIMEOUT.
+        driver.drain_timeout = Duration::from_secs(30);
         // The last boundary schedules the first build and returns without waiting.
         driver.manage(&mut engine, &dir).unwrap();
         assert!(driver.slot.is_busy(), "the build is in flight at the end of the run");
@@ -3256,6 +3268,7 @@ mod tests {
         engine.commit_block(b"m0", &[movement_op(1, "O1")]).unwrap();
         engine.set_layout_policy(index_wanted_policy());
         let mut driver = OrderNoIndexDriver::new();
+        driver.drain_timeout = Duration::from_secs(30);
         settle(&mut driver, &mut engine, &dir);
         assert!(engine.has_order_no_index(), "{}", driver.last_decision);
 

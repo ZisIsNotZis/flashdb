@@ -6,6 +6,8 @@
 //! 偏移与缓冲区 4K 对齐（O_DIRECT 要求）；随机偏移由 SplitMix64 生成。
 //! 每线程独立缓冲区与独立种子；结果合并算 IOPS / 均值 / p99 / max。
 
+#[cfg(target_os = "linux")]
+mod linux {
 use std::alloc::{alloc, dealloc, Layout};
 use std::fs::File;
 use std::os::unix::fs::{FileExt, OpenOptionsExt};
@@ -64,7 +66,7 @@ fn p99(xs: &mut [u128]) -> u128 {
     xs[(xs.len() as f64 * 0.99) as usize % xs.len().max(1)]
 }
 
-fn main() {
+pub(super) fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args.len() < 3 {
         eprintln!("usage: nvme-bench <file> <qd1|qd8|qd32|qd64|seq>");
@@ -146,4 +148,15 @@ fn main() {
             std::process::exit(2);
         }
     }
+}
+
+}
+
+#[cfg(target_os = "linux")]
+fn main() { linux::main(); }
+
+#[cfg(not(target_os = "linux"))]
+fn main() {
+    eprintln!("nvme-bench requires Linux O_DIRECT; no native device calibration was run");
+    std::process::exit(2);
 }

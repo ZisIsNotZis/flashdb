@@ -1,0 +1,62 @@
+    Updating `aliyun` index
+     Locking 1 package to highest compatible version
+      Adding redb v4.4.0 (available: v4.5.0)
+   Compiling redb v4.4.0
+    Checking flashdb-engine v0.1.0 (D:\vibe\flashdb\engine)
+warning: unused import: `crate::engine::Engine`
+ --> engine\src\query.rs:5:5
+  |
+5 | use crate::engine::Engine;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+System.Management.Automation.RemoteException
+error[E0597]: `table` does not live long enough
+  --> engine\src\storage\btree.rs:98:16
+   |
+97 |             let table=txn.open_table(UNIQUE).map_err(error)?;
+   |                 ----- binding `table` declared here
+98 |             Ok(table.get(key.as_slice()).map_err(error)?.map(|v|v.value()))
+   |                ^^^^^------------------------------------
+   |                |
+   |                borrowed value does not live long enough
+   |                a temporary with access to the borrow is created here ...
+99 |         } else {
+   |         -
+   |         |
+   |         `table` dropped here while still borrowed
+   |         ... and the borrow might be used here, when that temporary is dropped and runs the destructor for type `ControlFlow<Result<Infallible, std::io::Error>, std::option::Option<AccessGuard<'_, u64>>>`
+   |
+   = note: the temporary is part of an expression at the end of a block;
+           consider forcing this temporary to be dropped sooner, before the block's local variables are dropped
+help: for example, you could save the expression's value in a new local variable `x` and then make `x` be the expression at the end of the block
+   |
+98 |             let x = Ok(table.get(key.as_slice()).map_err(error)?.map(|v|v.value())); x
+   |             +++++++                                                                +++
+System.Management.Automation.RemoteException
+error[E0597]: `table` does not live long enough
+   --> engine\src\storage\btree.rs:187:16
+    |
+186 |             let table=txn.open_table(PRIMARY).map_err(error)?;
+    |                 ----- binding `table` declared here
+187 |             Ok(table.get(key.as_slice()).map_err(error)?.map(|v|v.value().to_vec()))
+    |                ^^^^^------------------------------------
+    |                |
+    |                borrowed value does not live long enough
+    |                a temporary with access to the borrow is created here ...
+188 |         } else {
+    |         -
+    |         |
+    |         `table` dropped here while still borrowed
+    |         ... and the borrow might be used here, when that temporary is dropped and runs the destructor for type `ControlFlow<Result<Infallible, std::io::Error>, std::option::Option<AccessGuard<'_, &[u8]>>>`
+    |
+    = note: the temporary is part of an expression at the end of a block;
+            consider forcing this temporary to be dropped sooner, before the block's local variables are dropped
+help: for example, you could save the expression's value in a new local variable `x` and then make `x` be the expression at the end of the block
+    |
+187 |             let x = Ok(table.get(key.as_slice()).map_err(error)?.map(|v|v.value().to_vec())); x
+    |             +++++++                                                                         +++
+System.Management.Automation.RemoteException
+For more information about this error, try `rustc --explain E0597`.
+warning: `flashdb-engine` (lib) generated 1 warning
+error: could not compile `flashdb-engine` (lib) due to 2 previous errors; 1 warning emitted

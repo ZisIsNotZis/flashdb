@@ -1,0 +1,217 @@
+{
+  "scope": "small native host probes after an observed quiet window; not DB capacity, Linux performance or a physical device floor",
+  "timing_valid": true,
+  "windows": "Windows-11-10.0.26200-SP0",
+  "python": "3.15.2",
+  "psutil": "7.2.2",
+  "source_sha256": "b36852da531dd7567ff138d543e42e10fa1aa945da82311b3f96b17074e5798e",
+  "quiet_observations": [
+    {
+      "cpu_percent": 7.5,
+      "available_bytes": 12588089344,
+      "all_disk_bytes_per_second": 261324.8,
+      "seconds": 5
+    },
+    {
+      "cpu_percent": 6.6,
+      "available_bytes": 12591693824,
+      "all_disk_bytes_per_second": 250675.2,
+      "seconds": 5
+    },
+    {
+      "cpu_percent": 9.8,
+      "available_bytes": 12589502464,
+      "all_disk_bytes_per_second": 385024.0,
+      "seconds": 5
+    },
+    {
+      "cpu_percent": 6.4,
+      "available_bytes": 12592242688,
+      "all_disk_bytes_per_second": 348979.2,
+      "seconds": 5
+    },
+    {
+      "cpu_percent": 8.3,
+      "available_bytes": 12590694400,
+      "all_disk_bytes_per_second": 263782.4,
+      "seconds": 5
+    },
+    {
+      "cpu_percent": 8.8,
+      "available_bytes": 12592500736,
+      "all_disk_bytes_per_second": 399769.6,
+      "seconds": 5
+    },
+    {
+      "cpu_percent": 8.2,
+      "available_bytes": 12579422208,
+      "all_disk_bytes_per_second": 1015808.0,
+      "seconds": 5
+    },
+    {
+      "cpu_percent": 7.8,
+      "available_bytes": 12590338048,
+      "all_disk_bytes_per_second": 269516.8,
+      "seconds": 5
+    },
+    {
+      "cpu_percent": 9.3,
+      "available_bytes": 12581453824,
+      "all_disk_bytes_per_second": 746291.2,
+      "seconds": 5
+    },
+    {
+      "cpu_percent": 8.6,
+      "available_bytes": 12571324416,
+      "all_disk_bytes_per_second": 1007616.0,
+      "seconds": 5
+    },
+    {
+      "cpu_percent": 9.7,
+      "available_bytes": 12593070080,
+      "all_disk_bytes_per_second": 299827.2,
+      "seconds": 5
+    },
+    {
+      "cpu_percent": 8.1,
+      "available_bytes": 12594733056,
+      "all_disk_bytes_per_second": 598835.2,
+      "seconds": 5
+    }
+  ],
+  "after_observation": {
+    "cpu_percent": 7.7,
+    "available_bytes": 12593229824,
+    "all_disk_bytes_per_second": 319488.0,
+    "seconds": 5
+  },
+  "sources": [
+    "https://learn.microsoft.com/windows/win32/fileio/file-buffering",
+    "https://learn.microsoft.com/windows/win32/api/winbase/nf-winbase-getfileinformationbyhandleex"
+  ],
+  "reads": [
+    {
+      "mode": "system_cached_file",
+      "bytes_per_read": 4096,
+      "sector_info": {
+        "logical": 512,
+        "atomic": 4096,
+        "performance": 4096,
+        "effective": 4096,
+        "flags": 15,
+        "sector_offset": 0,
+        "partition_offset": 0
+      },
+      "latency_ns": {
+        "n": 128,
+        "p50": 5600,
+        "p95": 11200,
+        "p99": 31000,
+        "min": 3500,
+        "max": 84300
+      }
+    },
+    {
+      "mode": "system_cached_file",
+      "bytes_per_read": 65536,
+      "sector_info": {
+        "logical": 512,
+        "atomic": 4096,
+        "performance": 4096,
+        "effective": 4096,
+        "flags": 15,
+        "sector_offset": 0,
+        "partition_offset": 0
+      },
+      "latency_ns": {
+        "n": 128,
+        "p50": 10100,
+        "p95": 19700,
+        "p99": 22900,
+        "min": 8300,
+        "max": 33100
+      }
+    },
+    {
+      "mode": "unbuffered_file",
+      "bytes_per_read": 4096,
+      "sector_info": {
+        "logical": 512,
+        "atomic": 4096,
+        "performance": 4096,
+        "effective": 4096,
+        "flags": 15,
+        "sector_offset": 0,
+        "partition_offset": 0
+      },
+      "latency_ns": {
+        "n": 128,
+        "p50": 37900,
+        "p95": 103100,
+        "p99": 264700,
+        "min": 37200,
+        "max": 313600
+      }
+    },
+    {
+      "mode": "unbuffered_file",
+      "bytes_per_read": 65536,
+      "sector_info": {
+        "logical": 512,
+        "atomic": 4096,
+        "performance": 4096,
+        "effective": 4096,
+        "flags": 15,
+        "sector_offset": 0,
+        "partition_offset": 0
+      },
+      "latency_ns": {
+        "n": 128,
+        "p50": 69300,
+        "p95": 71700,
+        "p99": 273200,
+        "min": 62300,
+        "max": 365300
+      }
+    }
+  ],
+  "grouped_append_flush": [
+    {
+      "records": 1,
+      "bytes_per_record": 4096,
+      "write_and_flush_ns": {
+        "n": 32,
+        "p50": 546000,
+        "p95": 791600,
+        "p99": 906700,
+        "min": 447700,
+        "max": 906700
+      }
+    },
+    {
+      "records": 16,
+      "bytes_per_record": 4096,
+      "write_and_flush_ns": {
+        "n": 32,
+        "p50": 555500,
+        "p95": 802400,
+        "p99": 999000,
+        "min": 528800,
+        "max": 999000
+      }
+    },
+    {
+      "records": 64,
+      "bytes_per_record": 4096,
+      "write_and_flush_ns": {
+        "n": 32,
+        "p50": 662200,
+        "p95": 1285000,
+        "p99": 1424900,
+        "min": 606700,
+        "max": 1424900
+      }
+    }
+  ],
+  "seed_sha256": "75c453dd5ce5c4b0ccae90200a8192038763e69f34aec830574fd4db3119ecba"
+}

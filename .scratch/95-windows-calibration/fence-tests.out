@@ -1,0 +1,173 @@
+   Compiling flashdb-engine v0.1.0 (D:\vibe\flashdb\engine)
+warning: constant `IO_BUFFER` is never used
+  --> engine\src\spill.rs:10:7
+   |
+10 | const IO_BUFFER: usize = 4096;
+   |       ^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+System.Management.Automation.RemoteException
+warning: constant `FAN_IN` is never used
+  --> engine\src\spill.rs:11:7
+   |
+11 | const FAN_IN: usize = 4;
+   |       ^^^^^^
+System.Management.Automation.RemoteException
+warning: constant `MAX_LEVELS` is never used
+  --> engine\src\spill.rs:12:7
+   |
+12 | const MAX_LEVELS: usize = 64;
+   |       ^^^^^^^^^^
+System.Management.Automation.RemoteException
+warning: constant `ENTRY_CHARGE` is never used
+  --> engine\src\spill.rs:13:7
+   |
+13 | const ENTRY_CHARGE: usize = 128;
+   |       ^^^^^^^^^^^^
+System.Management.Automation.RemoteException
+warning: static `NEXT` is never used
+  --> engine\src\spill.rs:14:8
+   |
+14 | static NEXT: AtomicU64 = AtomicU64::new(0);
+   |        ^^^^
+System.Management.Automation.RemoteException
+warning: type alias `Entry` is never used
+  --> engine\src\spill.rs:15:6
+   |
+15 | type Entry = (Vec<u8>, Vec<u8>);
+   |      ^^^^^
+System.Management.Automation.RemoteException
+warning: function `invalid` is never used
+  --> engine\src\spill.rs:17:4
+   |
+17 | fn invalid(message: &'static str) -> io::Error { io::Error::new(io::ErrorKind::InvalidData,message) }
+   |    ^^^^^^^
+System.Management.Automation.RemoteException
+warning: struct `SortStats` is never constructed
+  --> engine\src\spill.rs:20:19
+   |
+20 | pub(crate) struct SortStats {
+   |                   ^^^^^^^^^
+System.Management.Automation.RemoteException
+warning: struct `TempSpace` is never constructed
+  --> engine\src\spill.rs:30:8
+   |
+30 | struct TempSpace { directory: PathBuf, next: AtomicU64 }
+   |        ^^^^^^^^^
+System.Management.Automation.RemoteException
+warning: methods `path` and `allocate` are never used
+  --> engine\src\spill.rs:32:8
+   |
+31 | impl TempSpace {
+   | -------------- methods in this implementation
+32 |     fn path(&self,id:u64)->PathBuf { self.directory.join(format!("run-{id}.tmp")) }
+   |        ^^^^
+33 |     fn allocate(self:&Arc<Self>)->io::Result<(Run,BufWriter<File>)> {
+   |        ^^^^^^^^
+System.Management.Automation.RemoteException
+warning: struct `Run` is never constructed
+  --> engine\src\spill.rs:48:8
+   |
+48 | struct Run { space:Arc<TempSpace>,id:u64,count:u64,max_entry:usize,bytes:u64 }
+   |        ^^^
+System.Management.Automation.RemoteException
+warning: struct `SortedRun` is never constructed
+  --> engine\src\spill.rs:53:19
+   |
+53 | pub(crate) struct SortedRun { reader: RunReader }
+   |                   ^^^^^^^^^
+System.Management.Automation.RemoteException
+warning: struct `RunReader` is never constructed
+  --> engine\src\spill.rs:59:8
+   |
+59 | struct RunReader { file:Option<BufReader<File>>, run:Run, remaining:u64, done:bool }
+   |        ^^^^^^^^^
+System.Management.Automation.RemoteException
+warning: associated function `new` is never used
+  --> engine\src\spill.rs:61:8
+   |
+60 | impl RunReader {
+   | -------------- associated function in this implementation
+61 |     fn new(run:Run)->io::Result<Self> {
+   |        ^^^
+System.Management.Automation.RemoteException
+warning: function `write_entry` is never used
+   --> engine\src\spill.rs:101:4
+    |
+101 | fn write_entry(out:&mut impl Write,run:&mut Run,key:&[u8],value:&[u8])->io::Result<()> {
+    |    ^^^^^^^^^^^
+System.Management.Automation.RemoteException
+warning: struct `ExternalSort` is never constructed
+   --> engine\src\spill.rs:117:19
+    |
+117 | pub(crate) struct ExternalSort {
+    |                   ^^^^^^^^^^^^
+System.Management.Automation.RemoteException
+warning: associated items `new`, `push`, `spill`, `carry`, `merge`, and `finish` are never used
+   --> engine\src\spill.rs:127:12
+    |
+126 | impl ExternalSort {
+    | ----------------- associated items in this implementation
+127 |     pub fn new(parent:&Path,budget:usize)->io::Result<Self> {
+    |            ^^^
+...
+141 |     pub fn push(&mut self,key:Vec<u8>,value:Vec<u8>)->io::Result<()> {
+    |            ^^^^
+...
+153 |     fn spill(&mut self)->io::Result<()> {
+    |        ^^^^^
+...
+165 |     fn carry(&mut self,mut run:Run,mut level:usize)->io::Result<()> {
+    |        ^^^^^
+...
+177 |     fn merge(&mut self,runs:Vec<Run>)->io::Result<Run> {
+    |        ^^^^^
+...
+196 |     pub fn finish(mut self)->io::Result<(SortedRun,SortStats)> {
+    |            ^^^^^^
+System.Management.Automation.RemoteException
+warning: `flashdb-engine` (lib test) generated 17 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 57.59s
+     Running unittests src\lib.rs (target\debug\deps\flashdb_engine-697570b70ec412c4.exe)
+
+running 37 tests
+test tile::fences::tests::failed_or_abandoned_spool_cannot_leak_into_a_directory ... ok
+test tile::fences::tests::spill_is_bounded_and_preserves_all_fences_in_order ... ok
+test tile::tests::absent_page_size_field_is_read_as_default ... ok
+test tile::tests::bloom_bad_crc_rejected_at_open ... ok
+test tile::tests::bloom_overlapping_data_region_rejected_at_open ... ok
+test tile::tests::bloom_past_directory_rejected_at_open ... ok
+test tile::tests::bloom_structure_rejected_at_open ... ok
+test tile::tests::bloomed_tile_roundtrips_with_no_false_negatives_and_no_bloom_answers_true ... ok
+test tile::tests::bounded_fence_spill_keeps_the_persistent_format_byte_identical ... ok
+test tile::tests::could_contain_prefix_boundaries ... ok
+test tile::tests::could_contain_prefix_has_no_false_negatives ... ok
+test tile::tests::custom_page_size_roundtrips_and_packs_larger_blocks ... ok
+test tile::tests::dir_search_first_middle_last_and_absent ... ok
+test tile::tests::empty_tile_roundtrips ... ok
+test tile::tests::flip_inside_data_block_detected_when_read_not_at_open ... ok
+test tile::tests::flip_inside_directory_detected_at_open ... ok
+test tile::tests::many_entries_form_at_least_eight_blocks ... ok
+test tile::tests::out_of_order_fence_keys_across_directory_blocks_detected_at_open ... ok
+test tile::tests::out_of_order_fence_keys_detected_at_open ... ok
+test tile::tests::out_of_range_stored_page_size_rejected_at_open ... ok
+test tile::tests::overlapping_data_block_offsets_rejected_at_open ... ok
+test tile::tests::oversized_entry_gets_its_own_block ... ok
+test tile::tests::prefix_cursor_seeks_the_prefix_range_and_stops ... ok
+test tile::tests::prefix_successor_rule ... ok
+test tile::tests::reordered_but_crc_valid_data_block_fails_closed_when_read ... ok
+test tile::tests::set_bloom_twice_is_rejected ... ok
+test tile::tests::single_entry_roundtrips ... ok
+test tile::tests::sparse_index_spans_directory_blocks_and_seeks_correctly ... ok
+test tile::tests::streaming_writer_gives_an_oversized_entry_its_own_block ... ok
+test tile::tests::streaming_writer_handles_empty_and_exact_block_fill ... ok
+test tile::tests::streaming_writer_matches_memtable_write_byte_for_byte ... ok
+test tile::tests::streaming_writer_matches_memtable_write_with_and_without_bloom ... ok
+test tile::tests::streaming_writer_periodic_sync_is_byte_identical ... ok
+test tile::tests::streaming_writer_rejects_out_of_order_and_duplicate_keys ... ok
+test tile::tests::truncated_file_detected_at_open ... ok
+test tile::tests::untrusted_final_block_leaves_no_upper_bound ... ok
+test tile::tests::writer_rejects_out_of_range_page_size ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 107 filtered out; finished in 0.43s
+

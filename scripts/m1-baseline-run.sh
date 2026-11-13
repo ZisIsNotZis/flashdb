@@ -57,9 +57,9 @@ ARMS=flashdb-declared,sqlite,postgres
 # sqlite's page cache, stated to the arm exactly as `baseline_0b.SQLITE_CACHE_KIB` defaults it.
 SQLITE_CACHE_KIB=8192
 # sqlite's WAL auto-checkpoint, stated rather than left to sqlite's compiled default (1000 pages).
-# The measured default defers it to the post-run `wal_checkpoint(TRUNCATE)`; the checkpoint probe
-# passes 1000 to reproduce the stall the f70d91c arm-runs show.
-SQLITE_WAL_AUTOCHECKPOINT=0
+# New comparisons keep ordinary automatic checkpointing. Reproducing an old
+# deferred-checkpoint experiment requires explicit --sqlite-wal-autocheckpoint 0.
+SQLITE_WAL_AUTOCHECKPOINT=1000
 MODE=full
 SNAPSHOT_DIR=
 INSTANCE_ROOT=

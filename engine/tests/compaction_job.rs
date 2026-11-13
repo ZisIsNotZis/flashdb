@@ -148,7 +148,7 @@ fn lazy_apply_can_be_made_manifest_durable_and_still_reopens() {
 
     // Simulate the OS writing back the just-written lazy manifest page with no
     // further directory sync; the build already made the tile durable.
-    fs::File::open(files.dir.join("manifest")).unwrap().sync_data().unwrap();
+    fs::OpenOptions::new().read(true).write(true).open(files.dir.join("manifest")).unwrap().sync_data().unwrap();
 
     drop(e);
     let reopened = Engine::open_discover(&files.dir).unwrap();
@@ -172,7 +172,7 @@ fn missing_replacement_tile_fails_reopen_after_manifest_writeback() {
     let job = e.compaction_job(u64::MAX, 2, CompactShape::CheapestPair).unwrap().expect("pair");
     let outcome = build_compaction_job(&files.dir, &job).unwrap();
     e.apply_compaction_job(&outcome).unwrap();
-    fs::File::open(files.dir.join("manifest")).unwrap().sync_data().unwrap();
+    fs::OpenOptions::new().read(true).write(true).open(files.dir.join("manifest")).unwrap().sync_data().unwrap();
     // Simulate the lost dirent the fix prevents.
     fs::remove_file(files.dir.join(&outcome.name)).unwrap();
     drop(e);
@@ -198,4 +198,62 @@ fn replay_file_is_bounded_to_the_captured_valid_len() {
     let (records, valid) = wal::replay_file(&f, snapshot_len).unwrap();
     assert_eq!(records, vec![b"acknowledged".to_vec()], "the bounded replay stops at the captured length");
     assert_eq!(valid, snapshot_len);
+}
+
+/// Offset replay through a duplicated handle must not redirect the next append.
+/// Windows seek_read changes the underlying file object's cursor; a raw dup is
+/// therefore insufficient even when the replay itself returns the right bytes.
+#[test]
+fn replay_file_preserves_a_shared_append_cursor() {
+    use std::io::{Seek, SeekFrom, Write};
+    let files = Files::new();
+    let mut w = wal::Wal::create(&files.wal).unwrap();
+    w.append(b"prefix").unwrap();
+    w.sync().unwrap();
+    drop(w);
+    let mut writer = fs::OpenOptions::new().read(true).write(true).open(&files.wal).unwrap();
+    let end = writer.seek(SeekFrom::End(0)).unwrap();
+    let reader = writer.try_clone().unwrap();
+    let (records, _) = wal::replay_file(&reader, end).unwrap();
+    assert_eq!(records, vec![b"prefix".to_vec()]);
+    assert_eq!(writer.stream_position().unwrap(), end);
+    // Empty replay also leaves the shared append cursor untouched.
+    wal::replay_file(&reader, 0).unwrap();
+    assert_eq!(writer.stream_position().unwrap(), end);
+    writer.seek(SeekFrom::Start(end + 16)).unwrap();
+    wal::replay_file(&reader, end).unwrap();
+    assert_eq!(writer.stream_position().unwrap(), end + 16);
+    writer.write_all(b"tail").unwrap();
+    assert_eq!(writer.metadata().unwrap().len(), end + 20);
+}
+
+#[test]
+fn bounded_replay_keeps_reading_a_retired_wal_object() {
+    let files = Files::new();
+    let mut w = wal::Wal::create(&files.wal).unwrap();
+    w.append(b"durable-prefix").unwrap();
+    w.sync().unwrap();
+    let length = w.valid_len();
+    let reader = wal::ReplayFile::capture(&fs::File::open(&files.wal).unwrap()).unwrap();
+    drop(w);
+    fs::remove_file(&files.wal).unwrap();
+    let (records, valid) = reader.replay(length).unwrap();
+    assert_eq!(records, vec![b"durable-prefix".to_vec()]);
+    assert_eq!(valid, length);
+}
+
+#[test]
+fn a_captured_compaction_job_survives_wal_rotation() {
+    let files = Files::new();
+    let mut e = Engine::create(&files.wal).unwrap();
+    for i in 1..=3u64 {
+        e.commit_block(format!("b{i}").as_bytes(), &[doc(b"Order", i, b"value")]).unwrap();
+        e.publish_tile(files.dir.join(format!("t{i}.tile")), i).unwrap();
+    }
+    let job = e.compaction_job(u64::MAX, 2, CompactShape::CheapestPair).unwrap().unwrap();
+    assert!(e.rotate_wal(1).unwrap());
+    assert!(!files.wal.exists(), "the original WAL pathname was retired");
+    let outcome = build_compaction_job(&files.dir, &job).unwrap();
+    assert!(outcome.output_bytes > 0);
+    assert_eq!(e.get(b"Order", 1).unwrap().unwrap(), b"value");
 }

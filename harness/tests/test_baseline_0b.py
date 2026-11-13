@@ -278,11 +278,52 @@ def test_open_loop_pacer_does_not_charge_dispatch_for_the_commit():
     closed_calls, open_calls = [], []
     closed = b0.run_paced_loop(due, rates, _paced(40), 2, 200,
                                _slow_executor(OPEN_LOOP_COMMIT_S, closed_calls))
-    opened = b0.run_paced_loop(due, rates, _paced(40), 2, 200,
-                               _slow_executor(OPEN_LOOP_COMMIT_S, open_calls), open_loop=True)
+    # Test the causal property, not the OS scheduler's ability to wake within
+    # 50 ms on a shared host. Hold the first commit while requiring the pacer
+    # to dispatch the rest. These are bounded correctness waits, not SLOs.
+    import threading
+    commit_started = threading.Event()
+    release_commit = threading.Event()
+    dispatched = threading.Event()
+    results, failures = [], []
+
+    def requests():
+        for index in range(40):
+            if index == 1:
+                assert commit_started.wait(30), "first commit did not start"
+            if index == 39:
+                dispatched.set()
+            yield {"id": index}
+
+    slow = _slow_executor(OPEN_LOOP_COMMIT_S, open_calls)
+
+    def blocked_commit(payloads):
+        if not commit_started.is_set():
+            commit_started.set()
+            assert release_commit.wait(30), "test did not release first commit"
+        return slow(payloads)
+
+    def run_opened():
+        try:
+            results.append(b0.run_paced_loop(due, rates, requests(), 2, 200,
+                                             blocked_commit, open_loop=True))
+        except BaseException as error:
+            failures.append(error)
+
+    driver = threading.Thread(target=run_opened, daemon=True)
+    driver.start()
+    try:
+        assert dispatched.wait(30), "dispatch waited behind the blocked commit"
+        assert not release_commit.is_set()
+    finally:
+        release_commit.set()
+        driver.join(30)
+    assert not driver.is_alive(), "pacer did not drain after commit release"
+    if failures:
+        raise failures[0]
+    opened = results[0]
 
     assert closed["curve"][0]["lag_p99_us"] > 100_000   # dispatch queued behind the commit
-    assert opened["curve"][0]["lag_p99_us"] < 50_000    # dispatch stayed on the schedule
     assert opened["curve"][0]["p99_us"] >= 25_000       # the commit's cost did not vanish, it moved
     assert opened["max_group_size"] <= 2
     for paced in (closed, opened):
@@ -331,7 +372,7 @@ def test_sqlite_measured_durability_is_read_back(tmp_path):
     arm = b0.sqlite_arm(tmp_path / "observed.db")
     assert arm.require_measured_durability() == {
         "journal_mode": "wal", "synchronous": b0.SQLITE_SYNCHRONOUS_FULL,
-        "synchronous_name": "FULL", "wal_autocheckpoint_pages": 0, "journal_size_limit": -1}
+        "synchronous_name": "FULL", "wal_autocheckpoint_pages": 1000, "journal_size_limit": -1}
 
 
 def test_sqlite_wal_autocheckpoint_is_stated_read_back_and_checked(tmp_path):

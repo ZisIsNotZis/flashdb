@@ -1,0 +1,107 @@
+{
+  "scope": "native Windows correctness and bounded configured-cache exercise",
+  "goal_complete": false,
+  "performance_claim": false,
+  "rows_seeded": 16384,
+  "payload_bytes_seeded": 67108864,
+  "page_cache_bytes": 33554432,
+  "peak_process_bytes": {
+    "rss": 57020416,
+    "private": 44797952
+  },
+  "partial_build_survived_kill": true,
+  "maintained_projection_survived_kill": true,
+  "work_first_after_crash": {
+    "access_path": "scan",
+    "elapsed_ns": 101169800,
+    "rows_examined": 16384,
+    "rows_matched": 64,
+    "rows_returned": 64
+  },
+  "work_last_before_mutation": {
+    "access_path": "learned_covering",
+    "elapsed_ns": 64200,
+    "rows_examined": 64,
+    "rows_matched": 64,
+    "rows_returned": 64
+  },
+  "recovered_work": {
+    "q": {
+      "access_path": "learned_covering",
+      "elapsed_ns": 142800,
+      "rows_examined": 65,
+      "rows_matched": 65,
+      "rows_returned": 65
+    }
+  },
+  "final": {
+    "adaptation": {
+      "budget_bytes": 8388608,
+      "charged_bytes": 0,
+      "enabled": true,
+      "evictions": 0,
+      "indexed_reads": 0,
+      "maintenance_entries_changed": 0,
+      "maintenance_rows_considered": 0,
+      "observed_patterns": 0,
+      "rejected_builds": 0,
+      "representations": 0,
+      "rows_collected": 0,
+      "successful_builds": 0
+    },
+    "maintenance": {
+      "backend": "btree",
+      "checkpoint_trigger_bytes": 67108864,
+      "checkpoints": 0,
+      "retained_wal_bytes": 0,
+      "rotations": 0,
+      "serving_entries": 0
+    },
+    "physical": {
+      "budget_bytes": 67108864,
+      "build_ns": 0,
+      "building": 0,
+      "charged_bytes": 3242270,
+      "cleanup_rows": 0,
+      "covering_reads": 1,
+      "enabled": true,
+      "entries_changed": 0,
+      "evictions": 0,
+      "maintenance_ns": 0,
+      "ready": 1,
+      "retiring": 0,
+      "rows_built": 0,
+      "rows_maintained": 0,
+      "secondary_reads": 0
+    },
+    "revision": 2050,
+    "schema": {
+      "entities": {
+        "Row": {
+          "fields": {
+            "group": {
+              "nullable": false,
+              "type": "integer"
+            },
+            "n": {
+              "nullable": false,
+              "type": "integer"
+            },
+            "payload": {
+              "nullable": false,
+              "type": "text"
+            }
+          },
+          "unique": {
+            "n": [
+              "n"
+            ]
+          }
+        }
+      },
+      "version": 1
+    }
+  },
+  "executable_sha256": "8837ee21980a9091a99b6e32cb2e0572e38ce52e5d2349423db6000689273f5d",
+  "source_sha256": "ff3353ddd3cac8c9531181155d746dfab272a64496b66206ce139ec18466fa16"
+}

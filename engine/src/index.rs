@@ -37,6 +37,11 @@
 //!
 //! # RAM
 //!
+//! The byte counts below describe the historical single-value hash-map delta.
+//! The 2026-11-12 correctness repair uses a non-unique ordered map plus per-handle
+//! versions; those old allocator measurements are NOT current memory bounds.
+//! Entry caps still apply; current bytes per entry require a fresh measurement.
+//!
 //! An adopted index holds the base tile (`Arc`, shared with the read-ahead view),
 //! the serving delta, and — while a merge runs — a second copy of the delta plus
 //! the merge's working set. At 30,000 movement rows (a 30,000-entry base, so the
@@ -77,7 +82,7 @@
 //! ([`IndexRebuildSlot`]), so a rejected or slow build leaves the authoritative
 //! scan serving.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -220,36 +225,26 @@ pub const TRIGGER_STARTUP: &str = "startup";
 /// half, held in RAM and never written to a sidecar (see the module docs).
 ///
 /// One entry per handle the delta has seen since the base coverage, in the
-/// handle's newest committed state: either `live` (`order_no -> (handle, csn)`) or
-/// `dead` (the newest version is a tombstone). Each interval's build reduces its
+/// handle's newest committed state, indexed by `(order_no, handle)` when live
+/// and recorded in `versions` when deleted. Each interval's build reduces its
 /// own rows with the one newest-wins rule
 /// ([`crate::engine::NewestPrimaryVersion`]) and therefore names a handle at most
 /// once; absorbing a newer interval replaces the older information for the handles
 /// it names.
 #[derive(Clone, Debug, Default)]
 pub struct DeltaMap {
-    /// `order_no -> (handle, csn)` for the rows that are live after the coverage.
-    live: HashMap<Vec<u8>, (u64, u64)>,
-    /// Handles whose newest version after the coverage is a tombstone.
-    dead: HashSet<u64>,
+    /// Non-unique order number -> handle, with logarithmic matching-range lookup.
+    live: BTreeMap<(Vec<u8>, u64), u64>,
+    /// The latest state for each changed handle, including tombstones. This
+    /// reverse map removes old order keys and rejects out-of-order intervals.
+    versions: HashMap<u64, (u64, Option<Vec<u8>>)>,
     /// The highest movement CSN the delta speaks for, 0 when it holds nothing.
     coverage_csn: u64,
 }
 
-/// What the delta alone can say about one `order_no`.
-enum DeltaAnswer {
-    /// The newest state of the handle under this `order_no` is live.
-    Hit(u64),
-    /// The delta knows a handle for this `order_no` and that handle is dead, so
-    /// the base entry for it must be hidden too.
-    Dead,
-    /// The delta says nothing about this `order_no`; probe the base.
-    Absent,
-}
-
 impl DeltaMap {
     fn with_coverage(coverage_csn: u64) -> Self {
-        DeltaMap { live: HashMap::new(), dead: HashSet::new(), coverage_csn }
+        DeltaMap { live: BTreeMap::new(), versions: HashMap::new(), coverage_csn }
     }
 
     /// The highest movement CSN the delta speaks for (the base coverage when the
@@ -258,38 +253,35 @@ impl DeltaMap {
 
     /// Handles the delta says anything about (live or tombstoned): the merge
     /// threshold and the RAM bound are charged against exactly this.
-    pub fn entries(&self) -> u64 { (self.live.len() + self.dead.len()) as u64 }
+    pub fn entries(&self) -> u64 { self.versions.len() as u64 }
 
     /// Live entries in the delta.
     pub fn live_entries(&self) -> u64 { self.live.len() as u64 }
 
-    pub fn is_empty(&self) -> bool { self.live.is_empty() && self.dead.is_empty() }
+    pub fn is_empty(&self) -> bool { self.versions.is_empty() }
 
-    fn answer(&self, order_no: &[u8]) -> DeltaAnswer {
-        match self.live.get(order_no) {
-            // A stale live entry (an older order_no of a handle that was later
-            // deleted) stays in the map; the tombstone set is what makes it a
-            // miss, and the read path cross-checks anyway.
-            Some(&(handle, _)) if !self.dead.contains(&handle) => DeltaAnswer::Hit(handle),
-            Some(_) => DeltaAnswer::Dead,
-            None => DeltaAnswer::Absent,
+    fn put_version(&mut self, handle: u64, csn: u64, order_no: Option<Vec<u8>>) {
+        if let Some((old_csn, old_order)) = self.versions.get(&handle) {
+            if *old_csn >= csn { return; }
+            if let Some(old_order) = old_order {
+                self.live.remove(&(old_order.clone(), handle));
+            }
         }
+        if let Some(order) = &order_no {
+            self.live.insert((order.clone(), handle), csn);
+        }
+        self.versions.insert(handle, (csn, order_no));
+        self.coverage_csn = self.coverage_csn.max(csn);
     }
 
     /// Insert a newer interval: its rows replace the older information for the
     /// same handle, and a resurrection removes the handle from the dead set.
     fn absorb(&mut self, newer: DeltaMap) {
-        for (order_no, (handle, csn)) in newer.live {
-            self.dead.remove(&handle);
-            self.live.insert(order_no, (handle, csn));
+        for (handle, (csn, order_no)) in newer.versions {
+            self.put_version(handle, csn, order_no);
         }
-        self.dead.extend(newer.dead);
         self.coverage_csn = self.coverage_csn.max(newer.coverage_csn);
     }
-
-    /// The handles the delta names as dead, for a merge that drops their base
-    /// entries.
-    fn dead_handles(&self) -> &HashSet<u64> { &self.dead }
 }
 
 /// A built, durable base tile plus the in-RAM delta of the rows changed after
@@ -855,47 +847,41 @@ impl OrderNoIndex {
         self.delta.absorb(delta);
     }
 
-    /// Probe the index for `order_no`. `Some(handle)` when the index holds a live
-    /// entry, `None` otherwise (absent entry, a tombstone, or no index). Never
-    /// authoritative: the caller cross-checks the returned document and falls back
-    /// to the scan on a miss or mismatch.
-    ///
-    /// # A repeated `order_no`
-    ///
-    /// `StockMovement.order_no` is not unique, so a probe answers with ONE handle
-    /// where the authoritative scan may return up to its 100-row limit. The delta
-    /// is keyed by `order_no`, so every row of the interval that shares one
-    /// collapses into at most one entry there and that entry's handle answers;
-    /// once merged, the base tile answers with its first key for the prefix, which
-    /// is the LOWEST handle. Either answer is a hint: the scan path cross-checks it
-    /// against the returned document and keeps every answer correct (a hit serves
-    /// that handle, a mismatch falls back to the full scan), and no answer is ever
-    /// treated as the complete set of rows for that `order_no`.
-    pub fn lookup(&self, order_no: &[u8]) -> io::Result<Option<u64>> {
-        // The delta is the newest state of every row above the base coverage, so
-        // it answers first; an empty delta costs one length check.
-        if !self.delta.is_empty() {
-            match self.delta.answer(order_no) {
-                DeltaAnswer::Hit(handle) => return Ok(Some(handle)),
-                // The handle this `order_no` named is deleted in the delta, which
-                // is newer than the base: the base entry must stay hidden.
-                DeltaAnswer::Dead => return Ok(None),
-                DeltaAnswer::Absent => {}
-            }
+    /// Return every matching live handle represented by this index snapshot.
+    /// Completeness against the current engine state is the caller's separate
+    /// coverage check; cross-checking one positive row cannot establish it.
+    pub fn lookup_all(&self, order_no: &[u8]) -> io::Result<Option<Vec<u64>>> {
+        // Over-wide ranges fall back to the streaming authoritative scan rather
+        // than allocating one candidate per row without a bound.
+        const MAX_CANDIDATES: usize = 65_536;
+        let order = order_no.to_vec();
+        let mut handles = BTreeSet::new();
+        for ((_, handle), _) in self.delta.live.range((order.clone(), 0)..=(order, u64::MAX)) {
+            handles.insert(*handle);
+            if handles.len() > MAX_CANDIDATES { return Ok(None); }
         }
         let pfx = keys::unique_prefix_with(self.key_encoding, INDEX_ENTITY, INDEX_FIELD, order_no)?;
-        if !self.base.could_contain_prefix(&pfx) { return Ok(None); }
-        let mut cursor = self.base.prefix_cursor(&pfx)?;
-        if let Some((key, _)) = cursor.next()? {
-            if let Some(handle) = entry_handle(key).filter(|_| key.len() == pfx.len() + 16) {
-                if !self.delta.is_empty() && self.delta.dead_handles().contains(&handle) {
-                    return Ok(None);
+        if self.base.could_contain_prefix(&pfx) {
+            let mut cursor = self.base.prefix_cursor(&pfx)?;
+            while let Some((key, _)) = cursor.next()? {
+                let handle = entry_handle(key)
+                    .filter(|_| key.len() == pfx.len() + 16)
+                    .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "malformed order index key"))?;
+                if !self.delta.versions.contains_key(&handle) {
+                    handles.insert(handle);
+                    if handles.len() > MAX_CANDIDATES { return Ok(None); }
                 }
-                return Ok(Some(handle));
             }
         }
-        Ok(None)
+        Ok(Some(handles.into_iter().collect()))
     }
+
+    /// Single-handle hint for existing callers (e.g. read-ahead). A find query
+    /// must use lookup_all plus an engine coverage check, never this method.
+    pub fn lookup(&self, order_no: &[u8]) -> io::Result<Option<u64>> {
+        Ok(self.lookup_all(order_no)?.and_then(|handles| handles.into_iter().next()))
+    }
+
 }
 
 /// Whether an adopted index must be rebuilt, and if so why.
@@ -1162,10 +1148,10 @@ where
         match newest.accept_version(handle, csn, doc) {
             Some((handle, csn, doc)) => {
                 if doc.is_empty() {
-                    delta.dead.insert(handle);
+                    delta.put_version(handle, csn, None);
                 } else {
                     let order_no = index_order_no(doc)?;
-                    delta.live.insert(order_no.into_bytes(), (handle, csn));
+                    delta.put_version(handle, csn, Some(order_no.into_bytes()));
                 }
             }
             None => stale_rows += 1,
@@ -1207,7 +1193,6 @@ fn merge_index(dir: &Path, snapshot: MergeSnapshot) -> io::Result<RebuildResult>
             ),
         ));
     }
-    let live: HashSet<u64> = delta.live.values().map(|(handle, _)| *handle).collect();
     let mut entries: Vec<(Vec<u8>, Vec<u8>)> = Vec::with_capacity((base.tile.count() + delta.live_entries()) as usize);
     for entry in base.tile.entries() {
         let (key, value) = entry?;
@@ -1215,7 +1200,7 @@ fn merge_index(dir: &Path, snapshot: MergeSnapshot) -> io::Result<RebuildResult>
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "derived index entry key is too short"))?;
         // The delta is newer than the base for every handle it names, whether the
         // newer state is live (its entry replaces the base's) or a tombstone.
-        if live.contains(&handle) || delta.dead_handles().contains(&handle) { continue; }
+        if delta.versions.contains_key(&handle) { continue; }
         entries.push((key, value));
     }
     // Each handle's NEWEST delta entry, by the same rule the scan uses: the delta
@@ -1225,7 +1210,7 @@ fn merge_index(dir: &Path, snapshot: MergeSnapshot) -> io::Result<RebuildResult>
     // rule's key order (handle ascending, CSN descending) and taking the first row
     // per handle is that rule, not a second one.
     let mut rows: Vec<(&[u8], u64, u64)> =
-        delta.live.iter().map(|(order_no, (handle, csn))| (order_no.as_slice(), *handle, *csn)).collect();
+        delta.live.iter().map(|((order_no, handle), csn)| (order_no.as_slice(), *handle, *csn)).collect();
     rows.sort_unstable_by(|a, b| a.1.cmp(&b.1).then_with(|| b.2.cmp(&a.2)));
     let mut newest = crate::engine::NewestPrimaryVersion::new();
     for (order_no, handle, csn) in rows {
@@ -1264,9 +1249,7 @@ mod tests {
     use crate::engine::{Engine, Op};
 
     fn tmp_dir(name: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("flashdb-index-{}-{name}", std::process::id()));
-        std::fs::create_dir_all(&d).unwrap();
-        d
+        crate::platform::test_directory(&format!("index-{name}"))
     }
 
     /// The negative control for the loud empty-build refusal: a region that really
@@ -1322,6 +1305,56 @@ mod tests {
         assert!(INDEX_DELTA_MAX_ENTRIES > INDEX_MERGE_MIN_DELTA_ENTRIES, "the cap is above the floor");
     }
 
+    #[test]
+    fn delta_keeps_nonunique_values_and_rejects_older_resurrections() {
+        let mut delta = DeltaMap::with_coverage(0);
+        delta.put_version(1, 1, Some(b"O".to_vec()));
+        delta.put_version(2, 2, Some(b"O".to_vec()));
+        assert_eq!(delta.live_entries(), 2);
+        delta.put_version(1, 3, Some(b"other".to_vec()));
+        assert!(!delta.live.contains_key(&(b"O".to_vec(), 1)));
+        delta.put_version(2, 5, None);
+        let mut old = DeltaMap::with_coverage(4);
+        old.put_version(2, 4, Some(b"O".to_vec()));
+        delta.absorb(old);
+        assert!(!delta.live.contains_key(&(b"O".to_vec(), 2)));
+        delta.put_version(2, 6, Some(b"O".to_vec()));
+        assert_eq!(delta.live_entries(), 2);
+        assert_eq!(delta.entries(), 2);
+    }
+
+    #[test]
+    fn merge_preserves_nonunique_rows_and_removes_changed_base_keys() {
+        let dir = tmp_dir("merge-nonunique");
+        let mut e = Engine::create(dir.join("data.wal")).unwrap();
+        e.commit_block(b"base", &[Op::PutDoc {
+            entity: INDEX_ENTITY.to_vec(), handle: 1,
+            doc: br#"{"order_no":"O"}"#.to_vec(),
+        }]).unwrap();
+        let base = build_order_no_index(&dir, e.key_encoding(),
+            |visit| e.scan_primary_with_csn(INDEX_ENTITY, visit),
+            movement_region_rows(&e), e.csn(), "nonunique-base.tile").unwrap();
+        let mut delta = DeltaMap::with_coverage(e.csn());
+        delta.put_version(2, e.csn()+1, Some(b"O".to_vec()));
+        delta.put_version(3, e.csn()+2, Some(b"O".to_vec()));
+        delta.put_version(1, e.csn()+3, Some(b"other".to_vec()));
+        let expected = OrderNoIndex {
+            base: base.index.tile(), key_encoding: e.key_encoding(), delta: delta.clone(),
+        };
+        assert_eq!(expected.lookup_all(b"O").unwrap().unwrap(), vec![2, 3]);
+        let merged = merge_index(&dir, MergeSnapshot {
+            base: IndexBase { tile: base.index.tile(), key_encoding: e.key_encoding() }, delta,
+        }).unwrap();
+        let IndexProduct::Index(build) = merged.product else { panic!("expected base") };
+        assert_eq!(build.index.lookup_all(b"O").unwrap(), expected.lookup_all(b"O").unwrap());
+        assert_eq!(build.index.lookup_all(b"other").unwrap().unwrap(), vec![1]);
+        drop(e);
+        drop(base);
+        drop(expected);
+        drop(build);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     /// The merge compacts the delta with the one newest-wins rule: a handle the
     /// delta saw twice keeps only its newest order_no in the new base, and the base
     /// entry that update superseded is dropped, so neither survives as a stale entry
@@ -1348,8 +1381,8 @@ mod tests {
         let base_coverage = base.index.base_coverage_csn();
         // The delta saw handle 5 twice: order B, then order C.
         let mut delta = DeltaMap::with_coverage(base_coverage + 2);
-        delta.live.insert(b"B".to_vec(), (5, base_coverage + 1));
-        delta.live.insert(b"C".to_vec(), (5, base_coverage + 2));
+        delta.put_version(5, base_coverage + 1, Some(b"B".to_vec()));
+        delta.put_version(5, base_coverage + 2, Some(b"C".to_vec()));
         let merged = merge_index(
             &dir,
             MergeSnapshot {

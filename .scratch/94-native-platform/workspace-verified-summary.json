@@ -1,0 +1,12 @@
+{
+  "scope": "native Windows correctness under concurrent training; no performance claim",
+  "git_head": "b71e54805ae8eb52de0f4dd0ec43150fb1bc5fc5",
+  "git_head_is_not_the_dirty_source_identity": true,
+  "source_snapshot_sha256": "aea16c7dd000f0687a6fd1ca2a67c2b18b55e15e79b42392af7ad8bbfeb8715f",
+  "log_sha256": "00a49f3ae9e0ef4a166a2601adbe815163282812fd8829c5135010a3d1ba20eb",
+  "source_unchanged_during_check": true,
+  "test_groups": 34,
+  "passed": 376,
+  "failed": 0,
+  "ignored": 0
+}

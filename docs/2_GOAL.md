@@ -1,6 +1,58 @@
 # EXPLICIT
 
+## Product intent clarified by the user (2026-11-12)
+
+This clarification governs interpretation of the older goals and milestone gates below.
+The aim is a useful database: a clear, precise API expresses the whole business intent in one
+request; the database learns data/access relationships across rows, columns and tables, and
+chooses physical representations and execution accordingly. Logical schema does not prescribe
+physical layout. Multiple mutually maintained representations are permitted when their net
+benefit justifies their maintenance and space cost; one physical form is not a requirement.
+
+The request/load shape is itself learned: small request batches normally favour latency, while
+large batches favour throughput. This is an operating preference to optimize under explicit
+semantics and latency bounds, not permission to silently weaken correctness or durability.
+Advanced constraints should follow a pay-for-use design: an unused capability should not impose
+its checking, indexing or maintenance work on workloads that do not request it. Literal zero
+overhead remains an engineering claim to verify, not an established fact.
+
+External comparison is at equivalent functionality against PostgreSQL and SQLite in reasonable,
+normal disclosed configurations; beating individually extreme-tuned baselines is not required.
+The older all-components efficiency ladder and narrow inventory/parameter-learning experiment
+must not replace this product intent. Changes to quantitative acceptance need prospective
+protocols; historical results retain their original conditions and cannot be relabelled.
+
+Current development host is Windows with 32 GiB installed RAM. The user authorizes obtaining
+Rust/Cargo, SQLite and PostgreSQL tooling and investigating native Windows support, preferably
+without WSL. Linux remains the expected deployment environment. Windows performance requires
+fresh host-specific calibration and is not evidence of Linux performance. Existing GPU pause
+remains in force; this work does not require GPU resources.
+
+### Current acceptance interpretation
+
+The user asks to recover and deliver the useful database, and explicitly questions the prior
+plan. The older benchmark ladder below remains the historical experiment's bar; it must not
+silently redefine usefulness as simultaneous superiority on every metric for every workload.
+The current implementation sequence needs the following evidence before claiming delivery:
+
+| Intended effect | Evidence that matters |
+|---|---|
+| Clear whole-intent API | Real multi-row, multi-entity business requests with shared parameters, explicit expected-condition branches and returned associations, independent of physical access hints; supported and unsupported semantics documented |
+| Dependable state changes | Guard/constraint failures publish no partial business state; acknowledged writes survive the declared tested failures; incomplete/unknown outcomes are distinguished from rejected writes and exact replay is promised only if implemented |
+| Physical freedom with safe learning | Competent ordinary planning works with learning off; alternative complete representations produce the same answers across inserts/updates/deletes/reopen; collection, maintenance, eviction and rebuild work are counted |
+| Latency/throughput follows demand | Singleton requests do not wait for future batch members; ready batches amortize durability without weakening per-request semantics; later scheduling/cost adaptation is tested against fixed and simple-rule controls |
+| Bounded, operable instance | Resource and maintenance behavior remains usable during sustained growth; recovery, failure handling and deployment limitations are demonstrated, not inferred from a small green suite |
+| Fair external assessment | Same functionality, durability, trace and disclosed ordinary setups; actual client/engine/OS-cache costs identified; capacity/tail/efficiency tradeoffs reported without handicapping either baseline or treating absent instruments as zero |
+
+The first native implementation slice is evidence toward these effects, not completion of this
+table. Learning only scalar RAM secondary paths does not establish learned row/column/table
+organization in general. Windows results stay Windows results; a process working-set limit
+cannot substitute for the Linux experiment's accounting of process memory and file cache.
+
 ## 0. The product bar: an end-to-end win over sqlite and postgres (author-decided)
+
+Historical experiment definition below. The 2026-11-12 product clarification and acceptance
+interpretation above govern the current plan; earlier scores retain these original conditions.
 
 The product is judged by one end-to-end comparison: flashdb against sqlite and postgres, on one reasonably specified machine, each engine in its own *reasonable* configuration, on the same frozen trace, through the same open-loop client, at equal durability and under the same memory cap. **The bar is that flashdb wins that comparison.** Nothing else is acceptance — not a learned-vs-declared ratio, not a microbenchmark, not a model's verdict.
 

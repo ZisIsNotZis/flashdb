@@ -1,0 +1,109 @@
+{
+  "scope": "client scheduling probe, not engine latency",
+  "python": "3.15.2 (main, Oct 26 2026, 14:23:21) [MSC v.1951 64 bit (AMD64)]",
+  "source_sha256": "3029c4490c8d8c97b57abbb5d74b9dffeff4483b5a6981788b7531a75f5a09c2",
+  "arms": [
+    {
+      "rps": 200,
+      "offered": 256,
+      "accepted": 256,
+      "completed": 256,
+      "rejected": 0,
+      "not_offered": 0,
+      "unacknowledged": 0,
+      "failure": null,
+      "elapsed_us": 1276441.3,
+      "last_due_us": 1275000.0,
+      "groups": 256,
+      "max_group": 1,
+      "peak_outstanding": 1,
+      "peak_pending_bytes": 9,
+      "limits": {
+        "batch": 1,
+        "outstanding": 256,
+        "pending_bytes": 8388608,
+        "request_bytes": 4194304,
+        "drain_seconds": 30
+      },
+      "dispatch_lag_us": {
+        "count": 256,
+        "p50": 452.30000000004657,
+        "p95": 1065.0,
+        "p99": 1448.7999999999884,
+        "max": 1547.5999999999767
+      },
+      "queue_wait_us": {
+        "count": 256,
+        "p50": 25.900000000000546,
+        "p95": 642.7999999999884,
+        "p99": 924.3000000000466,
+        "max": 1862.9000000000233
+      },
+      "latency_us": {
+        "count": 256,
+        "p50": 568.3000000000466,
+        "p95": 1479.7999999999884,
+        "p99": 1908.5,
+        "max": 2898.7000000000116
+      },
+      "group_service_us": {
+        "count": 256,
+        "p50": 1.5,
+        "p95": 2.099999999976717,
+        "p99": 2.7000000000116415,
+        "max": 3.1000000000000085
+      }
+    },
+    {
+      "rps": 1000,
+      "offered": 256,
+      "accepted": 256,
+      "completed": 256,
+      "rejected": 0,
+      "not_offered": 0,
+      "unacknowledged": 0,
+      "failure": null,
+      "elapsed_us": 255258.2,
+      "last_due_us": 255000.0,
+      "groups": 256,
+      "max_group": 1,
+      "peak_outstanding": 2,
+      "peak_pending_bytes": 18,
+      "limits": {
+        "batch": 1,
+        "outstanding": 256,
+        "pending_bytes": 8388608,
+        "request_bytes": 4194304,
+        "drain_seconds": 30
+      },
+      "dispatch_lag_us": {
+        "count": 256,
+        "p50": 344.6000000000058,
+        "p95": 908.5,
+        "p99": 1195.6000000000058,
+        "max": 1841.8000000000002
+      },
+      "queue_wait_us": {
+        "count": 256,
+        "p50": 17.60000000000582,
+        "p95": 527.1000000000058,
+        "p99": 633.1999999999971,
+        "max": 834.1000000000058
+      },
+      "latency_us": {
+        "count": 256,
+        "p50": 417.6000000000058,
+        "p95": 986.8999999999942,
+        "p99": 1305.6999999999998,
+        "max": 2301.7
+      },
+      "group_service_us": {
+        "count": 256,
+        "p50": 1.1000000000058208,
+        "p95": 1.6000000000058208,
+        "p99": 1.7000000000116415,
+        "max": 1.7999999999992724
+      }
+    }
+  ]
+}

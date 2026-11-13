@@ -402,13 +402,7 @@ mod tests {
     use std::sync::Arc;
 
     fn tmp_dir(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!(
-            "flashdb-readahead-{}-{}",
-            std::process::id(),
-            name
-        ));
-        std::fs::create_dir_all(&d).unwrap();
-        d
+        crate::platform::test_directory(&format!("readahead-{name}"))
     }
 
     fn unique_op(value: &[u8], handle: u64) -> Op {
@@ -532,7 +526,7 @@ mod tests {
             "order_no.idx",
         )
         .unwrap();
-        std::fs::File::open(&dir).unwrap().sync_all().unwrap();
+        crate::platform::sync_directory(&dir).unwrap();
         e.adopt_order_no_index(build.index);
 
         // After adoption the warm view resolves the index probe from the index
@@ -566,7 +560,7 @@ mod tests {
 
         // Adopt the derived index; the pass must now also walk the index tile.
         let build = build_index(&e, &dir);
-        std::fs::File::open(&dir).unwrap().sync_all().unwrap();
+        crate::platform::sync_directory(&dir).unwrap();
         e.adopt_order_no_index(build.index);
 
         let warm_after = warm_startup(&e);
@@ -620,7 +614,7 @@ mod tests {
 
         // Adopting the index appends a NEW tile, so the tile set changes.
         let build = build_index(&e, &dir);
-        std::fs::File::open(&dir).unwrap().sync_all().unwrap();
+        crate::platform::sync_directory(&dir).unwrap();
         e.adopt_order_no_index(build.index);
         let with_index = e.tile_read_view();
         assert!(!no_index.same_tile_set(&with_index), "the adopted index tile changes the set");

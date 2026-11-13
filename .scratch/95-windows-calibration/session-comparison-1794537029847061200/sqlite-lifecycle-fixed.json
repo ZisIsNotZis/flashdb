@@ -1,0 +1,5 @@
+{
+  "exit": 1,
+  "stdout": "",
+  "stderr": "sqlite: loading library\nsqlite: library loaded; initializing\nsqlite: open returned 0\nsqlite: exec settings\nsqlite: prepare\nsqlite: query binding\nsqlite: step returned 100\nsqlite: JSON bytes 77\nsqlite: prepare\nsqlite: query binding\nsqlite: step returned 100\nsqlite: JSON bytes 4\nsqlite: prepare\nsqlite: closing database\nsqlite: shutting down\nsqlite: shutdown complete\ndirect-read-probe: expected one JSON result column\n"
+}

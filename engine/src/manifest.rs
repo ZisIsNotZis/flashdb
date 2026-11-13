@@ -75,7 +75,7 @@
 use std::collections::HashSet;
 use std::fs::{File, OpenOptions};
 use std::io::{self, ErrorKind};
-use std::os::unix::fs::FileExt;
+use crate::platform::OffsetIo;
 use std::path::{Path, PathBuf};
 
 use crate::crc::crc32c;
@@ -615,7 +615,7 @@ impl Manifest {
         let encoded = encode_root_page(0, &initial)?;
         file.write_all_at(&encoded.page, 0)?;
         file.sync_data()?;
-        File::open(Self::parent(path))?.sync_all()?;
+        crate::platform::sync_directory(Self::parent(path))?;
         Ok(Manifest {
             file,
             path: path.to_path_buf(),
@@ -692,7 +692,7 @@ impl Manifest {
         }
         if durable {
             self.file.sync_data()?;
-            File::open(Self::parent(&self.path))?.sync_all()?;
+            crate::platform::sync_directory(Self::parent(&self.path))?;
         }
         self.root = root;
         self.slot = slot;
@@ -801,12 +801,9 @@ mod tests {
     use super::*;
     use std::fs;
     use std::path::PathBuf;
-    use std::process;
 
     fn tmp_dir(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("flashdb-manifest-{}-{name}", process::id()));
-        fs::create_dir_all(&d).unwrap();
-        d
+        crate::platform::test_directory(&format!("manifest-{name}"))
     }
 
     fn tile(name: &str, cutoff: u64) -> TileRef {

@@ -1,0 +1,203 @@
+    Updating `aliyun` index
+     Locking 1 package to highest compatible version
+    Updating redb v4.4.0 -> v4.5.0
+ Downloading crates ...
+  Downloaded redb v4.5.0 (registry `aliyun`)
+   Compiling redb v4.5.0
+   Compiling flashdb-engine v0.1.0 (D:\vibe\flashdb\engine)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 28s
+     Running unittests src\lib.rs (target\debug\deps\flashdb_engine-4ad7601d8d49e651.exe)
+
+running 144 tests
+test bloom::tests::false_positive_rate_at_10_bits_per_key ... ok
+test bloom::tests::from_bytes_rejects_structural_damage ... ok
+test bloom::tests::hash_count_tracks_bits_per_key_and_is_clamped ... ok
+test bloom::tests::no_false_negatives_for_inserted_keys_and_their_prefixes ... ok
+test bloom::tests::round_trips_through_bytes ... ok
+test bloom::tests::zero_entry_filter_has_no_bits_set_and_rejects_everything ... ok
+test crc::tests::known_check_value ... ok
+test crc::tests::one_byte_updates_compose_like_one_shot ... ok
+test crc::tests::one_shot_and_incremental_match_reference ... ok
+test crc::tests::slice16_fallback_matches_reference ... ok
+test crc::tests::sse42_backend_matches_reference ... ok
+test engine::tests::a_delta_built_against_a_different_base_coverage_is_refused_and_changes_nothing ... ok
+test engine::tests::commit_then_get ... ok
+test engine::tests::compact_publishes_one_tile_root_and_advances_manifest_seq ... ok
+test engine::tests::constraint_violation_rolls_back_whole_block ... ok
+test engine::tests::dedup_is_idempotent ... ok
+test engine::tests::delete_frees_unique_and_hides_doc ... ok
+test engine::tests::end_group_after_a_failed_append_poisons_like_the_single_block_path ... ok
+test engine::tests::end_group_refuses_a_deferred_append_group ... ok
+test engine::tests::end_group_refuses_while_an_overlapped_barrier_is_in_flight ... ok
+test engine::tests::get_probes_newest_first_across_tiles_and_memtable ... ok
+test engine::tests::invalid_name_does_not_append_wal_or_advance_csn ... ok
+test engine::tests::layout_policy_defaults_and_region_lookup ... ok
+test engine::tests::open_discover_fails_closed_on_pre_rotation_records_in_segment ... ok
+test engine::tests::open_discover_replays_segment_suffix_and_merges_checkpoint ... ok
+test engine::tests::overlapped_barrier_failure_is_observed_in_submission_order ... ok
+test engine::tests::overlapped_barrier_sync_error_fails_closed_and_poisons_the_wal ... ok
+test engine::tests::published_and_compacted_tiles_carry_a_working_unique_bloom ... ok
+test engine::tests::recovery_replays_committed_blocks ... ok
+test engine::tests::region_compaction_output_holds_only_its_region ... ok
+test engine::tests::region_compaction_unlinks_retired_inputs_after_the_flip ... ok
+test engine::tests::region_partitioned_compaction_merges_only_within_one_region ... ok
+test engine::tests::region_partitioned_publish_fault_leaves_the_previous_region_set_intact ... ok
+test engine::tests::region_partitioned_tiles_are_single_region_and_ordered_by_region ... ok
+test engine::tests::reopen_rejects_a_region_out_of_order_within_a_cutoff_group ... ok
+test engine::tests::reopen_rejects_a_single_region_tile_holding_a_foreign_key ... ok
+test engine::tests::reverse_lookup_tracks_lifecycle ... ok
+test engine::tests::same_block_sibling_reference_is_atomic ... ok
+test engine::tests::submit_group_at_the_in_flight_cap_leaves_the_group_open_for_retry ... ok
+test engine::tests::torn_wal_tail_drops_uncommitted_block ... ok
+test engine::tests::unique_lookup_tracks_reassignment_and_deletion ... ok
+test engine::tests::unique_tombstone_of_lower_handle_does_not_hide_live_higher_handle ... ok
+test engine::tests::unique_transfer_and_last_overlay_operation ... ok
+test engine::tests::unique_violation_then_distinct_value_succeeds ... ok
+test engine::tests::write_paths_honor_the_layout_policy ... ok
+test index::tests::a_merge_keeps_only_each_handles_newest_delta_entry ... ok
+test index::tests::an_empty_region_builds_a_zero_entry_sidecar ... ok
+test index::tests::delta_keeps_nonunique_values_and_rejects_older_resurrections ... ok
+test index::tests::merge_preserves_nonunique_rows_and_removes_changed_base_keys ... ok
+test index::tests::the_merge_threshold_has_a_floor_a_ratio_and_an_absolute_cap ... ok
+test keys::tests::decode_primary_roundtrip ... ok
+test keys::tests::entity_first_colocates_one_entitys_three_families ... ok
+test keys::tests::entity_first_decoders_accept_both_encodings ... ok
+test keys::tests::entity_first_prefixes_are_strict_prefixes_of_keys ... ok
+test keys::tests::entity_first_region_prefix_is_encoding_scoped ... ok
+test keys::tests::handles_do_not_interleave ... ok
+test keys::tests::names_are_validated ... ok
+test keys::tests::newer_version_sorts_first ... ok
+test keys::tests::region_name_is_family_pipe_entity ... ok
+test keys::tests::region_prefix_groups_by_family_and_entity_only ... ok
+test keys::tests::reverse_prefix_groups_targets ... ok
+test keys::tests::unique_prefix_groups_by_value ... ok
+test keys::tests::zero_termination_prevents_prefix_collision ... ok
+test manifest::tests::chain_failures_make_that_page_invalid_and_fail_closed_without_fallback ... ok
+test manifest::tests::chained_publish_write_failure_poisons_and_previous_page_wins ... ok
+test manifest::tests::chained_root_roundtrips_and_reopens ... ok
+test manifest::tests::crc_torn_page_is_invalid_but_impossible_payload_is_corruption ... ok
+test manifest::tests::equal_seq_pages_fail_closed ... ok
+test manifest::tests::inline_root_files_still_open_byte_compatibly ... ok
+test manifest::tests::max_tiles_round_trips_within_the_chain_bound ... ok
+test manifest::tests::open_missing_is_empty_and_created_manifest_starts_at_seq_zero ... ok
+test manifest::tests::open_selects_highest_valid_page_and_fails_closed_on_impossible_files ... ok
+test manifest::tests::page_roundtrips_tiles_and_checkpoint ... ok
+test manifest::tests::publish_flips_slots_and_poisons_on_injected_io_errors ... ok
+test manifest::tests::publish_refuses_structurally_invalid_tile_lists_before_any_io ... ok
+test manifest::tests::publish_replacing_retires_a_contiguous_run_and_fails_closed ... ok
+test manifest::tests::segment_roundtrips_and_structural_corruption_fails_closed ... ok
+test manifest::tests::valid_tile_name_bounds ... ok
+test memtable::tests::get_returns_newest_version ... ok
+test memtable::tests::key_csn_roundtrip ... ok
+test memtable::tests::prefixes_are_isolated ... ok
+test memtable::tests::tombstone_hides_document ... ok
+test model::failure_tests::failed_batch_sync_does_not_acknowledge_published_but_unsynced_rows ... ok
+test platform::tests::directory_flush_rejects_absent_path ... ok
+test platform::tests::directory_flush_uses_a_real_handle ... ok
+test readahead::tests::adopt_snapshot_rewinds_the_warm_cursor_only_when_the_tile_set_changes ... ok
+test readahead::tests::scan_prefix_warm_is_memoized_per_snapshot_and_reads_the_whole_entity ... ok
+test readahead::tests::tile_read_view_includes_the_adopted_order_no_index ... ok
+test readahead::tests::tile_read_view_resolves_published_unique_handles_without_the_memtable ... ok
+test readahead::tests::warm_startup_counts_rows_that_live_only_in_the_memtable ... ok
+test readahead::tests::warm_startup_walks_the_scan_prefix_and_the_adopted_index ... ok
+test request::tests::request_read_lookups_extracts_the_probes_each_shape_pays ... ok
+test request::tests::request_scan_entities_names_only_the_full_entity_scans ... ok
+test tile::fences::tests::failed_or_abandoned_spool_cannot_leak_into_a_directory ... ok
+test tile::fences::tests::spill_is_bounded_and_preserves_all_fences_in_order ... ok
+test tile::tests::absent_page_size_field_is_read_as_default ... ok
+test tile::tests::bloom_bad_crc_rejected_at_open ... ok
+test tile::tests::bloom_overlapping_data_region_rejected_at_open ... ok
+test tile::tests::bloom_past_directory_rejected_at_open ... ok
+test tile::tests::bloom_structure_rejected_at_open ... ok
+test tile::tests::bloomed_tile_roundtrips_with_no_false_negatives_and_no_bloom_answers_true ... ok
+test tile::tests::bounded_fence_spill_keeps_the_persistent_format_byte_identical ... ok
+test tile::tests::could_contain_prefix_boundaries ... ok
+test tile::tests::could_contain_prefix_has_no_false_negatives ... ok
+test tile::tests::custom_page_size_roundtrips_and_packs_larger_blocks ... ok
+test tile::tests::dir_search_first_middle_last_and_absent ... ok
+test tile::tests::empty_tile_roundtrips ... ok
+test tile::tests::flip_inside_data_block_detected_when_read_not_at_open ... ok
+test tile::tests::flip_inside_directory_detected_at_open ... ok
+test tile::tests::many_entries_form_at_least_eight_blocks ... ok
+test tile::tests::out_of_order_fence_keys_across_directory_blocks_detected_at_open ... ok
+test tile::tests::out_of_order_fence_keys_detected_at_open ... ok
+test tile::tests::out_of_range_stored_page_size_rejected_at_open ... ok
+test tile::tests::overlapping_data_block_offsets_rejected_at_open ... ok
+test tile::tests::oversized_entry_gets_its_own_block ... ok
+test tile::tests::prefix_cursor_seeks_the_prefix_range_and_stops ... ok
+test tile::tests::prefix_successor_rule ... ok
+test tile::tests::reordered_but_crc_valid_data_block_fails_closed_when_read ... ok
+test tile::tests::set_bloom_twice_is_rejected ... ok
+test tile::tests::single_entry_roundtrips ... ok
+test tile::tests::sparse_index_spans_directory_blocks_and_seeks_correctly ... ok
+test tile::tests::streaming_writer_gives_an_oversized_entry_its_own_block ... ok
+test tile::tests::streaming_writer_handles_empty_and_exact_block_fill ... ok
+test tile::tests::streaming_writer_matches_memtable_write_byte_for_byte ... ok
+test tile::tests::streaming_writer_matches_memtable_write_with_and_without_bloom ... ok
+test tile::tests::streaming_writer_periodic_sync_is_byte_identical ... ok
+test tile::tests::streaming_writer_rejects_out_of_order_and_duplicate_keys ... ok
+test tile::tests::truncated_file_detected_at_open ... ok
+test tile::tests::untrusted_final_block_leaves_no_upper_bound ... ok
+test tile::tests::writer_rejects_out_of_range_page_size ... ok
+test wal::tests::append_replay_roundtrip ... ok
+test wal::tests::complete_corrupt_frame_fails_closed_without_truncation ... ok
+test wal::tests::crc32c_matches_known_check_value ... ok
+test wal::tests::create_never_truncates_existing_wal ... ok
+test wal::tests::empty_payload_rejected ... ok
+test wal::tests::impossible_nonzero_length_fails_closed ... ok
+test wal::tests::oversized_payload_cannot_be_acknowledged_then_lost_on_replay ... ok
+test wal::tests::partial_append_poison_prevents_later_ack_and_reopen_truncates ... ok
+test wal::tests::recover_truncates_then_continues ... ok
+test wal::tests::replay_each_matches_replay_and_propagates_errors ... ok
+test wal::tests::sync_failure_poison_requires_recovery_before_more_writes ... ok
+test wal::tests::torn_tail_is_ignored ... ok
+test wal::tests::zeroed_acknowledged_header_does_not_truncate_record ... ok
+test wal::tests::zeroed_region_is_log_tail ... ok
+
+test result: ok. 144 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+
+     Running tests\adaptive_reads.rs (target\debug\deps\adaptive_reads-968f3907edc0e25a.exe)
+
+running 7 tests
+test a_failed_read_charges_collection_work_without_publishing_a_partial_path ... ok
+test broad_repeated_reads_do_not_admit_an_unselective_representation ... ok
+test budget_refusal_and_policy_off_always_use_the_authoritative_scan ... ok
+test changing_access_shapes_replace_old_representations_within_the_slot_budget ... ok
+test learned_composite_associations_preserve_same_parent_row_and_complete_empty_results ... ok
+test repeated_selective_reads_learn_complete_nonunique_paths_and_maintain_every_change ... ok
+test write_growth_evicts_an_over_budget_representation_as_a_whole ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.10s
+
+     Running tests\btree_model.rs (target\debug\deps\btree_model-3e2ece740df2927b.exe)
+
+running 4 tests
+test btree_can_learn_and_keep_secondary_candidates_current_across_mutations ... ok
+test btree_unique_swap_is_validated_by_net_effect_and_conflict_changes_nothing ... ok
+test incremental_covering_build_keeps_updates_deletes_and_late_inserts_consistent ... ok
+test logical_results_match_both_pagers_through_groups_conflicts_guards_and_reopen ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+     Running tests\logical_model.rs (target\debug\deps\logical_model-17e0b25d0ee35792.exe)
+
+running 16 tests
+test automatic_maintenance_runs_between_groups_and_recovers_every_acknowledged_row ... ok
+test batch_input_errors_are_rejected_before_any_commit_without_poisoning ... ok
+test batch_returned_data_is_bounded_without_hiding_write_outcomes ... ok
+test general_reads_reuse_complete_composite_candidate_keys ... ok
+test logical_selectors_use_projected_rows_and_reject_ambiguous_matches ... ok
+test maintenance_failure_precedes_new_business_writes_and_preserves_prior_acks ... ok
+test multiline_guard_failure_discards_every_entitys_staged_changes ... ok
+test nullable_unique_predicates_do_not_claim_a_complete_single_row_probe ... ok
+test one_parameterized_order_call_commits_or_runs_only_its_condition_fallback ... ok
+test optional_constraints_change_semantics_only_when_declared ... ok
+test program_compilation_checks_references_quantities_and_expansion_work ... ok
+test ready_batches_preserve_sequential_results_with_bounded_durability_groups ... ok
+test repeated_adjustments_share_projected_state_and_survive_reopen ... ok
+test returning_is_validated_before_writes_and_reports_committed_output_overflow ... ok
+test runtime_batch_failure_reports_only_the_durable_prefix_and_requires_reopen ... ok
+test schema_validation_and_single_writer_lease_precede_storage_mutation ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.10s
+

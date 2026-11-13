@@ -1,0 +1,228 @@
+{
+  "params": {
+    "order_no": "O-1",
+    "lines": [
+      {
+        "sku": "A",
+        "qty": 2
+      },
+      {
+        "sku": "B",
+        "qty": 3
+      },
+      {
+        "sku": "A",
+        "qty": 1
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "insert",
+      "entity": "Order",
+      "row": {
+        "order_no": {
+          "param": "order_no"
+        },
+        "total": {
+          "value": 0
+        }
+      },
+      "bind": "order"
+    },
+    {
+      "op": "set",
+      "name": "total",
+      "value": {
+        "value": 0
+      }
+    },
+    {
+      "op": "for_each",
+      "source": {
+        "param": "lines"
+      },
+      "steps": [
+        {
+          "op": "read_one",
+          "entity": "Product",
+          "where": {
+            "sku": {
+              "item": "/sku"
+            }
+          },
+          "select": [
+            "sku",
+            "price",
+            "stock",
+            "_ref"
+          ],
+          "bind": "product"
+        },
+        {
+          "op": "set",
+          "name": "line_total",
+          "value": {
+            "multiply": [
+              {
+                "var": "product",
+                "path": "/price"
+              },
+              {
+                "positive": {
+                  "item": "/qty"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "op": "adjust_one",
+          "entity": "Product",
+          "where": {
+            "sku": {
+              "item": "/sku"
+            }
+          },
+          "field": "stock",
+          "delta": {
+            "negate": {
+              "positive": {
+                "item": "/qty"
+              }
+            }
+          },
+          "after_at_least": {
+            "value": 0
+          }
+        },
+        {
+          "op": "insert",
+          "entity": "Line",
+          "row": {
+            "order_ref": {
+              "var": "order"
+            },
+            "line_no": {
+              "ordinal": true
+            },
+            "sku": {
+              "item": "/sku"
+            },
+            "qty": {
+              "positive": {
+                "item": "/qty"
+              }
+            },
+            "unit_price": {
+              "var": "product",
+              "path": "/price"
+            },
+            "total": {
+              "var": "line_total"
+            }
+          }
+        },
+        {
+          "op": "set",
+          "name": "total",
+          "value": {
+            "add": [
+              {
+                "var": "total"
+              },
+              {
+                "var": "line_total"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "op": "adjust",
+      "entity": "Order",
+      "reference": {
+        "var": "order"
+      },
+      "field": "total",
+      "delta": {
+        "var": "total"
+      }
+    }
+  ],
+  "on_condition_miss": [
+    {
+      "op": "read_one",
+      "entity": "Product",
+      "where": {
+        "sku": {
+          "value": "A"
+        }
+      },
+      "select": [
+        "stock"
+      ],
+      "bind": "original"
+    },
+    {
+      "op": "insert",
+      "entity": "Rejected",
+      "row": {
+        "order_no": {
+          "param": "order_no"
+        },
+        "stock_seen": {
+          "var": "original",
+          "path": "/stock"
+        }
+      }
+    }
+  ],
+  "returning": {
+    "order": {
+      "find": {
+        "entity": "Order",
+        "where": {
+          "order_no": {
+            "param": "order_no"
+          }
+        },
+        "select": [
+          "_ref",
+          "order_no",
+          "total"
+        ],
+        "order_by": [
+          "order_no"
+        ],
+        "limit": 1
+      }
+    },
+    "lines": {
+      "needs": [
+        "order"
+      ],
+      "find": {
+        "entity": "Line",
+        "join": {
+          "from": "order",
+          "on": {
+            "order_ref": "_ref"
+          }
+        },
+        "select": [
+          "line_no",
+          "sku",
+          "qty",
+          "unit_price",
+          "total"
+        ],
+        "order_by": [
+          "line_no"
+        ],
+        "limit": 1000
+      }
+    }
+  }
+}

@@ -1,5 +1,75 @@
 # INFERRED
 
+## Whole-intent staging and optional references (2026-11-13)
+
+- `model/program.rs`, `model/stage.rs`: bounded stored-value reads, variable/identity binding,
+  checked arithmetic and private mutations; only final net effects publish. Existing static
+  `program.rs::prepare` remains an inspection/compiler path for parameter-only programs.
+- `model/references.rs`: final-state target existence, restricted parent deletion and optional
+  reverse uniqueness. `Engine::scan_reverse` streams version/tombstone resolution; the B-tree
+  maintains a lazy current-state reverse table in the same transaction as rows.
+- `budget.rs`: bounded JSON serialization/depth, conservative staging/read/batch-output charges.
+- `stateful_program.rs`, `logical_references.rs`, `working_budget.rs`: actual server-priced order,
+  guard/error rollback, returned identity association, grouped acknowledgement, reference domains,
+  swaps/delete/reopen and allocation amplification. `references-current.json`: 187 passing tests
+  on unchanged sources and example fixtures.
+
+## Transactional pager and learned disk projections (2026-11-13)
+
+- `engine/src/storage.rs`, `storage/btree.rs`: opt-in redb pager, explicit 32 MiB cache,
+  durable group/allocator/revision, streaming logical row access, final-net unique validation,
+  failure latch and legacy format dispatch. `query.rs` accepts the shared `RowStore` contract.
+- `storage/layouts.rs`: bounded persisted build cursor, composite-key clustered projections,
+  covering reads and source fallback, transactionally coupled update/delete/insert maintenance,
+  bounded retirement and cold-layout replacement. `model.rs` owns common logical semantics.
+- `tile/fences.rs`: legacy tile directory construction spills fence metadata after 64 KiB;
+  byte-for-byte format parity and spool corruption/cleanup checks passed in 37 tile tests.
+- `.scratch/95-windows-calibration/storage-probe/result.json`: component-level native exclusive
+  writer / kill-after-acknowledgement / exact reopen proof on 16,384 rows, 32 MiB payload,
+  8 MiB configured cache. This initial component experiment used redb 4.4; integrated code
+  pins 4.5 for newer corruption reporting fixes. Neither is a performance comparison.
+- `engine/tests/btree_model.rs`: logical pager parity, final-net unique swaps, condition fallback,
+  batch return ordering, monotonic references, persisted covering build with mutations on both
+  sides of its cursor, missing-cover fallback, and pattern drift. Initial four cases passed;
+  expanded current workspace check: `.scratch/95-windows-calibration/workspace-current.out`.
+- `.scratch/95-windows-calibration/check-covering-process.py`: executable process/RSS/private-memory
+  and kill/reopen acceptance runner on data larger than the configured page cache. Its positive
+  record is written only after all assertions pass; existence of the runner is not a pass.
+
+Full product acceptance remains open; active goal and next decisions live in `0_ROADMAP.md`.
+
+## Current executable boundary (2026-11-12 takeover)
+
+The current user goal and active delivery sequence in `docs/0_ROADMAP.md` supersede the old
+M1--M6 order. Historical measurements and their exact conditions below are retained; they do
+not describe the current Windows host or establish a current external win.
+
+| Capability | Implementation / verification |
+|---|---|
+| Native Windows storage operations, exclusive catalog lease, isolated retired-WAL replay | `engine/src/platform.rs`, `wal.rs`; `compaction_job.rs`, native workspace and ticket 94 |
+| Complete non-unique legacy movement lookup with coverage fallback | `index.rs`, `request.rs`; `order_no_index.rs`, ticket 94 before/after reproduction |
+| General dependent read DAG, composite semijoins, bounded projection/order | `query.rs`; `read_request.rs`, normal SQL compiler and three-engine read fixture |
+| Persisted typed catalog, optional unique constraints, staged multi-entity atomic mutations | `model.rs`; `logical_model.rs`, three-engine atomic fixture |
+| Shared parameters, bounded multi-line expansion, condition-only fallback and returning DAG | `program.rs`, `examples/place-order*.json`; atomic parity including returns and batches |
+| Immediate singleton / bounded ready-batch grouping and durable-prefix errors | `Database::execute_batch`; logical tests, injected sync failure, 40-request process smoke |
+| Initial general observed-work secondary representation | `adaptive.rs`; `adaptive_reads.rs`, persistent session smoke, budget/eviction/reopen cases |
+| Persistent local JSONL embedding shell | `flashdb-session.rs`; ticket 94 session process/acknowledged kill/reopen smoke |
+| Foreground bounded-WAL maintenance before write groups | `model.rs`; automatic checkpoint/rotation and pre-write maintenance-failure tests; source-bound 376-test native workspace and latest Linux library compile check |
+
+General adaptation currently learns scalar equality/semijoin field combinations for bounded RAM
+representations, piggybacking collection on a complete existing scan and maintaining keys after
+successful commits. Its deterministic admission/eviction rule is a first executable baseline,
+not a learned Windows/Linux latency model. Ordinary declared candidate-key planning is separate
+and stays enabled with adaptation off. Collection and maintenance counters expose their cost;
+the conservative index allocation charge is not an RSS/global-cache cap.
+
+Current missing product capabilities include arbitrary mixed read-to-write graphs and aggregates,
+online schema evolution/foreign keys, a client outcome journal, background compaction/orphan
+collection and recovery-time bounds, learned column/covering/on-disk general layouts and arrival-aware scheduling. The four
+old join-heavy descriptors still require migration and execution through the new API. Normal
+SQLite/PG parity on small fixtures is real; current external capacity, data-far-above-cache
+behavior, Linux deployment performance and physical power-loss durability remain unverified.
+
 How the project is developed, measured and de-risked. The organizing principle: **the database guides its own development, and the objective function is built before the engine.**
 
 ## Workloads
@@ -145,10 +215,10 @@ The learner is a controller, not engine code: it rewrites the policy file the dr
 
 - **Power-loss durability of an acknowledged write is unproven.** A complete CRC-bad frame fails closed instead of truncating, which does not distinguish an externally truncated acknowledged write; the external run's record carries only the declared setting (`flashdb --group-requests 64`), with no observed durability field (`.scratch/82-controlled-m1/runs/b1/rung-200/run-flashdb-declared.json`; `docs/8_DETAIL.md` §Foreground commit; `9_IMPLEMENTATION.md` row `PLAN-powerloss-durability`).
 - **Recovery time is unbounded and unmeasured.** Open streams and verifies every published tile against the retained WAL, so open time grows with the data and with the retained WAL suffix; the only recorded figure is an open-time peak of 88 MB on a 118 MB, 6-tile instance (`engine/src/engine.rs`, `open_impl`). The ≤128 MB replay ≈ 1–2 s figure in `docs/8_DETAIL.md` is a design target.
-- **Maintenance has no scheduler.** `Engine::maybe_checkpoint` documents that callers invoke it; `rotate_wal` and the compaction calls are equally explicit. `Engine` spawns one thread, the barrier worker; the driver may add a read-ahead warner (`engine/src/readahead.rs`). A caller that never checks in keeps one growing WAL and no tiles.
+- **Background maintenance has no scheduler.** The catalog-backed Database adds foreground checkpoint/WAL retirement at a retained-WAL trigger. Raw Engine calls remain explicit; automatic compaction and orphan collection remain absent. Foreground maintenance latency and long-term tile/space growth still need operability work.
 - **No orphan sweep.** `Engine::apply_compaction_job` flips the manifest lazily (`Manifest::publish_lazy`) and does not unlink its retired inputs; a measured run's directory kept ~38 retired tiles (`9_IMPLEMENTATION.md` row `PLAN-orphan-cleanup`).
 - **The policy is not persisted,** so region mode and the merge threshold are re-declared at every open (`9_IMPLEMENTATION.md` row `PLAN-encoding-not-persisted`).
-- **Three of the four join shapes have no execution path** (multi-row `$block.field` binding, a validator wider than `cust → take`, aggregate-to-write), and the author decision is that they are not planned for v0 (`0_ROADMAP.md` §Decisions; `9_IMPLEMENTATION.md` row `PLAN-request-surface`).
+- **The four motivating join shapes have not been revalidated on the new API.** General multi-row associations and multi-line programs now execute; arbitrary aggregate-to-write binding is still absent. The earlier decision to defer them is historical, superseded by the current product realignment.
 
 ## Measured verdicts and their conditions
 
@@ -197,7 +267,7 @@ Ticket bodies, measured evidence and fix contracts live in `.scratch/<ticket>/is
 | PLAN-encoding-not-persisted | The key encoding, region mode and `LayoutPolicy` are not persisted, so a reopen with different flags serves the instance wrongly | Reopening entity-first data without `EntityFirst` replays the WAL into the wrong spelling and does not serve the existing tiles; the same non-persistence applies to `RegionMode` and the per-region policy. | A manifest/superblock flag records encoding, region mode and policy, and a reopen without them serves correctly, bound by a test. | open | none | `.scratch/50-family-colocation/issues.md` §Residual risk, `.scratch/24-region-partitioning/issues.md` |
 | PLAN-powerloss-durability | Power-loss durability of an acknowledged write is unproven | `docs/8_DETAIL.md` §Foreground commit states the prototype "is not yet evidence of power-loss durability" (a complete CRC-bad frame fails closed instead of truncating, which does not distinguish externally truncated acknowledged data); the M1 record's `durability_observed` for flashdb is `null` and its setting is the declared `--group-requests 64` argv. | A crash/power-cut injection at the ack point shows an acknowledged block survives or the engine fails closed, with the check committed and bound to a revision. | open | none | `docs/8_DETAIL.md` §Foreground commit; `.scratch/82-controlled-m1/report.md` §5, §9; `.scratch/80-external-baselines/issues.md` P1.3 |
 | PLAN-orphan-cleanup | Retired compaction input tiles are never collected after a non-durable apply flip | The compaction worker's flip is lazy (no fsync, no unlink), so retired inputs accumulate as orphans until a later durable publish and there is no orphan sweep; a measured run's directory kept ~38 orphaned retired tiles. | After the next durable publish, tiles retired by a non-durable flip are unlinked (or the trash list is swept) and the count is bounded by one merge set; a test pins it. | open | none | `.scratch/53-compaction-tail-latency/issues.md` §Residual risk |
-| PLAN-request-surface | The request surface cannot express any of the four motivating join shapes | `engine/src/request.rs:139` pins `params` to `sku/loc/qty/email/order_no`, `:144-145` rejects any block graph other than `cust -> take`, and `validate_read` resolves a single value, so multi-row `$block.field` binding and aggregate-to-write (contract L-07) have no execution path. | A frozen join-shape trace with multi-row binding and one aggregate-to-write executes with the inventory oracle passing, or the shapes are declared out of v0 scope in `docs/7_INTERFACE.md`. | open | none | `.scratch/81-join-heavy-workloads/issues.md` §Unmeasured |
+| PLAN-request-surface | The full motivating request surface is incomplete | The legacy adapter remains fixed. New `query.rs`, `model.rs` and `program.rs` implement dependent multi-row reads and parameterized multi-line atomic writes with returning. Arbitrary aggregate/read-result-to-write binding remains absent. | Migrate frozen motivating join-shape traces to the new API and verify results, including an aggregate-to-write case once implemented. | partial | none | Ticket 94 and `.scratch/81-join-heavy-workloads/issues.md` §Unmeasured |
 
 ## Read/write path performance
 

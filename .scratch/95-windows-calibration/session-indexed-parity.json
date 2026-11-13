@@ -1,0 +1,1065 @@
+{
+  "scope": "shared bounded-client functional whole-intent comparison",
+  "timing_valid_for_performance_claim": false,
+  "goal_complete": false,
+  "all_accepted": true,
+  "rows": 2048,
+  "payload_bytes": 512,
+  "requests": 8,
+  "rps": 10,
+  "arms": [
+    {
+      "offered": 8,
+      "accepted": 8,
+      "completed": 8,
+      "rejected": 0,
+      "not_offered": 0,
+      "unacknowledged": 0,
+      "failure": null,
+      "elapsed_us": 701895.3,
+      "last_due_us": 700000.0,
+      "groups": 8,
+      "max_group": 1,
+      "peak_outstanding": 1,
+      "peak_pending_bytes": 319,
+      "limits": {
+        "batch": 1,
+        "outstanding": 256,
+        "pending_bytes": 8388608,
+        "request_bytes": 4194304,
+        "drain_seconds": 30
+      },
+      "dispatch_lag_us": {
+        "count": 8,
+        "p50": 361.80000000004657,
+        "p95": 734.2000000000116,
+        "p99": 734.2000000000116,
+        "max": 734.2000000000116
+      },
+      "queue_wait_us": {
+        "count": 8,
+        "p50": 48.70000000006985,
+        "p95": 145.59999999997672,
+        "p99": 145.59999999997672,
+        "max": 145.59999999997672
+      },
+      "latency_us": {
+        "count": 8,
+        "p50": 1751.3000000000466,
+        "p95": 2453.100000000006,
+        "p99": 2453.100000000006,
+        "max": 2453.100000000006
+      },
+      "group_service_us": {
+        "count": 8,
+        "p50": 1400.2999999999884,
+        "p95": 1747.0,
+        "p99": 1747.0,
+        "max": 1747.0
+      },
+      "name": "native-disabled",
+      "result_sha256": "646095cfe0ff0ed8ddbea19f7de1024de25e66e4a3bf7afaf12ad4ecd3be6cd5",
+      "initial_diagnostics": {
+        "adaptation": {
+          "budget_bytes": 8388608,
+          "charged_bytes": 0,
+          "enabled": false,
+          "evictions": 0,
+          "indexed_reads": 0,
+          "maintenance_entries_changed": 0,
+          "maintenance_rows_considered": 0,
+          "observed_patterns": 0,
+          "rejected_builds": 0,
+          "representations": 0,
+          "rows_collected": 0,
+          "successful_builds": 0
+        },
+        "maintenance": {
+          "backend": "btree",
+          "checkpoint_trigger_bytes": 67108864,
+          "checkpoints": 0,
+          "retained_wal_bytes": 0,
+          "rotations": 0,
+          "serving_entries": 0
+        },
+        "physical": {
+          "authoritative_commit_ns": 67366300,
+          "budget_bytes": 67108864,
+          "build_commit_ns": 0,
+          "build_ns": 0,
+          "building": 0,
+          "charged_bytes": 0,
+          "cleanup_rows": 0,
+          "covering_reads": 0,
+          "enabled": false,
+          "entries_changed": 0,
+          "evictions": 0,
+          "maintenance_ns": 0,
+          "ready": 0,
+          "retiring": 0,
+          "rows_built": 0,
+          "rows_maintained": 0,
+          "secondary_reads": 0
+        },
+        "revision": 577,
+        "schema": {
+          "entities": {
+            "Group": {
+              "fields": {
+                "group": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "tenant": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "group": [
+                  "group"
+                ]
+              }
+            },
+            "Row": {
+              "fields": {
+                "group": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "n": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "payload": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "n": [
+                  "n"
+                ]
+              }
+            }
+          },
+          "version": 1
+        }
+      },
+      "diagnostics": {
+        "adaptation": {
+          "budget_bytes": 8388608,
+          "charged_bytes": 0,
+          "enabled": false,
+          "evictions": 0,
+          "indexed_reads": 0,
+          "maintenance_entries_changed": 0,
+          "maintenance_rows_considered": 0,
+          "observed_patterns": 0,
+          "rejected_builds": 0,
+          "representations": 0,
+          "rows_collected": 0,
+          "successful_builds": 0
+        },
+        "maintenance": {
+          "backend": "btree",
+          "checkpoint_trigger_bytes": 67108864,
+          "checkpoints": 0,
+          "retained_wal_bytes": 0,
+          "rotations": 0,
+          "serving_entries": 0
+        },
+        "physical": {
+          "authoritative_commit_ns": 67366300,
+          "budget_bytes": 67108864,
+          "build_commit_ns": 0,
+          "build_ns": 0,
+          "building": 0,
+          "charged_bytes": 0,
+          "cleanup_rows": 0,
+          "covering_reads": 0,
+          "enabled": false,
+          "entries_changed": 0,
+          "evictions": 0,
+          "maintenance_ns": 0,
+          "ready": 0,
+          "retiring": 0,
+          "rows_built": 0,
+          "rows_maintained": 0,
+          "secondary_reads": 0
+        },
+        "revision": 577,
+        "schema": {
+          "entities": {
+            "Group": {
+              "fields": {
+                "group": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "tenant": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "group": [
+                  "group"
+                ]
+              }
+            },
+            "Row": {
+              "fields": {
+                "group": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "n": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "payload": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "n": [
+                  "n"
+                ]
+              }
+            }
+          },
+          "version": 1
+        }
+      }
+    },
+    {
+      "offered": 8,
+      "accepted": 8,
+      "completed": 8,
+      "rejected": 0,
+      "not_offered": 0,
+      "unacknowledged": 0,
+      "failure": null,
+      "elapsed_us": 700863.2,
+      "last_due_us": 700000.0,
+      "groups": 8,
+      "max_group": 1,
+      "peak_outstanding": 1,
+      "peak_pending_bytes": 319,
+      "limits": {
+        "batch": 1,
+        "outstanding": 256,
+        "pending_bytes": 8388608,
+        "request_bytes": 4194304,
+        "drain_seconds": 30
+      },
+      "dispatch_lag_us": {
+        "count": 8,
+        "p50": 286.5,
+        "p95": 455.79999999998836,
+        "p99": 455.79999999998836,
+        "max": 455.79999999998836
+      },
+      "queue_wait_us": {
+        "count": 8,
+        "p50": 64.60000000009313,
+        "p95": 195.59999999997672,
+        "p99": 195.59999999997672,
+        "max": 195.59999999997672
+      },
+      "latency_us": {
+        "count": 8,
+        "p50": 817.5999999999767,
+        "p95": 2662.9000000000233,
+        "p99": 2662.9000000000233,
+        "max": 2662.9000000000233
+      },
+      "group_service_us": {
+        "count": 8,
+        "p50": 355.0,
+        "p95": 2231.7000000000116,
+        "p99": 2231.7000000000116,
+        "max": 2231.7000000000116
+      },
+      "name": "native-ram",
+      "result_sha256": "646095cfe0ff0ed8ddbea19f7de1024de25e66e4a3bf7afaf12ad4ecd3be6cd5",
+      "initial_diagnostics": {
+        "adaptation": {
+          "budget_bytes": 8388608,
+          "charged_bytes": 0,
+          "enabled": true,
+          "evictions": 0,
+          "indexed_reads": 0,
+          "maintenance_entries_changed": 0,
+          "maintenance_rows_considered": 0,
+          "observed_patterns": 0,
+          "rejected_builds": 0,
+          "representations": 0,
+          "rows_collected": 0,
+          "successful_builds": 0
+        },
+        "maintenance": {
+          "backend": "btree",
+          "checkpoint_trigger_bytes": 67108864,
+          "checkpoints": 0,
+          "retained_wal_bytes": 0,
+          "rotations": 0,
+          "serving_entries": 0
+        },
+        "physical": {
+          "authoritative_commit_ns": 61244800,
+          "budget_bytes": 67108864,
+          "build_commit_ns": 0,
+          "build_ns": 0,
+          "building": 0,
+          "charged_bytes": 0,
+          "cleanup_rows": 0,
+          "covering_reads": 0,
+          "enabled": false,
+          "entries_changed": 0,
+          "evictions": 0,
+          "maintenance_ns": 0,
+          "ready": 0,
+          "retiring": 0,
+          "rows_built": 0,
+          "rows_maintained": 0,
+          "secondary_reads": 0
+        },
+        "revision": 577,
+        "schema": {
+          "entities": {
+            "Group": {
+              "fields": {
+                "group": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "tenant": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "group": [
+                  "group"
+                ]
+              }
+            },
+            "Row": {
+              "fields": {
+                "group": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "n": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "payload": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "n": [
+                  "n"
+                ]
+              }
+            }
+          },
+          "version": 1
+        }
+      },
+      "diagnostics": {
+        "adaptation": {
+          "budget_bytes": 8388608,
+          "charged_bytes": 379752,
+          "enabled": true,
+          "evictions": 0,
+          "indexed_reads": 8,
+          "maintenance_entries_changed": 0,
+          "maintenance_rows_considered": 0,
+          "observed_patterns": 2,
+          "rejected_builds": 0,
+          "representations": 2,
+          "rows_collected": 2304,
+          "successful_builds": 2
+        },
+        "maintenance": {
+          "backend": "btree",
+          "checkpoint_trigger_bytes": 67108864,
+          "checkpoints": 0,
+          "retained_wal_bytes": 0,
+          "rotations": 0,
+          "serving_entries": 0
+        },
+        "physical": {
+          "authoritative_commit_ns": 61244800,
+          "budget_bytes": 67108864,
+          "build_commit_ns": 0,
+          "build_ns": 0,
+          "building": 0,
+          "charged_bytes": 0,
+          "cleanup_rows": 0,
+          "covering_reads": 0,
+          "enabled": false,
+          "entries_changed": 0,
+          "evictions": 0,
+          "maintenance_ns": 0,
+          "ready": 0,
+          "retiring": 0,
+          "rows_built": 0,
+          "rows_maintained": 0,
+          "secondary_reads": 0
+        },
+        "revision": 577,
+        "schema": {
+          "entities": {
+            "Group": {
+              "fields": {
+                "group": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "tenant": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "group": [
+                  "group"
+                ]
+              }
+            },
+            "Row": {
+              "fields": {
+                "group": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "n": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "payload": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "n": [
+                  "n"
+                ]
+              }
+            }
+          },
+          "version": 1
+        }
+      }
+    },
+    {
+      "offered": 8,
+      "accepted": 8,
+      "completed": 8,
+      "rejected": 0,
+      "not_offered": 0,
+      "unacknowledged": 0,
+      "failure": null,
+      "elapsed_us": 704062.7,
+      "last_due_us": 700000.0,
+      "groups": 8,
+      "max_group": 1,
+      "peak_outstanding": 1,
+      "peak_pending_bytes": 319,
+      "limits": {
+        "batch": 1,
+        "outstanding": 256,
+        "pending_bytes": 8388608,
+        "request_bytes": 4194304,
+        "drain_seconds": 30
+      },
+      "dispatch_lag_us": {
+        "count": 8,
+        "p50": 332.0999999999767,
+        "p95": 709.8999999999942,
+        "p99": 709.8999999999942,
+        "max": 709.8999999999942
+      },
+      "queue_wait_us": {
+        "count": 8,
+        "p50": 53.09999999997672,
+        "p95": 74.40000000002328,
+        "p99": 74.40000000002328,
+        "max": 74.40000000002328
+      },
+      "latency_us": {
+        "count": 8,
+        "p50": 3932.4000000000233,
+        "p95": 5484.299999999988,
+        "p99": 5484.299999999988,
+        "max": 5484.299999999988
+      },
+      "group_service_us": {
+        "count": 8,
+        "p50": 3368.0,
+        "p95": 4826.0,
+        "p99": 4826.0,
+        "max": 4826.0
+      },
+      "name": "native-disk",
+      "result_sha256": "646095cfe0ff0ed8ddbea19f7de1024de25e66e4a3bf7afaf12ad4ecd3be6cd5",
+      "initial_diagnostics": {
+        "adaptation": {
+          "budget_bytes": 0,
+          "charged_bytes": 0,
+          "enabled": true,
+          "evictions": 0,
+          "indexed_reads": 0,
+          "maintenance_entries_changed": 0,
+          "maintenance_rows_considered": 0,
+          "observed_patterns": 0,
+          "rejected_builds": 0,
+          "representations": 0,
+          "rows_collected": 0,
+          "successful_builds": 0
+        },
+        "maintenance": {
+          "backend": "btree",
+          "checkpoint_trigger_bytes": 67108864,
+          "checkpoints": 0,
+          "retained_wal_bytes": 0,
+          "rotations": 0,
+          "serving_entries": 0
+        },
+        "physical": {
+          "authoritative_commit_ns": 65644300,
+          "budget_bytes": 67108864,
+          "build_commit_ns": 0,
+          "build_ns": 0,
+          "building": 0,
+          "charged_bytes": 0,
+          "cleanup_rows": 0,
+          "covering_reads": 0,
+          "enabled": true,
+          "entries_changed": 0,
+          "evictions": 0,
+          "maintenance_ns": 0,
+          "ready": 0,
+          "retiring": 0,
+          "rows_built": 0,
+          "rows_maintained": 0,
+          "secondary_reads": 0
+        },
+        "revision": 577,
+        "schema": {
+          "entities": {
+            "Group": {
+              "fields": {
+                "group": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "tenant": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "group": [
+                  "group"
+                ]
+              }
+            },
+            "Row": {
+              "fields": {
+                "group": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "n": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "payload": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "n": [
+                  "n"
+                ]
+              }
+            }
+          },
+          "version": 1
+        }
+      },
+      "diagnostics": {
+        "adaptation": {
+          "budget_bytes": 0,
+          "charged_bytes": 0,
+          "enabled": true,
+          "evictions": 0,
+          "indexed_reads": 0,
+          "maintenance_entries_changed": 0,
+          "maintenance_rows_considered": 0,
+          "observed_patterns": 2,
+          "rejected_builds": 0,
+          "representations": 0,
+          "rows_collected": 0,
+          "successful_builds": 0
+        },
+        "maintenance": {
+          "backend": "btree",
+          "checkpoint_trigger_bytes": 67108864,
+          "checkpoints": 0,
+          "retained_wal_bytes": 0,
+          "rotations": 0,
+          "serving_entries": 0
+        },
+        "physical": {
+          "authoritative_commit_ns": 65644300,
+          "budget_bytes": 67108864,
+          "build_commit_ns": 12368600,
+          "build_ns": 1615500,
+          "building": 2,
+          "charged_bytes": 150856,
+          "cleanup_rows": 0,
+          "covering_reads": 0,
+          "enabled": true,
+          "entries_changed": 0,
+          "evictions": 0,
+          "maintenance_ns": 0,
+          "ready": 0,
+          "retiring": 0,
+          "rows_built": 768,
+          "rows_maintained": 0,
+          "secondary_reads": 0
+        },
+        "revision": 577,
+        "schema": {
+          "entities": {
+            "Group": {
+              "fields": {
+                "group": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "tenant": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "group": [
+                  "group"
+                ]
+              }
+            },
+            "Row": {
+              "fields": {
+                "group": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "n": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "payload": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "n": [
+                  "n"
+                ]
+              }
+            }
+          },
+          "version": 1
+        }
+      }
+    },
+    {
+      "offered": 8,
+      "accepted": 8,
+      "completed": 8,
+      "rejected": 0,
+      "not_offered": 0,
+      "unacknowledged": 0,
+      "failure": null,
+      "elapsed_us": 703286.0,
+      "last_due_us": 700000.0,
+      "groups": 8,
+      "max_group": 1,
+      "peak_outstanding": 1,
+      "peak_pending_bytes": 319,
+      "limits": {
+        "batch": 1,
+        "outstanding": 256,
+        "pending_bytes": 8388608,
+        "request_bytes": 4194304,
+        "drain_seconds": 30
+      },
+      "dispatch_lag_us": {
+        "count": 8,
+        "p50": 293.70000000001164,
+        "p95": 530.0,
+        "p99": 530.0,
+        "max": 530.0
+      },
+      "queue_wait_us": {
+        "count": 8,
+        "p50": 43.89999999999418,
+        "p95": 178.40000000000873,
+        "p99": 178.40000000000873,
+        "max": 178.40000000000873
+      },
+      "latency_us": {
+        "count": 8,
+        "p50": 3128.0,
+        "p95": 4117.700000000012,
+        "p99": 4117.700000000012,
+        "max": 4117.700000000012
+      },
+      "group_service_us": {
+        "count": 8,
+        "p50": 2766.6999999999534,
+        "p95": 3663.7000000000116,
+        "p99": 3663.7000000000116,
+        "max": 3663.7000000000116
+      },
+      "name": "native-adaptive",
+      "result_sha256": "646095cfe0ff0ed8ddbea19f7de1024de25e66e4a3bf7afaf12ad4ecd3be6cd5",
+      "initial_diagnostics": {
+        "adaptation": {
+          "budget_bytes": 8388608,
+          "charged_bytes": 0,
+          "enabled": true,
+          "evictions": 0,
+          "indexed_reads": 0,
+          "maintenance_entries_changed": 0,
+          "maintenance_rows_considered": 0,
+          "observed_patterns": 0,
+          "rejected_builds": 0,
+          "representations": 0,
+          "rows_collected": 0,
+          "successful_builds": 0
+        },
+        "maintenance": {
+          "backend": "btree",
+          "checkpoint_trigger_bytes": 67108864,
+          "checkpoints": 0,
+          "retained_wal_bytes": 0,
+          "rotations": 0,
+          "serving_entries": 0
+        },
+        "physical": {
+          "authoritative_commit_ns": 64251000,
+          "budget_bytes": 67108864,
+          "build_commit_ns": 0,
+          "build_ns": 0,
+          "building": 0,
+          "charged_bytes": 0,
+          "cleanup_rows": 0,
+          "covering_reads": 0,
+          "enabled": true,
+          "entries_changed": 0,
+          "evictions": 0,
+          "maintenance_ns": 0,
+          "ready": 0,
+          "retiring": 0,
+          "rows_built": 0,
+          "rows_maintained": 0,
+          "secondary_reads": 0
+        },
+        "revision": 577,
+        "schema": {
+          "entities": {
+            "Group": {
+              "fields": {
+                "group": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "tenant": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "group": [
+                  "group"
+                ]
+              }
+            },
+            "Row": {
+              "fields": {
+                "group": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "n": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "payload": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "n": [
+                  "n"
+                ]
+              }
+            }
+          },
+          "version": 1
+        }
+      },
+      "diagnostics": {
+        "adaptation": {
+          "budget_bytes": 8388608,
+          "charged_bytes": 379752,
+          "enabled": true,
+          "evictions": 0,
+          "indexed_reads": 8,
+          "maintenance_entries_changed": 0,
+          "maintenance_rows_considered": 0,
+          "observed_patterns": 2,
+          "rejected_builds": 0,
+          "representations": 2,
+          "rows_collected": 2304,
+          "successful_builds": 2
+        },
+        "maintenance": {
+          "backend": "btree",
+          "checkpoint_trigger_bytes": 67108864,
+          "checkpoints": 0,
+          "retained_wal_bytes": 0,
+          "rotations": 0,
+          "serving_entries": 0
+        },
+        "physical": {
+          "authoritative_commit_ns": 64251000,
+          "budget_bytes": 67108864,
+          "build_commit_ns": 11782400,
+          "build_ns": 1539300,
+          "building": 2,
+          "charged_bytes": 150856,
+          "cleanup_rows": 0,
+          "covering_reads": 0,
+          "enabled": true,
+          "entries_changed": 0,
+          "evictions": 0,
+          "maintenance_ns": 0,
+          "ready": 0,
+          "retiring": 0,
+          "rows_built": 768,
+          "rows_maintained": 0,
+          "secondary_reads": 0
+        },
+        "revision": 577,
+        "schema": {
+          "entities": {
+            "Group": {
+              "fields": {
+                "group": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "tenant": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "group": [
+                  "group"
+                ]
+              }
+            },
+            "Row": {
+              "fields": {
+                "group": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "n": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "payload": {
+                  "nullable": false,
+                  "type": "text"
+                }
+              },
+              "unique": {
+                "n": [
+                  "n"
+                ]
+              }
+            }
+          },
+          "version": 1
+        }
+      }
+    },
+    {
+      "offered": 8,
+      "accepted": 8,
+      "completed": 8,
+      "rejected": 0,
+      "not_offered": 0,
+      "unacknowledged": 0,
+      "failure": null,
+      "elapsed_us": 701058.8,
+      "last_due_us": 700000.0,
+      "groups": 8,
+      "max_group": 1,
+      "peak_outstanding": 1,
+      "peak_pending_bytes": 319,
+      "limits": {
+        "batch": 1,
+        "outstanding": 256,
+        "pending_bytes": 8388608,
+        "request_bytes": 4194304,
+        "drain_seconds": 30
+      },
+      "dispatch_lag_us": {
+        "count": 8,
+        "p50": 232.60000000000582,
+        "p95": 552.7999999999884,
+        "p99": 552.7999999999884,
+        "max": 552.7999999999884
+      },
+      "queue_wait_us": {
+        "count": 8,
+        "p50": 59.10000000000582,
+        "p95": 176.0,
+        "p99": 176.0,
+        "max": 176.0
+      },
+      "latency_us": {
+        "count": 8,
+        "p50": 620.3000000000029,
+        "p95": 1373.2000000000116,
+        "p99": 1373.2000000000116,
+        "max": 1373.2000000000116
+      },
+      "group_service_us": {
+        "count": 8,
+        "p50": 231.0,
+        "p95": 644.4000000000233,
+        "p99": 644.4000000000233,
+        "max": 644.4000000000233
+      },
+      "name": "sqlite",
+      "result_sha256": "646095cfe0ff0ed8ddbea19f7de1024de25e66e4a3bf7afaf12ad4ecd3be6cd5",
+      "initial_diagnostics": {
+        "settings": {
+          "journal_mode": "wal",
+          "synchronous": 2,
+          "wal_autocheckpoint": 1000,
+          "cache_size": -32768
+        },
+        "version": "3.53.1"
+      },
+      "diagnostics": {
+        "settings": {
+          "journal_mode": "wal",
+          "synchronous": 2,
+          "wal_autocheckpoint": 1000,
+          "cache_size": -32768
+        },
+        "version": "3.53.1"
+      }
+    },
+    {
+      "offered": 8,
+      "accepted": 8,
+      "completed": 8,
+      "rejected": 0,
+      "not_offered": 0,
+      "unacknowledged": 0,
+      "failure": null,
+      "elapsed_us": 701585.9,
+      "last_due_us": 700000.0,
+      "groups": 8,
+      "max_group": 1,
+      "peak_outstanding": 1,
+      "peak_pending_bytes": 319,
+      "limits": {
+        "batch": 1,
+        "outstanding": 256,
+        "pending_bytes": 8388608,
+        "request_bytes": 4194304,
+        "drain_seconds": 30
+      },
+      "dispatch_lag_us": {
+        "count": 8,
+        "p50": 284.0999999999767,
+        "p95": 494.0,
+        "p99": 494.0,
+        "max": 494.0
+      },
+      "queue_wait_us": {
+        "count": 8,
+        "p50": 57.09999999997672,
+        "p95": 120.79999999993015,
+        "p99": 120.79999999993015,
+        "max": 120.79999999993015
+      },
+      "latency_us": {
+        "count": 8,
+        "p50": 1470.2999999999884,
+        "p95": 1772.2,
+        "p99": 1772.2,
+        "max": 1772.2
+      },
+      "group_service_us": {
+        "count": 8,
+        "p50": 1099.2999999999884,
+        "p95": 1714.1000000000001,
+        "p99": 1714.1000000000001,
+        "max": 1714.1000000000001
+      },
+      "name": "postgres",
+      "result_sha256": "646095cfe0ff0ed8ddbea19f7de1024de25e66e4a3bf7afaf12ad4ecd3be6cd5",
+      "initial_diagnostics": {
+        "settings": {
+          "server_version": "18.6",
+          "fsync": "on",
+          "synchronous_commit": "on",
+          "shared_buffers": "128MB",
+          "work_mem": "4MB"
+        }
+      },
+      "diagnostics": {
+        "settings": {
+          "server_version": "18.6",
+          "fsync": "on",
+          "synchronous_commit": "on",
+          "shared_buffers": "128MB",
+          "work_mem": "4MB"
+        }
+      }
+    }
+  ],
+  "native_session_sha256": "90120c1b20c02958d69595e1fff12de297e1bc254ce3710a54e913b77eeb918e",
+  "source_sha256": "d6ed57de643a91e486cb01e138849848b02fab65302893b8ebcf27b3180f69a8",
+  "support_source_sha256": {
+    "harness\\flashdb_harness\\session_pacer.py": "3029c4490c8d8c97b57abbb5d74b9dffeff4483b5a6981788b7531a75f5a09c2",
+    "harness\\flashdb_harness\\native_session.py": "e21e62217e07a68d88de478e7c9a56333e6fe6c1f2e9b6dd7d500949c32913a7",
+    "harness\\flashdb_harness\\read_request_sql.py": "4b46f10fac04e1b02be6282393aac4583b5f092c913aafc17735e6d2522d6c02",
+    "harness\\flashdb_harness\\native_postgres.py": "7c199b5a95975ba82a647de9014a0c184d8aad5e5bdb72296febd3edf8a4b0b3"
+  },
+  "note": "No host quiet gate, paired randomization, repetition or engine/client resource separation yet."
+}

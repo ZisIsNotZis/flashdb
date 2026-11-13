@@ -59,6 +59,41 @@ fn scan_req(order_no: &str) -> Value {
     .unwrap()
 }
 
+#[test]
+fn a_current_index_returns_all_order_rows_in_query_order() {
+    let dir = tmp_dir("nonunique");
+    let mut e = Engine::create(dir.join("data.wal")).unwrap();
+    e.commit_block(b"seed", &[
+        movement(1, "O", "M3"), movement(2, "O", "M1"), movement(3, "O", "M2"),
+        movement(4, "other", "M0"),
+    ]).unwrap();
+    let expected = execute_request(&mut e, &scan_req("O")).unwrap();
+    let index = build(&e, &dir).unwrap();
+    assert_eq!(index.index.lookup_all(b"O").unwrap().unwrap(), vec![1, 2, 3]);
+    e.adopt_order_no_index(index.index);
+    let actual = execute_request(&mut e, &scan_req("O")).unwrap();
+    assert_eq!(serde_json::to_value(actual).unwrap(), serde_json::to_value(expected).unwrap());
+    drop(e);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn an_old_positive_hit_cannot_hide_new_order_rows() {
+    let dir = tmp_dir("incomplete-positive");
+    let mut e = Engine::create(dir.join("data.wal")).unwrap();
+    e.commit_block(b"old", &[movement(1, "O", "M1")]).unwrap();
+    let index = build(&e, &dir).unwrap();
+    e.adopt_order_no_index(index.index);
+    e.commit_block(b"new", &[movement(2, "O", "M2")]).unwrap();
+    let actual = execute_request(&mut e, &scan_req("O")).unwrap();
+    e.clear_order_no_index();
+    let expected = execute_request(&mut e, &scan_req("O")).unwrap();
+    assert_eq!(actual["q"].row.as_ref().unwrap().as_array().unwrap().len(), 2);
+    assert_eq!(serde_json::to_value(actual).unwrap(), serde_json::to_value(expected).unwrap());
+    drop(e);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 /// Movements committed to tiles, then indexed: the scan short-circuits to a point
 /// lookup and returns the right document.
 #[test]

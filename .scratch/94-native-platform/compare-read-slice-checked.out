@@ -1,0 +1,60 @@
+{
+  "scope": "native Windows correctness, not performance or power-loss proof",
+  "native_example_sha256": "b8e5fe00e0e065729d02c4b9fd44f85ebfa3b7e0c48d3ac33e5f3bee1a733875",
+  "query_executable_sha256": "cf575beab3d26992f4e5314d45e70bb97c05fb0e79c0b8160763604519970685",
+  "request_sha256": "144d3d5dbe85f232d4fb2d4188cfce4207af5566e04564f8ba0d1c4d0ffcbc07",
+  "fixture_sha256": "bb7ca7fad1a22c3e09448f8b26a8186c38b1eefd136d94e821db47cec737a049",
+  "sqlite_version": "3.53.1",
+  "postgres": {
+    "server_version": "18.6",
+    "fsync": "on",
+    "synchronous_commit": "on"
+  },
+  "blocks": {
+    "movements": [
+      {
+        "loc": "X",
+        "movement_no": "M1",
+        "order_no": "O1",
+        "sku": "A"
+      },
+      {
+        "loc": "X",
+        "movement_no": "M4",
+        "order_no": "O1",
+        "sku": "A"
+      },
+      {
+        "loc": "Y",
+        "movement_no": "M2",
+        "order_no": "O2",
+        "sku": "B"
+      }
+    ],
+    "orders": [
+      {
+        "order_no": "O1",
+        "status": "open"
+      },
+      {
+        "order_no": "O2",
+        "status": "open"
+      }
+    ],
+    "stock": [
+      {
+        "loc": "X",
+        "on_hand": 2,
+        "sku": "A"
+      },
+      {
+        "loc": "Y",
+        "on_hand": 10,
+        "sku": "B"
+      }
+    ]
+  },
+  "three_engine_equal": true,
+  "native_publication_reopen_equal": true,
+  "query_cli_equal": true
+}

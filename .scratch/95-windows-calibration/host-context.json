@@ -1,0 +1,16 @@
+﻿{
+    "scope":  "Context sidecar for this checkout/drive; do not reuse coefficients on another host/device",
+    "windows":  "Microsoft Windows 11 专业版",
+    "filesystem":  "NTFS",
+    "captured":  "2026-11-12T19:44:52.1982899+08:00",
+    "cpu":  "Intel(R) Core(TM) Ultra 9 290HX Plus",
+    "allocation_unit_bytes":  4096,
+    "disk_bus":  "NVMe",
+    "windows_version":  "10.0.26200",
+    "disk_identity_sha256":  "8cdc4eab7f09f719f67541a3a3cae07f1cce8e27d245f6e1cb56d53adbf7fc9a",
+    "visible_memory_bytes":  33752997888,
+    "drive":  "D:",
+    "logical_processors":  24,
+    "probe_source_sha256":  "b36852da531dd7567ff138d543e42e10fa1aa945da82311b3f96b17074e5798e",
+    "disk_model":  "SKHynix_HFS001TFM9X178N"
+}

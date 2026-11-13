@@ -1,0 +1,25 @@
+{
+  "scope": "native functional checkpoint; project goal and performance acceptance unfinished",
+  "project_goal_complete": false,
+  "atomic_cases": 6,
+  "ready_batch_requests": 20,
+  "persistent_session_batch_requests": 40,
+  "acknowledged_process_kill_reopen": true,
+  "read_three_engine_equal": true,
+  "sqlite": {
+    "journal_mode": "wal",
+    "synchronous": 2,
+    "wal_autocheckpoint": 1000
+  },
+  "postgres": {
+    "server_version": "18.6",
+    "fsync": "on",
+    "synchronous_commit": "on"
+  },
+  "artifacts": {
+    "atomic-parity.json": "bb04392f18e01d67ba9223fa493cccdbfc19ef1ba78257360a840c598ee2fca8",
+    "session-smoke.json": "abc3e3f95395ea867af42a4d057d684334b5a32bc28d3a62c699dfbba4c18dad",
+    "read-parity.json": "48ae14dae76f18dc67ad82a2dd2196bdb56e8a040801014b9b8294da818e72f2",
+    "workspace-verified-summary.json": "334f42a8b2407039e6aa8aad8455a989950af87abd93c777052eefcf956e8df6"
+  }
+}

@@ -145,7 +145,10 @@ SQLITE_SYNCHRONOUS_FULL = 2
 # bytes it deferred and both checkpoint rows. A probe with 1000 pages against 0 is
 # committed beside ticket 82's report (`runs/probe-checkpoint/`): the 254 ms stall follows the
 # setting, not the rung.
-SQLITE_WAL_AUTOCHECKPOINT_PAGES = 0
+# Current fair-setup default (2026-11-12): ordinary SQLite WAL auto-checkpointing.
+# The deferred policy discussed above remains an explicit historical override,
+# never the default for a new external comparison. Existing records keep 0.
+SQLITE_WAL_AUTOCHECKPOINT_PAGES = 1000
 # The line `scoped_command` prepends and appends: the engine cgroup's own `memory.current` at the
 # start of the invocation and its `memory.peak`, both read from inside it.
 SCOPE_START_PREFIX = "scope_memory_start_bytes="

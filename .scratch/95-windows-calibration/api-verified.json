@@ -1,0 +1,79 @@
+{
+  "scope": "native API/data correctness only",
+  "timing_valid": false,
+  "windows": "Windows-11-10.0.26200-SP0",
+  "python": "3.15.2",
+  "psutil": "7.2.2",
+  "source_sha256": "b36852da531dd7567ff138d543e42e10fa1aa945da82311b3f96b17074e5798e",
+  "quiet_observations": [],
+  "after_observation": {
+    "cpu_percent": 99.5,
+    "available_bytes": 8830464000,
+    "all_disk_bytes_per_second": 141063680.0,
+    "seconds": 5
+  },
+  "sources": [
+    "https://learn.microsoft.com/windows/win32/fileio/file-buffering",
+    "https://learn.microsoft.com/windows/win32/api/winbase/nf-winbase-getfileinformationbyhandleex"
+  ],
+  "reads": [
+    {
+      "mode": "system_cached_file",
+      "bytes_per_read": 4096,
+      "sector_info": {
+        "logical": 512,
+        "atomic": 4096,
+        "performance": 4096,
+        "effective": 4096,
+        "flags": 15,
+        "sector_offset": 0,
+        "partition_offset": 0
+      },
+      "data_verified": true
+    },
+    {
+      "mode": "system_cached_file",
+      "bytes_per_read": 65536,
+      "sector_info": {
+        "logical": 512,
+        "atomic": 4096,
+        "performance": 4096,
+        "effective": 4096,
+        "flags": 15,
+        "sector_offset": 0,
+        "partition_offset": 0
+      },
+      "data_verified": true
+    },
+    {
+      "mode": "unbuffered_file",
+      "bytes_per_read": 4096,
+      "sector_info": {
+        "logical": 512,
+        "atomic": 4096,
+        "performance": 4096,
+        "effective": 4096,
+        "flags": 15,
+        "sector_offset": 0,
+        "partition_offset": 0
+      },
+      "data_verified": true
+    },
+    {
+      "mode": "unbuffered_file",
+      "bytes_per_read": 65536,
+      "sector_info": {
+        "logical": 512,
+        "atomic": 4096,
+        "performance": 4096,
+        "effective": 4096,
+        "flags": 15,
+        "sector_offset": 0,
+        "partition_offset": 0
+      },
+      "data_verified": true
+    }
+  ],
+  "grouped_append_flush": [],
+  "seed_sha256": "1f7ade3d461efa23067cdfd90f674d059385843ac6e9f7415671dbe8faf2872b"
+}

@@ -337,10 +337,11 @@ fn tile_mutation_child() {
     match std::env::var("FLASHDB_TILE_CHILD_MODE").unwrap().as_str() {
         "truncate" => OpenOptions::new().write(true).open(&tile).unwrap().set_len(0).unwrap(),
         "modify" => {
-            let f = OpenOptions::new().write(true).open(&tile).unwrap();
-            use std::os::unix::fs::FileExt;
+            let mut f = OpenOptions::new().write(true).open(&tile).unwrap();
+            use std::io::{Seek, SeekFrom, Write};
             let at = f.metadata().unwrap().len() - 1;
-            f.write_at(b"z", at).unwrap();
+            f.seek(SeekFrom::Start(at)).unwrap();
+            f.write_all(b"z").unwrap();
         }
         other => panic!("unexpected mode {other}"),
     }

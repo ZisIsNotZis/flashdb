@@ -1,0 +1,1357 @@
+{
+  "scope": "native Windows functional parity, not throughput/latency evidence",
+  "storage_backend": "btree",
+  "native_executable_sha256": "7385f304567df881e9ad634880ae19e4d1cc67132353c00893c61449e2e555dc",
+  "schema_sha256": "5a30bd42a3da7b577e2d19816b8c6e011dab51f4ac3d393cb07675b24c88c6eb",
+  "program_sha256": "e43cb54ff72de0263ddd45a1bdbcc371542bf316c6e0fbaf9b12d75419693933",
+  "postgres": {
+    "server_version": "18.6",
+    "fsync": "on",
+    "synchronous_commit": "on"
+  },
+  "sqlite_version": "3.53.1",
+  "sqlite": {
+    "journal_mode": "wal",
+    "synchronous": 2,
+    "wal_autocheckpoint": 1000
+  },
+  "cases": [
+    {
+      "case": "seed",
+      "status": {
+        "main": "committed"
+      },
+      "equal_state": true,
+      "state": {
+        "Order": [],
+        "Stock": [
+          {
+            "loc": "X",
+            "on_hand": 10,
+            "sku": "A"
+          },
+          {
+            "loc": "Y",
+            "on_hand": 3,
+            "sku": "B"
+          }
+        ],
+        "StockMovement": []
+      }
+    },
+    {
+      "case": "success",
+      "status": {
+        "main": "committed",
+        "returned": {
+          "movements": [
+            {
+              "delta": -2,
+              "line_no": 0,
+              "loc": "X",
+              "order_no": "O4",
+              "sku": "A"
+            },
+            {
+              "delta": -3,
+              "line_no": 1,
+              "loc": "Y",
+              "order_no": "O4",
+              "sku": "B"
+            }
+          ],
+          "order": [
+            {
+              "lines": [
+                {
+                  "loc": "X",
+                  "qty": 2,
+                  "sku": "A"
+                },
+                {
+                  "loc": "Y",
+                  "qty": 3,
+                  "sku": "B"
+                }
+              ],
+              "order_no": "O4",
+              "status": "open"
+            }
+          ],
+          "stock": [
+            {
+              "loc": "X",
+              "on_hand": 8,
+              "sku": "A"
+            },
+            {
+              "loc": "Y",
+              "on_hand": 0,
+              "sku": "B"
+            }
+          ]
+        }
+      },
+      "equal_state": true,
+      "state": {
+        "Order": [
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 2,
+                "sku": "A"
+              },
+              {
+                "loc": "Y",
+                "qty": 3,
+                "sku": "B"
+              }
+            ],
+            "order_no": "O4",
+            "status": "open"
+          }
+        ],
+        "Stock": [
+          {
+            "loc": "X",
+            "on_hand": 8,
+            "sku": "A"
+          },
+          {
+            "loc": "Y",
+            "on_hand": 0,
+            "sku": "B"
+          }
+        ],
+        "StockMovement": [
+          {
+            "delta": -2,
+            "line_no": 0,
+            "loc": "X",
+            "order_no": "O4",
+            "sku": "A"
+          },
+          {
+            "delta": -3,
+            "line_no": 1,
+            "loc": "Y",
+            "order_no": "O4",
+            "sku": "B"
+          }
+        ]
+      }
+    },
+    {
+      "case": "fallback",
+      "status": {
+        "main": "condition_failed",
+        "on_condition_miss": "committed",
+        "returned": {
+          "movements": [],
+          "order": [
+            {
+              "lines": [
+                {
+                  "loc": "X",
+                  "qty": 2,
+                  "sku": "A"
+                },
+                {
+                  "loc": "Y",
+                  "qty": 3,
+                  "sku": "B"
+                }
+              ],
+              "order_no": "O5",
+              "status": "backorder"
+            }
+          ],
+          "stock": []
+        }
+      },
+      "equal_state": true,
+      "state": {
+        "Order": [
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 2,
+                "sku": "A"
+              },
+              {
+                "loc": "Y",
+                "qty": 3,
+                "sku": "B"
+              }
+            ],
+            "order_no": "O4",
+            "status": "open"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 2,
+                "sku": "A"
+              },
+              {
+                "loc": "Y",
+                "qty": 3,
+                "sku": "B"
+              }
+            ],
+            "order_no": "O5",
+            "status": "backorder"
+          }
+        ],
+        "Stock": [
+          {
+            "loc": "X",
+            "on_hand": 8,
+            "sku": "A"
+          },
+          {
+            "loc": "Y",
+            "on_hand": 0,
+            "sku": "B"
+          }
+        ],
+        "StockMovement": [
+          {
+            "delta": -2,
+            "line_no": 0,
+            "loc": "X",
+            "order_no": "O4",
+            "sku": "A"
+          },
+          {
+            "delta": -3,
+            "line_no": 1,
+            "loc": "Y",
+            "order_no": "O4",
+            "sku": "B"
+          }
+        ]
+      }
+    },
+    {
+      "case": "repeated_key",
+      "status": {
+        "main": "committed",
+        "returned": {
+          "movements": [
+            {
+              "delta": -1,
+              "line_no": 0,
+              "loc": "X",
+              "order_no": "O6",
+              "sku": "A"
+            },
+            {
+              "delta": -2,
+              "line_no": 1,
+              "loc": "X",
+              "order_no": "O6",
+              "sku": "A"
+            }
+          ],
+          "order": [
+            {
+              "lines": [
+                {
+                  "loc": "X",
+                  "qty": 1,
+                  "sku": "A"
+                },
+                {
+                  "loc": "X",
+                  "qty": 2,
+                  "sku": "A"
+                }
+              ],
+              "order_no": "O6",
+              "status": "open"
+            }
+          ],
+          "stock": [
+            {
+              "loc": "X",
+              "on_hand": 5,
+              "sku": "A"
+            }
+          ]
+        }
+      },
+      "equal_state": true,
+      "state": {
+        "Order": [
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              },
+              {
+                "loc": "X",
+                "qty": 2,
+                "sku": "A"
+              }
+            ],
+            "order_no": "O6",
+            "status": "open"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 2,
+                "sku": "A"
+              },
+              {
+                "loc": "Y",
+                "qty": 3,
+                "sku": "B"
+              }
+            ],
+            "order_no": "O4",
+            "status": "open"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 2,
+                "sku": "A"
+              },
+              {
+                "loc": "Y",
+                "qty": 3,
+                "sku": "B"
+              }
+            ],
+            "order_no": "O5",
+            "status": "backorder"
+          }
+        ],
+        "Stock": [
+          {
+            "loc": "X",
+            "on_hand": 5,
+            "sku": "A"
+          },
+          {
+            "loc": "Y",
+            "on_hand": 0,
+            "sku": "B"
+          }
+        ],
+        "StockMovement": [
+          {
+            "delta": -1,
+            "line_no": 0,
+            "loc": "X",
+            "order_no": "O6",
+            "sku": "A"
+          },
+          {
+            "delta": -2,
+            "line_no": 0,
+            "loc": "X",
+            "order_no": "O4",
+            "sku": "A"
+          },
+          {
+            "delta": -2,
+            "line_no": 1,
+            "loc": "X",
+            "order_no": "O6",
+            "sku": "A"
+          },
+          {
+            "delta": -3,
+            "line_no": 1,
+            "loc": "Y",
+            "order_no": "O4",
+            "sku": "B"
+          }
+        ]
+      }
+    },
+    {
+      "case": "constraint",
+      "status": {
+        "main": "constraint_violation"
+      },
+      "equal_state": true,
+      "state": {
+        "Order": [
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              },
+              {
+                "loc": "X",
+                "qty": 2,
+                "sku": "A"
+              }
+            ],
+            "order_no": "O6",
+            "status": "open"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 2,
+                "sku": "A"
+              },
+              {
+                "loc": "Y",
+                "qty": 3,
+                "sku": "B"
+              }
+            ],
+            "order_no": "O4",
+            "status": "open"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 2,
+                "sku": "A"
+              },
+              {
+                "loc": "Y",
+                "qty": 3,
+                "sku": "B"
+              }
+            ],
+            "order_no": "O5",
+            "status": "backorder"
+          }
+        ],
+        "Stock": [
+          {
+            "loc": "X",
+            "on_hand": 5,
+            "sku": "A"
+          },
+          {
+            "loc": "Y",
+            "on_hand": 0,
+            "sku": "B"
+          }
+        ],
+        "StockMovement": [
+          {
+            "delta": -1,
+            "line_no": 0,
+            "loc": "X",
+            "order_no": "O6",
+            "sku": "A"
+          },
+          {
+            "delta": -2,
+            "line_no": 0,
+            "loc": "X",
+            "order_no": "O4",
+            "sku": "A"
+          },
+          {
+            "delta": -2,
+            "line_no": 1,
+            "loc": "X",
+            "order_no": "O6",
+            "sku": "A"
+          },
+          {
+            "delta": -3,
+            "line_no": 1,
+            "loc": "Y",
+            "order_no": "O4",
+            "sku": "B"
+          }
+        ]
+      }
+    },
+    {
+      "case": "ready_batch_20",
+      "status": [
+        {
+          "main": "committed",
+          "returned": {
+            "movements": [
+              {
+                "delta": -1,
+                "line_no": 0,
+                "loc": "X",
+                "order_no": "B0",
+                "sku": "A"
+              }
+            ],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B0",
+                "status": "open"
+              }
+            ],
+            "stock": [
+              {
+                "loc": "X",
+                "on_hand": 4,
+                "sku": "A"
+              }
+            ]
+          }
+        },
+        {
+          "main": "committed",
+          "returned": {
+            "movements": [
+              {
+                "delta": -1,
+                "line_no": 0,
+                "loc": "X",
+                "order_no": "B1",
+                "sku": "A"
+              }
+            ],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B1",
+                "status": "open"
+              }
+            ],
+            "stock": [
+              {
+                "loc": "X",
+                "on_hand": 3,
+                "sku": "A"
+              }
+            ]
+          }
+        },
+        {
+          "main": "committed",
+          "returned": {
+            "movements": [
+              {
+                "delta": -1,
+                "line_no": 0,
+                "loc": "X",
+                "order_no": "B2",
+                "sku": "A"
+              }
+            ],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B2",
+                "status": "open"
+              }
+            ],
+            "stock": [
+              {
+                "loc": "X",
+                "on_hand": 2,
+                "sku": "A"
+              }
+            ]
+          }
+        },
+        {
+          "main": "committed",
+          "returned": {
+            "movements": [
+              {
+                "delta": -1,
+                "line_no": 0,
+                "loc": "X",
+                "order_no": "B3",
+                "sku": "A"
+              }
+            ],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B3",
+                "status": "open"
+              }
+            ],
+            "stock": [
+              {
+                "loc": "X",
+                "on_hand": 1,
+                "sku": "A"
+              }
+            ]
+          }
+        },
+        {
+          "main": "committed",
+          "returned": {
+            "movements": [
+              {
+                "delta": -1,
+                "line_no": 0,
+                "loc": "X",
+                "order_no": "B4",
+                "sku": "A"
+              }
+            ],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B4",
+                "status": "open"
+              }
+            ],
+            "stock": [
+              {
+                "loc": "X",
+                "on_hand": 0,
+                "sku": "A"
+              }
+            ]
+          }
+        },
+        {
+          "main": "condition_failed",
+          "on_condition_miss": "committed",
+          "returned": {
+            "movements": [],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B5",
+                "status": "backorder"
+              }
+            ],
+            "stock": []
+          }
+        },
+        {
+          "main": "condition_failed",
+          "on_condition_miss": "committed",
+          "returned": {
+            "movements": [],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B6",
+                "status": "backorder"
+              }
+            ],
+            "stock": []
+          }
+        },
+        {
+          "main": "condition_failed",
+          "on_condition_miss": "committed",
+          "returned": {
+            "movements": [],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B7",
+                "status": "backorder"
+              }
+            ],
+            "stock": []
+          }
+        },
+        {
+          "main": "condition_failed",
+          "on_condition_miss": "committed",
+          "returned": {
+            "movements": [],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B8",
+                "status": "backorder"
+              }
+            ],
+            "stock": []
+          }
+        },
+        {
+          "main": "condition_failed",
+          "on_condition_miss": "committed",
+          "returned": {
+            "movements": [],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B9",
+                "status": "backorder"
+              }
+            ],
+            "stock": []
+          }
+        },
+        {
+          "main": "condition_failed",
+          "on_condition_miss": "committed",
+          "returned": {
+            "movements": [],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B10",
+                "status": "backorder"
+              }
+            ],
+            "stock": []
+          }
+        },
+        {
+          "main": "condition_failed",
+          "on_condition_miss": "committed",
+          "returned": {
+            "movements": [],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B11",
+                "status": "backorder"
+              }
+            ],
+            "stock": []
+          }
+        },
+        {
+          "main": "condition_failed",
+          "on_condition_miss": "committed",
+          "returned": {
+            "movements": [],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B12",
+                "status": "backorder"
+              }
+            ],
+            "stock": []
+          }
+        },
+        {
+          "main": "condition_failed",
+          "on_condition_miss": "committed",
+          "returned": {
+            "movements": [],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B13",
+                "status": "backorder"
+              }
+            ],
+            "stock": []
+          }
+        },
+        {
+          "main": "condition_failed",
+          "on_condition_miss": "committed",
+          "returned": {
+            "movements": [],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B14",
+                "status": "backorder"
+              }
+            ],
+            "stock": []
+          }
+        },
+        {
+          "main": "condition_failed",
+          "on_condition_miss": "committed",
+          "returned": {
+            "movements": [],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B15",
+                "status": "backorder"
+              }
+            ],
+            "stock": []
+          }
+        },
+        {
+          "main": "condition_failed",
+          "on_condition_miss": "committed",
+          "returned": {
+            "movements": [],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B16",
+                "status": "backorder"
+              }
+            ],
+            "stock": []
+          }
+        },
+        {
+          "main": "condition_failed",
+          "on_condition_miss": "committed",
+          "returned": {
+            "movements": [],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B17",
+                "status": "backorder"
+              }
+            ],
+            "stock": []
+          }
+        },
+        {
+          "main": "condition_failed",
+          "on_condition_miss": "committed",
+          "returned": {
+            "movements": [],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B18",
+                "status": "backorder"
+              }
+            ],
+            "stock": []
+          }
+        },
+        {
+          "main": "condition_failed",
+          "on_condition_miss": "committed",
+          "returned": {
+            "movements": [],
+            "order": [
+              {
+                "lines": [
+                  {
+                    "loc": "X",
+                    "qty": 1,
+                    "sku": "A"
+                  }
+                ],
+                "order_no": "B19",
+                "status": "backorder"
+              }
+            ],
+            "stock": []
+          }
+        }
+      ],
+      "equal_state": true,
+      "state": {
+        "Order": [
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              },
+              {
+                "loc": "X",
+                "qty": 2,
+                "sku": "A"
+              }
+            ],
+            "order_no": "O6",
+            "status": "open"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B0",
+            "status": "open"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B1",
+            "status": "open"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B10",
+            "status": "backorder"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B11",
+            "status": "backorder"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B12",
+            "status": "backorder"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B13",
+            "status": "backorder"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B14",
+            "status": "backorder"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B15",
+            "status": "backorder"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B16",
+            "status": "backorder"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B17",
+            "status": "backorder"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B18",
+            "status": "backorder"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B19",
+            "status": "backorder"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B2",
+            "status": "open"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B3",
+            "status": "open"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B4",
+            "status": "open"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B5",
+            "status": "backorder"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B6",
+            "status": "backorder"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B7",
+            "status": "backorder"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B8",
+            "status": "backorder"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 1,
+                "sku": "A"
+              }
+            ],
+            "order_no": "B9",
+            "status": "backorder"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 2,
+                "sku": "A"
+              },
+              {
+                "loc": "Y",
+                "qty": 3,
+                "sku": "B"
+              }
+            ],
+            "order_no": "O4",
+            "status": "open"
+          },
+          {
+            "customer_id": "C42",
+            "lines": [
+              {
+                "loc": "X",
+                "qty": 2,
+                "sku": "A"
+              },
+              {
+                "loc": "Y",
+                "qty": 3,
+                "sku": "B"
+              }
+            ],
+            "order_no": "O5",
+            "status": "backorder"
+          }
+        ],
+        "Stock": [
+          {
+            "loc": "X",
+            "on_hand": 0,
+            "sku": "A"
+          },
+          {
+            "loc": "Y",
+            "on_hand": 0,
+            "sku": "B"
+          }
+        ],
+        "StockMovement": [
+          {
+            "delta": -1,
+            "line_no": 0,
+            "loc": "X",
+            "order_no": "B0",
+            "sku": "A"
+          },
+          {
+            "delta": -1,
+            "line_no": 0,
+            "loc": "X",
+            "order_no": "B1",
+            "sku": "A"
+          },
+          {
+            "delta": -1,
+            "line_no": 0,
+            "loc": "X",
+            "order_no": "B2",
+            "sku": "A"
+          },
+          {
+            "delta": -1,
+            "line_no": 0,
+            "loc": "X",
+            "order_no": "B3",
+            "sku": "A"
+          },
+          {
+            "delta": -1,
+            "line_no": 0,
+            "loc": "X",
+            "order_no": "B4",
+            "sku": "A"
+          },
+          {
+            "delta": -1,
+            "line_no": 0,
+            "loc": "X",
+            "order_no": "O6",
+            "sku": "A"
+          },
+          {
+            "delta": -2,
+            "line_no": 0,
+            "loc": "X",
+            "order_no": "O4",
+            "sku": "A"
+          },
+          {
+            "delta": -2,
+            "line_no": 1,
+            "loc": "X",
+            "order_no": "O6",
+            "sku": "A"
+          },
+          {
+            "delta": -3,
+            "line_no": 1,
+            "loc": "Y",
+            "order_no": "O4",
+            "sku": "B"
+          }
+        ]
+      }
+    }
+  ]
+}

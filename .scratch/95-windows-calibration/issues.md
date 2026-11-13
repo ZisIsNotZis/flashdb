@@ -1,0 +1,111 @@
+# Windows host and bounded storage acceptance
+
+The project goal and authoritative current decisions remain `docs/0_ROADMAP.md` and
+`docs/2_GOAL.md`. This ticket holds reproducible experiments, not another roadmap.
+
+- `host_probe.py` / `host-probe.json`: completed quiet-window native API/data/cost
+  calibration. Windows host probes do not establish engine capacity or Linux performance.
+- `storage-probe/`: pure-Rust pager component experiment, 8 MiB configured cache,
+  exact 32 MiB payload recovery after owned-process kill; positive result.json.
+- `fence-tests.out`: 37 legacy tile tests, including byte-identical bounded-fence
+  spill, corruption detection and owned temporary-file cleanup.
+- `current-storage-tests.out`: integrated redb 4.5 focused library/catalog/adaptive
+  checks passed. The subsequently added drift case belongs to workspace-current.out.
+- `check-covering-process.py`: process resource/recovery proof with 64 MiB payload
+  and explicit 32 MiB pager cache; writes covering-process.json only on success.
+  An initial runner attempt stopped at 150 ticks: its test bound assumed every
+  step reached 128 rows, overlooking the 256 KiB limit (~62 of these 4 KiB rows).
+  Corrected the runner to derive its step bound from both limits and assert at
+  most 128 built rows per call. This was a runner assumption error, not evidence
+  of a stalled builder; the initial failed attempt produced no positive record.
+- `covering-process.json`: positive process proof on 16,384 rows / 64 MiB payload,
+  32 MiB configured page cache. Peak sampled RSS 57,020,416 B, private committed
+  memory 44,797,952 B. Partial build and maintained projection both survived owned
+  process termination/reopen. This was larger than configured cache, not larger
+  than host RAM; OS-cache effects and CPU load were uncontrolled, so no latency
+  or external capacity claim follows.
+- `atomic-btree-parity.json`: six real native/SQLite/PostgreSQL functional cases
+  agree using the B-tree backend; PG 18.6 fsync/synchronous_commit on, file SQLite
+  WAL/FULL/autocheckpoint=1000. The native executable hash identifies the tested build.
+- `storage-current.out` failed in seven old manifest tests: temporary directories
+  were named only by PID and label and reused with create_dir_all. Windows reused
+  an earlier PID, and those tests read old manifests. This is a fixture isolation
+  defect, not evidence of a current commit-statistics regression. Library engine,
+  index, WAL, readahead and manifest helpers now require fresh atomic directory
+  creation. No global Temp files were removed. `storage-isolated` is the next
+  source-fingerprinted check. The old failed run is retained; its first runner
+  version's summary parsed only successful test groups and incorrectly showed
+  zero counts despite exit 101. The runner now parses failed groups too and uses
+  unknown counts when no group can be parsed; raw output remains authoritative.
+- `storage-isolated.json`: 149 tests passed with exact unchanged source fingerprints,
+  including all library cases and five B-tree model/drift cases. The load-driver
+  helper has the same atomic-fresh-directory correction; its focused check is separate.
+- `driver-temp-isolation.json`: 35 driver tests passed on unchanged sources.
+- `linux-current.json`: the current library, including redb and learned layouts,
+  cross-checks for x86_64-unknown-linux-gnu. This is not Linux runtime/performance proof.
+- `harness/flashdb_harness/session_pacer.py`: new common bounded open-loop client;
+  pending counts/bytes include the running group, overload is counted without
+  delaying arrivals, adapter/verification failures and unknown outcomes cannot
+  disappear in a worker thread. Six event-driven tests passed. It is separate
+  from the historical unbounded inventory pacer so old experiments retain their
+  actual client semantics. `compare-session-reads.py` uses this same client for
+  native disabled/RAM/disk/adaptive and normal typed SQLite/PostgreSQL CTE reads.
+  This first runner is functional only; it deliberately cannot declare valid
+  performance evidence without the missing quiet/pairing/resource protocol.
+- `session-parity.json`: all eight offered requests completed with identical result
+  digests in disabled/RAM/disk/adaptive/SQLite/PostgreSQL arms. Timing deliberately
+  invalid: the first client's Event.wait scheduling showed millisecond quantisation.
+  `pacer-calibration.json` probes the corrected high-resolution-sleep path separately;
+  do not relabel the old run as timing evidence.
+- The 64-request follow-up failed at a new PG connection under observed ~90% foreign
+  CPU load. Server logs distinguish ready server / delayed backend startup from query
+  execution. The functional helper's bounded connection-setup timeout is now 30 s;
+  query deadlines, durability and benchmark latency ceilings are unchanged. It wrote
+  no positive comparison record.
+- `rust-read-bench/` uses the actual SQLite C API loaded from Python's SQLite DLL,
+  normal cached prepared SQL and the Rust PG client to distinguish direct API service
+  from Python/JSONL/client scheduling costs. It is a single-caller service probe,
+  not capacity evidence. `direct-read-verified.json` records a successful source-
+  unchanged build; run-direct-read-probe.py owns provisioning and exact-result checks.
+- `restore-dlltool.py`: native raw-dylib import generation required dlltool. Installs
+  SHA-256-verified MSYS2 binaries/dependencies and licenses only under user-local tools;
+  keeps TLS verification using Windows trust chains, records every installed file hash,
+  and does not install a shell/compiler/service or change global PATH. Rust compilation
+  checks are now restricted to two inherited logical CPUs at BelowNormal priority.
+
+The full product remains incomplete. In particular these checks do not establish
+net-benefit cost learning, arrival scheduling, mixed read/write/aggregate intent,
+or a fair ordinary PostgreSQL/SQLite performance result.
+
+- `stateful-current.json`: 30 old cases passed; five new cases failed in their test read helper
+  because it supplied empty ordering, which the existing read contract rejects. Corrected the
+  helper to order by opaque identity; no read semantics were relaxed.
+- `stateful-budget-fixed.json`: 38 focused tests passed on unchanged Rust sources, including
+  five server-priced whole-intent cases and three depth/allocation cases, across both backends.
+  Stateful reads observe the private overlay; errors/guard misses do not publish its changes.
+  Retained blocks share a 32 MiB allocation charge, and a ready batch bounds retained output
+  independently of its 16 MiB encoded limit without disguising committed writes.
+- Ordinary SQL semijoins now lower to composite row-value IN, retaining same-parent/null
+  semantics while allowing the normal child lookup index. Eleven focused SQL/pacer tests pass.
+  An initial fresh functional comparison stopped before PG because the invocation omitted its
+  optional psycopg dependency; no positive record was written. Correct invocation uses
+  `uv run --project harness --frozen --with "psycopg[binary]" python ...`.
+
+- `references-current.json`: 187 tests passed on unchanged sources and included example JSON
+  fixtures. Adds typed identity references, restricted deletion and reverse uniqueness over the
+  final staged state on both backends. Reverse witnesses stream; current B-tree reverse entries
+  commit with base rows. No schema-level reference declaration means no checks/reverse entries.
+- `session-indexed-parity.json`: all eight requests in each of six arms agree after the ordinary
+  composite-IN SQL correction. Fresh PG 18.6 cluster is beside the other D: datasets; fsync and
+  synchronous_commit remain on. The executable SHA identifies the older tested read build; this
+  is functional evidence only and timing_valid_for_performance_claim remains false.
+
+- `release-stateful.json`: native optimized binaries built from unchanged sources/fixtures.
+- `stateful-process.json` / `stateful-process-check.json`: actual JSONL whole-intent, typed
+  reference and owned-process termination/reopen checks pass on both backends. Acknowledged
+  server-priced orders reopen exactly; recovered parents remain protected by reverse entries.
+  Three unacknowledged 1000-mutation requests per backend recover as either the original or a
+  complete state; the record states which outcomes were actually observed. No physical power-loss
+  or performance claim follows.
+- Current full Python harness: 232 passed, one skipped. Pytest reports old unrelated global Temp
+  garbage cleanup warnings; no unrelated directories were removed.

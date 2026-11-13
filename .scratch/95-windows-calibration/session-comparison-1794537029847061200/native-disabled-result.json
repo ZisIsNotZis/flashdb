@@ -1,0 +1,96 @@
+{
+  "backend": "native",
+  "count": 256,
+  "elapsed_including_verification_ns": 311516500,
+  "final": {
+    "physical": {
+      "authoritative_commit_ns": 0,
+      "budget_bytes": 67108864,
+      "build_commit_ns": 0,
+      "build_ns": 0,
+      "building": 0,
+      "charged_bytes": 0,
+      "cleanup_rows": 0,
+      "covering_reads": 0,
+      "enabled": false,
+      "entries_changed": 0,
+      "evictions": 0,
+      "maintenance_ns": 0,
+      "ready": 0,
+      "retiring": 0,
+      "rows_built": 0,
+      "rows_maintained": 0,
+      "secondary_reads": 0
+    },
+    "ram": {
+      "budget_bytes": 0,
+      "charged_bytes": 0,
+      "enabled": false,
+      "evictions": 0,
+      "indexed_reads": 0,
+      "maintenance_entries_changed": 0,
+      "maintenance_rows_considered": 0,
+      "observed_patterns": 0,
+      "rejected_builds": 0,
+      "representations": 0,
+      "rows_collected": 0,
+      "successful_builds": 0
+    }
+  },
+  "first_service_ns": 18070600,
+  "goal_complete": false,
+  "initial": {
+    "physical": {
+      "authoritative_commit_ns": 0,
+      "budget_bytes": 67108864,
+      "build_commit_ns": 0,
+      "build_ns": 0,
+      "building": 0,
+      "charged_bytes": 0,
+      "cleanup_rows": 0,
+      "covering_reads": 0,
+      "enabled": false,
+      "entries_changed": 0,
+      "evictions": 0,
+      "maintenance_ns": 0,
+      "ready": 0,
+      "retiring": 0,
+      "rows_built": 0,
+      "rows_maintained": 0,
+      "secondary_reads": 0
+    },
+    "ram": {
+      "budget_bytes": 0,
+      "charged_bytes": 0,
+      "enabled": false,
+      "evictions": 0,
+      "indexed_reads": 0,
+      "maintenance_entries_changed": 0,
+      "maintenance_rows_considered": 0,
+      "observed_patterns": 0,
+      "rejected_builds": 0,
+      "representations": 0,
+      "rows_collected": 0,
+      "successful_builds": 0
+    }
+  },
+  "last_half_service_ns": {
+    "count": 128,
+    "max": 1462400,
+    "p50": 1106400,
+    "p95": 1377700,
+    "p99": 1460400
+  },
+  "mode": "disabled",
+  "result_sha256": "32d3980d15f4913fdc6c94c5a655376d7e611b7470e458ac1d86f4591e438105",
+  "scope": "single-caller direct API service probe; not offered-load capacity",
+  "service_ns": {
+    "count": 256,
+    "max": 18070600,
+    "p50": 1145000,
+    "p95": 1316600,
+    "p99": 1462400
+  },
+  "sum_service_ns": 310102100,
+  "timing_valid_for_performance_claim": false
+}

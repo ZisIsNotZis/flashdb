@@ -1,0 +1,19 @@
+{
+  "Order": [
+    {"_handle":1,"order_no":"O2","customer_id":"C42","status":"open"},
+    {"_handle":2,"order_no":"O1","customer_id":"C42","status":"open"},
+    {"_handle":3,"order_no":"O3","customer_id":"other","status":"open"}
+  ],
+  "StockMovement": [
+    {"_handle":4,"order_no":"O1","movement_no":"M1","sku":"A","loc":"X"},
+    {"_handle":5,"order_no":"O2","movement_no":"M2","sku":"B","loc":"Y"},
+    {"_handle":6,"order_no":"O3","movement_no":"M3","sku":"A","loc":"Y"},
+    {"_handle":7,"order_no":"O1","movement_no":"M4","sku":"A","loc":"X"}
+  ],
+  "Stock": [
+    {"_handle":8,"sku":"A","loc":"X","on_hand":2},
+    {"_handle":9,"sku":"B","loc":"Y","on_hand":10},
+    {"_handle":10,"sku":"A","loc":"Y","on_hand":90},
+    {"_handle":11,"sku":"B","loc":"X","on_hand":80}
+  ]
+}

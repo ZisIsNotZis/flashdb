@@ -1,0 +1,28 @@
+{
+  "scope": "native persistent-process correctness, not performance/power-loss proof",
+  "native_executable_sha256": "21478624f05cc42da10c0785242d91a613966c629bdf725128b0c259a47a22bd",
+  "learned_work": {
+    "scan_rows": 200,
+    "indexed_rows": 10,
+    "same_results": true
+  },
+  "adaptation": {
+    "budget_bytes": 8388608,
+    "charged_bytes": 33300,
+    "enabled": true,
+    "evictions": 0,
+    "indexed_reads": 1,
+    "maintenance_entries_changed": 0,
+    "maintenance_rows_considered": 0,
+    "observed_patterns": 1,
+    "rejected_builds": 0,
+    "representations": 1,
+    "rows_collected": 200,
+    "successful_builds": 1
+  },
+  "batch_requests": 40,
+  "durability_groups": 3,
+  "invalid_command_session_continues": true,
+  "acknowledged_process_kill_reopen": true,
+  "single_writer_lease": true
+}

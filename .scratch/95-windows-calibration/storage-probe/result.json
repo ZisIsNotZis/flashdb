@@ -1,0 +1,12 @@
+{
+  "rows": 16384,
+  "payload_bytes": 33554432,
+  "cache_bytes": 8388608,
+  "child_exit": 1,
+  "exclusive_writer": true,
+  "unclean_reopen": "verified 16384 rows after unclean exit",
+  "verified": true,
+  "verification_seconds_including_scan": 1.3924538000137545,
+  "total_seconds_including_writes": 7.773866500006989,
+  "timing_valid_for_performance_comparison": false
+}

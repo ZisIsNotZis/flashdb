@@ -1,0 +1,14 @@
+    Checking flashdb-engine v0.1.0 (D:\vibe\flashdb\engine)
+warning: method `ensure_healthy` is never used
+  --> engine\src\storage.rs:43:19
+   |
+31 | impl Store {
+   | ---------- method in this implementation
+...
+43 |     pub(crate) fn ensure_healthy(&self)->io::Result<()> { match &self.inner {Inner::Btree(e)=>e.ensure_healthy(),_=>Ok(())} }
+   |                   ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+System.Management.Automation.RemoteException
+warning: `flashdb-engine` (lib) generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 14s

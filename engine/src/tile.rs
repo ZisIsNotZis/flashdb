@@ -23,13 +23,15 @@
 
 use std::fs::{File, OpenOptions};
 use std::io::{self, ErrorKind, Seek, SeekFrom, Write};
-use std::os::unix::fs::FileExt;
+use crate::platform::OffsetIo;
 use std::path::{Path, PathBuf};
 
 use crate::bloom::Bloom;
 use crate::crc::crc32c;
 use crate::keys;
 use crate::memtable::Memtable;
+mod fences;
+use fences::FenceBuffer;
 
 const MAGIC: &[u8; 8] = b"FDBTILE3";
 // The trailer is byte-identical to FDBTILE2's, including its magic, so every
@@ -581,7 +583,7 @@ pub(crate) struct TileWriter {
     page_size: u32,
     offset: u64,
     count: u64,
-    fences: Vec<Fence>,
+    fences: FenceBuffer,
     first_key: Vec<u8>,
     entries: Vec<u8>,
     block_entries: u16,
@@ -621,7 +623,7 @@ impl TileWriter {
             page_size,
             offset: page_size as u64,
             count: 0,
-            fences: Vec::new(),
+            fences: FenceBuffer::new(path),
             first_key: Vec::new(),
             entries: Vec::new(),
             block_entries: 0,
@@ -688,7 +690,7 @@ impl TileWriter {
     fn flush_block(&mut self) -> io::Result<()> {
         if self.entries.is_empty() { return Ok(()); }
         let block = encode_block(&self.first_key, &self.entries, self.block_entries)?;
-        self.fences.push(Fence { first_key: std::mem::take(&mut self.first_key), offset: self.offset, len: block.len() as u32 });
+        self.fences.push(Fence { first_key: std::mem::take(&mut self.first_key), offset: self.offset, len: block.len() as u32 })?;
         self.file.write_all(&block)?;
         self.offset = self.offset.checked_add(block.len() as u64).ok_or_else(|| invalid("tile offset overflow"))?;
         if let Some(every) = self.sync_every {
@@ -709,7 +711,8 @@ impl TileWriter {
         let mut dir_len = 0u64;
         let mut records: Vec<u8> = Vec::new();
         let mut rec_count: u16 = 0;
-        for fence in &self.fences {
+        for fence in self.fences.reader()? {
+            let fence = fence?;
             let rec_len = 16usize + fence.first_key.len();
             if !records.is_empty() && DIR_HEADER + records.len() + rec_len > self.page_size as usize {
                 let block = encode_dir_block(&records, rec_count)?;
@@ -1531,6 +1534,31 @@ mod tests {
         assert_eq!(a, b, "streaming writer must be byte-identical to Tile::write");
         let _ = std::fs::remove_file(&path_mt);
         let _ = std::fs::remove_file(&path_stream);
+    }
+
+    #[test]
+    fn bounded_fence_spill_keeps_the_persistent_format_byte_identical() {
+        let first=tmp("bounded-fences.tile");
+        let second=tmp("memory-fences.tile");
+        let mut bounded=TileWriter::new(&first,1,&[7;32],4096).unwrap();
+        let mut reference=TileWriter::new(&second,1,&[7;32],4096).unwrap();
+        bounded.fences.set_limit(512);
+        reference.fences.set_limit(usize::MAX);
+        for handle in 0..800 {
+            let key=pkey(handle,1);
+            let value=vec![handle as u8;4000];
+            bounded.push(&key,&value).unwrap();
+            reference.push(&key,&value).unwrap();
+        }
+        assert!(bounded.fences.peak()<=512);
+        let bounded=bounded.finish().unwrap();
+        let reference=reference.finish().unwrap();
+        assert_eq!(std::fs::read(&first).unwrap(),std::fs::read(&second).unwrap());
+        assert_eq!(collect(&bounded),collect(&reference));
+        assert_eq!(collect(&bounded).len(),800);
+        drop(bounded);drop(reference);
+        std::fs::remove_file(first).unwrap();
+        std::fs::remove_file(second).unwrap();
     }
 
     /// The compaction build opts into a bounded `sync_data` cadence so a large

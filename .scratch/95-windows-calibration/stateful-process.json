@@ -1,0 +1,52 @@
+{
+  "scope": "native process termination and API correctness, not physical power loss",
+  "timing_valid_for_performance_claim": false,
+  "goal_complete": false,
+  "root": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\stateful-process-1794544041081408700",
+  "sha256": {
+    "target\\release\\flashdb-db.exe": "3224987e8206e5655b7cbea490e77b48005cefe39ef2115b93f3cd2e733beb69",
+    "target\\release\\flashdb-session.exe": "8042665ab768bc1b030af1bb2976649afde036c3df6a601a0637b938a5d297bc",
+    "examples\\server-priced-order-schema.json": "ccee288bd38fa5edafa387a94710c0ced17ced82b821653aa4039aedbc2de080",
+    "examples\\server-priced-order.json": "1bda2770dfc0554d2025b5fd4bd3f41cf1f8d8accc8d2abb7248a9ac1ce9f6f9"
+  },
+  "backends": [
+    {
+      "backend": "legacy",
+      "acknowledged_reopen_exact": true,
+      "reverse_restriction_after_reopen": true,
+      "unacknowledged": [
+        {
+          "delay_seconds": 0,
+          "recovered": "original_state"
+        },
+        {
+          "delay_seconds": 0.002,
+          "recovered": "original_state"
+        },
+        {
+          "delay_seconds": 0.01,
+          "recovered": "complete_atomic_state"
+        }
+      ]
+    },
+    {
+      "backend": "btree",
+      "acknowledged_reopen_exact": true,
+      "reverse_restriction_after_reopen": true,
+      "unacknowledged": [
+        {
+          "delay_seconds": 0,
+          "recovered": "original_state"
+        },
+        {
+          "delay_seconds": 0.002,
+          "recovered": "original_state"
+        },
+        {
+          "delay_seconds": 0.01,
+          "recovered": "complete_atomic_state"
+        }
+      ]
+    }
+  ]
+}

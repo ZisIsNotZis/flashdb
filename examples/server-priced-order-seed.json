@@ -1,0 +1,22 @@
+{
+  "mutations": [
+    {
+      "op": "insert",
+      "entity": "Product",
+      "row": {
+        "sku": "A",
+        "price": 125,
+        "stock": 10
+      }
+    },
+    {
+      "op": "insert",
+      "entity": "Product",
+      "row": {
+        "sku": "B",
+        "price": 240,
+        "stock": 20
+      }
+    }
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "params": {
+    "order_no": "O4",
+    "customer_id": "C42",
+    "lines": [
+      {
+        "sku": "A",
+        "loc": "X",
+        "qty": 2
+      },
+      {
+        "sku": "B",
+        "loc": "Y",
+        "qty": 3
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "for_each",
+      "source": {
+        "param": "lines"
+      },
+      "steps": [
+        {
+          "op": "adjust_one",
+          "entity": "Stock",
+          "where": {
+            "sku": {
+              "item": "/sku"
+            },
+            "loc": {
+              "item": "/loc"
+            }
+          },
+          "field": "on_hand",
+          "delta": {
+            "negate": {
+              "positive": {
+                "item": "/qty"
+              }
+            }
+          },
+          "after_at_least": {
+            "value": 0
+          }
+        },
+        {
+          "op": "insert",
+          "entity": "StockMovement",
+          "row": {
+            "order_no": {
+              "param": "order_no"
+            },
+            "sku": {
+              "item": "/sku"
+            },
+            "loc": {
+              "item": "/loc"
+            },
+            "delta": {
+              "negate": {
+                "positive": {
+                  "item": "/qty"
+                }
+              }
+            },
+            "line_no": {
+              "ordinal": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "op": "insert",
+      "entity": "Order",
+      "row": {
+        "order_no": {
+          "param": "order_no"
+        },
+        "customer_id": {
+          "param": "customer_id"
+        },
+        "status": {
+          "value": "open"
+        },
+        "lines": {
+          "param": "lines"
+        }
+      }
+    }
+  ],
+  "on_condition_miss": [
+    {
+      "op": "insert",
+      "entity": "Order",
+      "row": {
+        "order_no": {
+          "param": "order_no"
+        },
+        "customer_id": {
+          "param": "customer_id"
+        },
+        "lines": {
+          "param": "lines"
+        },
+        "status": {
+          "value": "backorder"
+        }
+      }
+    }
+  ],
+  "returning": {
+    "order": {
+      "find": {
+        "entity": "Order",
+        "where": {
+          "order_no": {
+            "param": "order_no"
+          }
+        },
+        "select": [
+          "order_no",
+          "status",
+          "lines"
+        ],
+        "order_by": [
+          "order_no"
+        ],
+        "limit": 1
+      }
+    },
+    "movements": {
+      "needs": [
+        "order"
+      ],
+      "find": {
+        "entity": "StockMovement",
+        "join": {
+          "from": "order",
+          "on": {
+            "order_no": "order_no"
+          }
+        },
+        "select": [
+          "order_no",
+          "line_no",
+          "sku",
+          "loc",
+          "delta"
+        ],
+        "order_by": [
+          "order_no",
+          "line_no"
+        ],
+        "limit": 1000
+      }
+    },
+    "stock": {
+      "needs": [
+        "movements"
+      ],
+      "find": {
+        "entity": "Stock",
+        "join": {
+          "from": "movements",
+          "on": {
+            "sku": "sku",
+            "loc": "loc"
+          }
+        },
+        "select": [
+          "sku",
+          "loc",
+          "on_hand"
+        ],
+        "order_by": [
+          "sku",
+          "loc"
+        ],
+        "limit": 1000
+      }
+    }
+  }
+}

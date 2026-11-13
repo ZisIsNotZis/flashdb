@@ -1,0 +1,12 @@
+   Compiling flashdb-engine v0.1.0 (D:\vibe\flashdb\engine)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 44.98s
+     Running tests\btree_model.rs (target\debug\deps\btree_model-e2cc5b0c401e50b3.exe)
+
+running 4 tests
+test btree_can_learn_and_keep_secondary_candidates_current_across_mutations ... ok
+test btree_unique_swap_is_validated_by_net_effect_and_conflict_changes_nothing ... ok
+test incremental_covering_build_keeps_updates_deletes_and_late_inserts_consistent ... ok
+test logical_results_match_both_pagers_through_groups_conflicts_guards_and_reopen ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+

@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "entities": {
+    "Stock": {
+      "fields": {
+        "sku": {
+          "type": "text"
+        },
+        "loc": {
+          "type": "text"
+        },
+        "on_hand": {
+          "type": "integer"
+        }
+      },
+      "unique": {
+        "sku_loc": [
+          "sku",
+          "loc"
+        ]
+      }
+    },
+    "Order": {
+      "fields": {
+        "order_no": {
+          "type": "text"
+        },
+        "customer_id": {
+          "type": "text"
+        },
+        "status": {
+          "type": "text"
+        },
+        "lines": {
+          "type": "json"
+        }
+      },
+      "unique": {
+        "order_no": [
+          "order_no"
+        ]
+      }
+    },
+    "StockMovement": {
+      "fields": {
+        "order_no": {
+          "type": "text"
+        },
+        "sku": {
+          "type": "text"
+        },
+        "loc": {
+          "type": "text"
+        },
+        "delta": {
+          "type": "integer"
+        },
+        "line_no": {
+          "type": "integer"
+        }
+      },
+      "unique": {
+        "order_line": [
+          "order_no",
+          "line_no"
+        ]
+      }
+    }
+  }
+}

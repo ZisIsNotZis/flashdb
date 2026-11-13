@@ -4,6 +4,180 @@ The four interfaces that cannot be changed cheaply after implementation. Everyth
 
 The contracts are written as the design of record. Each carries an explicit **Status** line marking what is settled and what is still proposed.
 
+## Physical backend policy (2026-11-13)
+
+`Database::create_with_backend(directory, schema, StorageBackend::Btree)` and
+`flashdb-db create-btree <instance-dir> <schema.json>` opt into the bounded-cache transactional
+pager. The ordinary `create` still uses the legacy WAL/tile format while comparative validation
+continues. Open detects the format; a directory containing both formats is an error. The business
+request has no physical backend or layout syntax. `storage_backend()` and maintenance diagnostics
+identify the implementation; B-tree checkpoint is already satisfied by durable group commits and
+does not report fictitious legacy WAL rotations.
+
+`flashdb-session` additionally accepts `--ram-budget=BYTES` (0..1 GiB),
+`--no-disk-adaptation` and `--no-adaptation`. These instance controls support resource selection
+and independent mechanism comparisons. They do not change unique constraints or ordinary unique
+planning. `inspect` includes `physical` diagnostics for B-tree projections. Read work includes
+per-block elapsed nanoseconds; physical build and commit costs appear separately and must also be
+charged when measuring request latency. Whole authoritative group commit time is observed, not
+claimed to be the marginal cost of an optional layout.
+
+## Current executable read slice (2026-11-12)
+
+Status: implemented in `engine/src/query.rs`, separate from the historical fixed inventory
+adapter. This is a read-only slice, not completion of the general read/write API below.
+`examples/order-summary.json` expresses orders -> all matching movements -> associated stock
+in one request. `flashdb-query <instance-dir> <request.json> [--explain]` validates the complete
+request before opening storage; normal output is the named block results, with optional work
+diagnostics kept on stderr.
+
+Each block declares `needs` and a `find` with entity, equality predicates, explicit projection,
+ascending ordering and limit. Bindings are objects `{ "param": "name" }` or
+`{ "value": <scalar> }`: strings are data, not parsed reference syntax. A join declares its
+source block and a child-field -> source-field mapping. All mapped fields must match the same
+source row; this is an EXISTS/semijoin, not independent IN filters or a row-multiplying join.
+Source fields must be projected and its block must be an explicit dependency. The dependency's
+ordered/limited result is the join input; parent limits are part of the requested semantics.
+
+The graph is validated before query reads: unknown request keys, unbound parameters, missing dependencies,
+cycles and unsupported shapes are errors. There are 1..32 blocks, 1..1000 returned rows per block,
+a 64 KiB request/source-document cap, 4 MiB total encoded block-results cap and a shared
+32 MiB conservative allocation charge for retained/top-K results. Mutation staging also has
+a 32 MiB charge. These are logical allocation budgets, not allocator/RSS ceilings. The JSON
+nesting limit matches the actual stored-document reader before acknowledging writes. Compared/sorted
+values are null, bool, integer or text; float and compound comparisons are explicitly unsupported
+in this slice. Sorting is ascending with null first, then bool/integer/text type order and row
+handle as the final tie-break. Missing projected fields become null; null/missing join keys do
+not associate rows. A read changes no business rows or logical revision; `Database::read` may
+build or reclaim disposable physical projections after producing its logical result. A borrowed single-writer engine state
+is stable for its execution; no multi-writer isolation claim follows.
+
+The catalog-backed executor uses declared candidate keys when all their fields are bound;
+nullable unique keys queried with null use the complete scan instead. This ordinary planning
+is independent of adaptive policy. It does not expose physical layout in a request.
+Existing inventory movement finds separately use their derived index only when its coverage
+matches current committed state and its bounded candidate set is complete. Non-unique order
+numbers retain all handles; stale/over-wide candidates use the authoritative streaming scan.
+
+The SQL example comparator `harness/flashdb_harness/read_request_sql.py` targets the shared
+fixture catalog and compiles the whole request to one statement over ordinary relational tables
+and indexes. It is functionality evidence, not a capacity benchmark or a general SQL compiler.
+
+## Current executable logical writes (2026-11-12)
+
+`model::Database` owns one directory lease, an Engine and its persisted version-1 catalog.
+`flashdb-db create|read|atomic|batch <directory> <input.json>` is the native file-based shell;
+`flashdb-db prepare <program.json>` expands a parameterized program for inspection.
+`examples/place-order-schema.json`, `place-order-seed.json` and `place-order.json` form the
+representative executable slice. Schema fields are text, signed-64-bit integer, bool, JSON or identity reference,
+with explicit nullability. Only declared unique constraints create unique-index work; null
+keys are not unique-index entries. Schema installation requires empty declared entities;
+online schema evolution remains unimplemented. A reference is declared as
+`{"type":"reference","target":"Order"}`; optional `nullable:true` permits absence and
+`reverse_unique:true` restricts each target to one source. Non-null values are positive opaque
+row identities belonging to the target entity. Missing targets and surviving incoming references
+restrict deletion at the atomic request's final state; reverse_unique allows at most one non-null
+source per target. Swaps, reparenting, and parent/child deletion within one request are valid
+when the final state satisfies these rules. New references create reverse entries in the same
+storage transaction as source rows; undeclared fields create no reference checks or entries,
+and the B-tree reverse table is created lazily. Cascade actions are not implemented.
+
+An atomic request stages insert/replace/delete/integer-adjust mutations over row references
+or exact one-row logical selectors. Selectors use a declared complete candidate key when
+available and otherwise scan; ambiguous matches are errors. Repeated changes see the projected
+state of this same block. All affected entities commit as one WAL block; condition misses
+discard the whole projection. `on_condition_miss` is a separate atomic fallback, validated
+before executing the main path. Constraint failures and errors never invoke that fallback.
+The order example records both fulfilled and backordered orders in the same entity/identity.
+
+AtomicProgram supplies business parameters once. `Database::execute_input` executes ordinary
+requests or programs, and `execute_inputs` handles ready mixtures with the same durability groups.
+`read_one` binds a projected stored/staged row, `insert` can bind its new opaque identity, and
+`set` assigns a request-local variable. Expressions use `{param}`, `{item}` (a current-loop JSON
+pointer), `{value}`, `{var, path?}`, positive/negate, innermost zero-based ordinal, or two-operand
+checked signed-integer `add`/`multiply`. `adjust` accepts a bound row identity; logical one-row
+selectors remain available. Missing one-row reads are expected condition misses; ambiguous reads,
+unbound expressions, type/overflow/resource errors and final-net constraint failures never take
+the condition fallback. All intermediate writes remain private; fallback gets the original state
+and fresh variables. `examples/server-priced-order.json` reads prices, computes line/order totals
+and decrements stock, including repeated products, in one intent.
+
+Limits are four loop levels, 1000 mutations, 10,000 execution visits, 64 variables with an 8 MiB
+conservative allocation charge, 64 KiB input and 8 MiB expanded storage operations. The static
+`prepare` inspection command retains the original parameter-only compiler and rejects programs
+requiring stored data or variable state. It is not an execution substitute for stateful programs.
+General mixed read DAGs and arbitrary aggregate operators remain unimplemented.
+
+Optional `returning` is validated before mutation and observes that request's poststate.
+Writes that committed remain explicitly committed even if the return query exceeds its
+4 MiB encoded-block-results limit: `read_error` reports the separate read failure, with
+`requires_reopen` for storage faults. This avoids inviting unsafe retries of a committed write.
+No client request-result journal or exact-response replay guarantee is implemented.
+
+Ready batches contain 1..1024 independent atomic requests in a 4 MiB envelope. All are
+prevalidated. A singleton flushes immediately; ready requests share groups of at most 16
+requests or at least 16 MiB WAL (at most one 8 MiB block of overshoot), with no wait-to-fill
+timer. Each returning query observes its own intermediate poststate. Results acknowledge only
+after group sync. A runtime failure reports the durable prefix and the first unacknowledged
+request, then requires reopen; a complete unacknowledged suffix may still recover.
+Batch returned data is capped at 16 MiB encoded and a 32 MiB conservative allocation charge;
+omitted excess return data has a separate read_error
+and never disguises the per-request write outcome. Request metadata is bounded separately.
+These are deterministic baseline grouping rules, not a learned scheduling claim.
+
+The catalog-backed Database checks the retained-WAL trigger before standalone writes and each
+ready durability group. At the default 64 MiB trigger it checkpoints the serving memtable and
+rotates the fully published WAL; host policy can choose 64 KiB..1 GiB. A group can overshoot by
+its bounded 16 MiB-plus-one-block work: this bounds accumulated ingest, not exact RSS. Maintenance
+never runs inside an unsynced group. Failure precedes the next group's business writes, preserves
+previous acknowledgements and requires reopen, with that phase stated in the error. Publication
+chooses an unused filename and leaves unreferenced crash leftovers untouched. Maintenance counters
+are exposed by `maintenance_stats`/session inspect. This is foreground maintenance; its latency
+is part of the next call. Automatic compaction, orphan collection and recovery-time bounds remain
+unfinished. Raw Engine callers still drive maintenance themselves.
+
+`flashdb-session <directory> [--no-adaptation]` retains the catalog and directory lease across
+sequential JSONL calls. Commands are `read`/`atomic` with a `request`, `batch` with `requests`,
+or `inspect`/`checkpoint`. Each response is `{ok:true,result:...}` or `{ok:false,error:...}`.
+Invalid input can be corrected in the same session; a storage/recovery error reports the
+known outcome and closes the process. An oversized frame closes the framing stream rather
+than interpreting its remainder as another request. This is a local embedding shell, not a
+network database server or concurrent-client protocol.
+
+### Initial general workload-driven representation
+
+`adaptive.rs` observes equality/semijoin field combinations across reads without caller
+index declarations. Three selective full scans (at least 64 rows, below 25% matching) admit
+a collector in the fourth existing scan. A complete successful read publishes a non-unique
+composite-key -> handles representation for subsequent reads. All components of a join key
+come from the same parent row. Null equality keys are included; null semijoin keys do not
+associate. A complete empty lookup is valid. Projections, ordering and limits still use the
+same authoritative-row executor, so representation choice does not alter results.
+
+Successful typed mutations incrementally remove/add changed keys after authoritative commit;
+unrelated rows do no entry rewrite. Coverage advances only for this committed state. A failed
+guard/constraint changes neither representation nor coverage. A grouped barrier failure makes
+the Database unusable; reopen discards all disposable representations and recovers base state.
+
+There are at most four representations and 32 observed field patterns, with a default 8 MiB
+allocation charge (key bytes + conservative 160 bytes/entry). This is an index accounting
+budget, not a hard process RSS or global file-cache limit. Admission beyond the collection
+budget rejects the whole build; write growth beyond budget evicts the whole representation.
+Least-recently-used eviction permits later shapes to replace old ones. Broad queries do not
+admit a representation; candidate sets above 65,536 handles fall back to scan. Configuration
+and diagnostic stats belong to the host/instance API, never business request hints.
+
+This implements a simple observed-work admission rule, not the full learned cost model.
+Collection work, maintenance entries, hit/build/rejection/eviction counts are exposed in
+`adaptation_stats`. Representations are currently in RAM and rebuild after open. Learned column
+groups, covering layouts, on-disk general secondary paths, adaptive coalescing and cross-host
+cost calibration remain absent. A work-count reduction alone establishes no external speed win.
+
+The SQL functional comparator creates normal typed relational tables and only declared
+constraints. Independent savepoints share durable transactions for ready batches; checks and
+stock updates preserve the same staged business semantics. Functional parity is recorded in
+ticket 94; there is no capacity conclusion from these small fixtures.
+
 ## Contract 1 — Logical model
 
 Status: settled except where marked proposed.

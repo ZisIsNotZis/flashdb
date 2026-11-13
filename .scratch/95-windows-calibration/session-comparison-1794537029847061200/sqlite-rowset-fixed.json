@@ -1,0 +1,5 @@
+{
+  "exit": 0,
+  "stdout": "{\"backend\":\"sqlite\",\"count\":256,\"elapsed_including_verification_ns\":70628200,\"first_service_ns\":2385800,\"goal_complete\":false,\"last_half_service_ns\":{\"count\":128,\"max\":754300,\"p50\":255500,\"p95\":300900,\"p99\":571000},\"library_version\":\"3.53.1\",\"mode\":\"\",\"result_sha256\":\"32d3980d15f4913fdc6c94c5a655376d7e611b7470e458ac1d86f4591e438105\",\"scope\":\"single-caller direct API service probe; not offered-load capacity\",\"service_ns\":{\"count\":256,\"max\":2385800,\"p50\":254300,\"p95\":308500,\"p99\":571000},\"settings\":{\"cache_size\":-32768,\"journal_mode\":\"wal\",\"synchronous\":2,\"version\":\"3.53.1\",\"wal_autocheckpoint\":1000},\"sum_service_ns\":69188200,\"timing_valid_for_performance_claim\":false}\n",
+  "stderr": ""
+}

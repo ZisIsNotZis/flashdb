@@ -1,0 +1,7 @@
+{
+  "passed": 350,
+  "failed": 0,
+  "groups": 30,
+  "scope": "native Windows workspace correctness; single job and test thread; under concurrent external training",
+  "log": ".scratch\\94-native-platform\\workspace-current.out"
+}

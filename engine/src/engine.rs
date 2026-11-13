@@ -577,7 +577,7 @@ pub struct CompactionJob {
     pub key_encoding: keys::KeyEncoding,
     /// An already-open handle to the WAL segment the job reads from. Bounded by
     /// `wal_valid_len` so concurrent appends are never observed.
-    pub wal_file: std::fs::File,
+    pub wal_file: wal::ReplayFile,
     pub wal_valid_len: u64,
     /// The engine's expected WAL max CSN at job creation (the republish guard).
     pub wal_max_expected: u64,
@@ -1035,6 +1035,11 @@ impl BarrierWorker {
 }
 
 impl Engine {
+    #[cfg(test)]
+    pub(crate) fn arm_sync_error(&mut self) {
+        self.wal.arm_sync_error();
+    }
+
     /// 新建（空库）。
     pub fn create(wal_path: impl AsRef<Path>) -> io::Result<Engine> {
         Ok(Engine {
@@ -1596,7 +1601,7 @@ impl Engine {
         };
         // 2. The tiles' own directory entries must be durable before the manifest
         //    can reference them (checkpoint publication ordering).
-        File::open(&self.dir)?.sync_all()?;
+        crate::platform::sync_directory(&self.dir)?;
         // 3. Manifest protocol; any error poisons the writer until reopen. The
         //    page always carries the full ordered active list plus the new tiles,
         //    which append in region order at the new (strictly greater) cutoff.
@@ -1721,7 +1726,7 @@ impl Engine {
             } else { e })?;
         f.sync_data()?;
         drop(f);
-        File::open(&self.dir)?.sync_all()?;
+        crate::platform::sync_directory(&self.dir)?;
         // The checkpoint is unchanged (same tiles, same csn/watermark); only the
         // live-segment reference moves to the born-empty file.
         let refs: Vec<TileRef> = self.tiles.iter().map(|t| t.tile_ref()).collect();
@@ -2239,7 +2244,7 @@ impl Engine {
         // 2. The tile's own directory entry must be durable before the manifest
         //    can reference it (checkpoint publication ordering).
         let dir_sync_t0 = Instant::now();
-        File::open(&self.dir)?.sync_all()?;
+        crate::platform::sync_directory(&self.dir)?;
         let dir_sync_us = dir_sync_t0.elapsed().as_micros() as u64;
         // 3. Manifest protocol: the retired run is replaced by the one new tile.
         //    The global newest cutoff (and therefore the checkpoint) is unchanged:
@@ -2336,7 +2341,7 @@ impl Engine {
         };
         let out_size = fs::metadata(&path)?.len();
         let dir_sync_t0 = Instant::now();
-        File::open(&self.dir)?.sync_all()?;
+        crate::platform::sync_directory(&self.dir)?;
         let dir_sync_us = dir_sync_t0.elapsed().as_micros() as u64;
         let manifest_t0 = Instant::now();
         let retired: HashSet<usize> = indices.iter().copied().collect();
@@ -2964,6 +2969,14 @@ impl Engine {
     /// 反向查找：当前指向 `target` 的全部 source 句柄（最新提交状态，无历史读）。
     /// tombstone（空 value）剔除。
     pub fn reverse_lookup(&self, entity: &[u8], field: &[u8], target: u64) -> io::Result<Vec<u64>> {
+        let mut out = Vec::new();
+        self.scan_reverse(entity, field, target, |source| { out.push(source); Ok(true) })?;
+        Ok(out)
+    }
+
+    /// Stream current live reverse sources in identity order. Returning false
+    /// stops at the first useful witness without collecting the relation.
+    pub fn scan_reverse(&self, entity: &[u8], field: &[u8], target: u64, mut visit: impl FnMut(u64) -> io::Result<bool>) -> io::Result<()> {
         let t0 = self.timing();
         let id = self.metrics.borrow_mut().resolve_reverse(entity, field);
         let mut sample = MetricsSample { metrics: &self.metrics, id, region: metrics::DISABLED, started: t0 };
@@ -2972,17 +2985,18 @@ impl Engine {
         let pfx = keys::reverse_prefix_with(self.key_encoding, entity, field, target)?;
         let region = self.region_of_prefix(&pfx);
         sample.region = region;
-        let mut newest: HashMap<u64, bool> = HashMap::new();
+        let mut previous = None;
+        let mut found = false;
         self.scan_merged(&pfx, region, |key, value| {
             let Some((_, source, _)) = keys::decode_reverse(key) else { return Ok(true); };
             // 键序内同一 source 按 CSN 降序排列，首个条目即最新状态。
-            newest.entry(source).or_insert(!value.is_empty());
+            if previous == Some(source) { return Ok(true); }
+            previous = Some(source);
+            if !value.is_empty() { found = true; return visit(source); }
             Ok(true)
         })?;
-        let mut out: Vec<u64> = newest.into_iter().filter(|(_, alive)| *alive).map(|(s, _)| s).collect();
-        out.sort();
-        self.metrics.borrow_mut().region_probe(region, !out.is_empty());
-        Ok(out)
+        self.metrics.borrow_mut().region_probe(region, found);
+        Ok(())
     }
 
     /// Adopt a derived secondary access path built off the request path (WP-M). The
@@ -3107,6 +3121,18 @@ impl Engine {
         match &self.order_no_index {
             Some(index) => index.lookup(order_no),
             None => Ok(None),
+        }
+    }
+
+    /// All candidate handles, only when the derived snapshot covers current
+    /// committed state. None requires an authoritative scan; Some(empty) proves
+    /// no match in that snapshot. A global CSN check is deliberately conservative
+    /// until the engine tracks a separate mutation frontier for this entity.
+    pub fn movement_candidates_by_order_no(&self, order_no: &[u8]) -> io::Result<Option<Vec<u64>>> {
+        self.order_no_index_lookups.set(self.order_no_index_lookups.get().saturating_add(1));
+        match &self.order_no_index {
+            Some(index) if index.coverage_csn() == self.csn => index.lookup_all(order_no),
+            _ => Ok(None),
         }
     }
 
@@ -4100,7 +4126,7 @@ fn wal_digest_finish(hash: Sha256, last: u64, cutoff: u64, floor: u64) -> io::Re
 /// still present, so compaction is only ever lost, never corrupt.
 pub fn build_compaction_job(dir: &Path, job: &CompactionJob) -> io::Result<CompactionOutcome> {
     let t0 = Instant::now();
-    let (records, _) = wal::replay_file(&job.wal_file, job.wal_valid_len)?;
+    let (records, _) = job.wal_file.replay(job.wal_valid_len)?;
     // The republish guard, identical to the synchronous path: the WAL suffix the
     // worker reads must end at the CSN the engine had served when the job was
     // created. `wal_csn == 0` (never committed) skips the comparison.
@@ -4157,7 +4183,7 @@ pub fn build_compaction_job(dir: &Path, job: &CompactionJob) -> io::Result<Compa
     // verification passes so a tile that fails validation is never made durable,
     // matching the synchronous merge path's verify-then-dir-sync order.
     let dir_sync_t0 = Instant::now();
-    File::open(dir)?.sync_all()?;
+    crate::platform::sync_directory(dir)?;
     let dir_sync_us = dir_sync_t0.elapsed().as_micros() as u64;
     let output_bytes = fs::metadata(&path)?.len();
     let input_bytes = refs.iter().fold(0u64, |acc, t| {
@@ -4573,18 +4599,13 @@ mod tests {
     use super::*;
     use std::fs;
     use std::path::PathBuf;
-    use std::process;
 
     fn tmp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("flashdb-engine-{}-{name}", process::id()));
-        fs::create_dir_all(&d).unwrap();
-        d.join(name)
+        crate::platform::test_directory(&format!("engine-{name}")).join(name)
     }
 
     fn tmp_dir(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("flashdb-engine-dir-{}-{name}", process::id()));
-        fs::create_dir_all(&d).unwrap();
-        d
+        crate::platform::test_directory(&format!("engine-dir-{name}"))
     }
 
     fn get_ok(e: &Engine, entity: &str, handle: u64) -> Option<Vec<u8>> {
@@ -5075,6 +5096,28 @@ mod tests {
         }]).unwrap();
         assert_eq!(e.reverse_lookup(b"ServiceTicket", b"order", 101).unwrap(), vec![202]);
         remove(&p);
+    }
+
+    #[test]
+    fn reverse_stream_skips_older_versions_and_stops_at_a_live_witness() {
+        for encoding in [keys::KeyEncoding::FamilyFirst, keys::KeyEncoding::EntityFirst] {
+            let dir=tmp_dir("reverse-stream");
+            let mut e=Engine::create(&dir.join("data.wal")).unwrap();
+            e.set_key_encoding(encoding);
+            let put=|source|Op::PutReverse{entity:b"Child".to_vec(),field:b"parent".to_vec(),target:9,source};
+            e.commit_block(b"first",&[put(10),put(20),put(30)]).unwrap();
+            e.publish_tile(dir.join("base.tile"),e.csn()).unwrap();
+            e.commit_block(b"delete",&[Op::DelReverse{entity:b"Child".to_vec(),field:b"parent".to_vec(),target:9,source:10},put(20)]).unwrap();
+            e.publish_tile(dir.join("updates.tile"),e.csn()).unwrap();
+            e.commit_block(b"new",&[put(40)]).unwrap();
+            let mut seen=Vec::new();
+            e.scan_reverse(b"Child",b"parent",9,|source|{seen.push(source);Ok(false)}).unwrap();
+            assert_eq!(seen,vec![20]);
+            assert_eq!(e.reverse_lookup(b"Child",b"parent",9).unwrap(),vec![20,30,40]);
+            let error=e.scan_reverse(b"Child",b"parent",9,|_|Err(io::Error::other("visitor failed"))).unwrap_err();
+            assert_eq!(error.to_string(),"visitor failed");
+            drop(e);fs::remove_dir_all(dir).unwrap();
+        }
     }
 
     /// The primary point read probes newest-first: the newest version lives in

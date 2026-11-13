@@ -30,3 +30,23 @@ worktrees/
 # ticket-83 probe: instance copies are regenerable from the committed snapshot
 .scratch/83-index-probe/runs/live-*/
 .scratch/83-index-probe/runs/inst/
+
+# Native functional demo instances are reproducible from examples/ fixtures.
+.scratch/94-native-platform/demo-instance-*/
+.scratch/94-native-platform/atomic-demo-*/
+.scratch/94-native-platform/legacy-repro/src/legacy_request.rs
+.scratch/95-windows-calibration/probe-*.bin
+.scratch/95-windows-calibration/probe-*.wal
+.scratch/95-windows-calibration/probe.lock
+.scratch/95-windows-calibration/status.tmp-*
+
+# Regenerable database data, not measurement records or sources.
+.scratch/95-windows-calibration/session-comparison-*/base-native/
+.scratch/95-windows-calibration/session-comparison-*/native-*/
+.scratch/95-windows-calibration/session-comparison-*/pgdata/
+.scratch/95-windows-calibration/session-comparison-*/*.db*
+.scratch/95-windows-calibration/**/*.redb
+.scratch/95-windows-calibration/stateful-process-*/legacy/
+.scratch/95-windows-calibration/stateful-process-*/btree/
+
+.scratch/94-native-platform/pytest-tmp/

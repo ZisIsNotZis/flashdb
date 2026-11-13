@@ -1,0 +1,5 @@
+# New native experiment records retain the exact produced bytes and SHA-256s.
+# Keep the historical ticket files under their existing line-ending policy.
+/.scratch/93-windows-native/** -text
+/.scratch/94-native-platform/** -text
+/.scratch/95-windows-calibration/** -text

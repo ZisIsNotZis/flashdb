@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "case": "seed",
+      "equal_state": true
+    },
+    {
+      "case": "success",
+      "equal_state": true
+    },
+    {
+      "case": "fallback",
+      "equal_state": true
+    },
+    {
+      "case": "repeated_key",
+      "equal_state": true
+    },
+    {
+      "case": "constraint",
+      "equal_state": true
+    },
+    {
+      "case": "ready_batch_20",
+      "equal_state": true
+    }
+  ],
+  "postgres": {
+    "server_version": "18.6",
+    "fsync": "on",
+    "synchronous_commit": "on"
+  },
+  "sqlite": {
+    "journal_mode": "wal",
+    "synchronous": 2,
+    "wal_autocheckpoint": 1000
+  }
+}

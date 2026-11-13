@@ -1,0 +1,10 @@
+[package]
+name = "flashdb-storage-probe"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+redb = "=4.4.0"
+

@@ -4,13 +4,73 @@
 
 # flashdb
 
-*A single-node, log-structured document store whose per-region physical layout is learned from the workload rather than declared by the user.*
+*A single-node database prototype that aims to learn physical representations and execution from whole business requests.*
 
-**Declaring a layout before the data exists is a guess paid for over the life of the instance: page size, merge threshold and whether a secondary index is worth building are all choices an engine normally fixes up front, and a wrong one is invisible until it is expensive. flashdb observes the trace and re-chooses those per region of the keyspace at run time, so the layout can follow the data.**
+The goal is a clear API that expresses a whole business intention, while the database chooses
+physical representations and execution from actual access patterns. Multiple representations
+may coexist. The current implementation has a bounded general read graph, typed atomic write
+programs, ready-batch group commit and an initial workload-driven secondary representation.
 
-It is a research prototype whose central claim is under test, not a database to adopt: the comparison it is judged by, on one machine against sqlite and postgres, was lost (see [Status of the thesis](#status-of-the-thesis)).
+It is a research prototype, not a database to adopt. External superiority is unproven; the old scoreboards retain their historical conditions (see [Status of the thesis](#status-of-the-thesis)). The current product intent is in [the goal](docs/2_GOAL.md), and current work supersedes the old milestone order in [the roadmap](docs/0_ROADMAP.md).
 
-**Not for:** production data, multi-node deployment, SQL, or any workload other than the committed inventory trace — the request adapter accepts exactly one block graph, `cust → take` (see [What is absent](#what-is-absent)).
+**Not for:** production data, multi-node deployment or SQL. The implemented request subset and
+remaining boundaries are explicit in [the interface contract](docs/7_INTERFACE.md).
+
+## Native Windows development (2026-11-12)
+
+The source-bound native Windows checkpoint has **376 passing tests**, run with one build job and one test
+thread while other training ran. This establishes correctness for those tests, not Linux
+performance or physical power-loss durability. Windows uses actual directory flush calls with
+errors propagated, and isolates bounded WAL replay from the append cursor. Rust/Cargo 1.99.1
+live in persistent user storage under `%LOCALAPPDATA%/flashdb/tools`; no WSL or system service
+is needed. [Evidence and reproduction](.scratch/94-native-platform/issues.md).
+
+The first whole-intent read example asks for a customer's orders, all associated movements,
+and the matching `(sku,loc)` inventory in one request. It supports named dependencies,
+composite semijoins, projection, ordering and limits; no storage layout appears in the request.
+The same fixture and request returned identical results through native Flashdb, SQLite 3.53.1
+and PostgreSQL 18.6. This is a small functionality comparison, not a performance win.
+
+`examples/place-order.json` adds a single parameterized multi-line business call: guarded
+stock adjustment, movement records, one order, a condition-only backorder fallback and a
+post-commit read graph. `flashdb-db create|atomic|read|batch` operates on a catalog-backed
+instance; `flashdb-session <instance-dir>` keeps a sequential JSONL session open for embedding,
+repeated workload observation and bounded ready batches. Close stdin to shut it down cleanly.
+The low-level `flashdb-query` and legacy inventory adapter remain separate substrate tools.
+
+`examples/server-priced-order-schema.json`, `server-priced-order-seed.json` and
+`server-priced-order.json` extend this to stored-price reads, checked line/order totals and
+new-row identity binding inside one private atomic context. Use the same create/atomic commands
+with these files. Missing stock rolls back every staged entity before the condition fallback;
+allocation/resource errors preserve explicit write outcomes.
+
+`create-btree` opts into the bounded-cache transactional pager and resumable learned covering
+projections. Ordinary `create` retains the legacy format while comparative validation continues.
+Session controls `--ram-budget=BYTES`, `--no-disk-adaptation` and `--no-adaptation` separate the
+mechanisms for measurement. [Architecture and cost boundaries](docs/6_ARCHITECTURE.md) explain
+the two backends; [ticket 95](.scratch/95-windows-calibration/issues.md) records native resource
+and kill/reopen evidence.
+
+```powershell
+$instance = Join-Path $env:TEMP ('flashdb-order-' + [guid]::NewGuid().ToString('N'))
+.\target\debug\flashdb-db.exe create $instance examples/place-order-schema.json
+.\target\debug\flashdb-db.exe atomic $instance examples/place-order-seed.json
+.\target\debug\flashdb-db.exe atomic $instance examples/place-order.json
+'{"op":"inspect"}' | .\target\debug\flashdb-session.exe $instance
+```
+
+```powershell
+uv run --project harness --frozen python .scratch/94-native-platform/restore-rust.py
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .scratch/94-native-platform/build-demo.ps1 -Fetch
+./target/debug/examples/whole_request.exe .scratch/my-new-demo
+./target/debug/flashdb-query.exe .scratch/my-new-demo examples/order-summary.json --explain
+```
+
+Use a fresh demo directory: the example refuses to replace an existing instance. It checks
+that results survive checkpoint/publication and reopen. Read semantics and limits are in
+[the interface contract](docs/7_INTERFACE.md); [the request](examples/order-summary.json) and
+[data](examples/order-summary-data.json) are shared by the three-engine comparator. A general
+read/write graph, adaptive representations and workload-aware scheduling remain unfinished.
 
 ## Try it
 
@@ -48,7 +108,7 @@ Every item names the code path or the test that pins it.
 - **Tiles:** the `FDBTILE3` file format — page-sized, CRC-checked data blocks (4 KiB–64 KiB per tile, 4 KiB default), a CRC-protected fence directory kept on disk, a sparse in-RAM index holding one reference per *directory block*, an optional bloom section, superblock and trailer (`engine/src/tile.rs`; `engine/tests/tile_format.rs`, `engine/tests/tile_layout.rs`, `engine/tests/tile_read.rs`).
 - **Manifest:** an A/B root that chains continuation pages, so `MAX_TILES = 4096` active tiles fit; a torn page falls back to the older valid one and a malformed chain fails closed (`engine/src/manifest.rs`; `engine/tests/manifest_engine.rs`, `engine/tests/partitioned_publish_cap.rs`).
 - **Maintenance calls:** `maybe_checkpoint(max_wal_bytes)` publishes the memtable, `rotate_wal(max_wal_bytes)` retires a fully published WAL onto a fresh segment named in the manifest, `maybe_compact_shape` merges bounded runs under one of three shapes with a per-region `merge_min_tiles` trigger, and `compact()` collapses the whole active list into one tile on request (`engine/src/engine.rs`, `engine/src/wal.rs`; `engine/tests/multi_tile.rs`, `engine/tests/region_compaction.rs`, `engine/tests/merge_threshold.rs`).
-- **Learned axis:** a derived `order_no → handle` secondary access path for `P|StockMovement`, built off the request path from the merged memtable+tile view, consulted only as a hint with every hit cross-checked and every miss falling back to the full scan, rebuilt at every open whenever the policy asks for it (`engine/src/index.rs`, `engine/src/bin/flashdb-load.rs`; `engine/tests/order_no_index.rs`).
+- **Legacy specialized secondary path:** `order_no → handles` for `P|StockMovement`, with a durable base and RAM delta built from the merged view. Inventory finds use complete bounded candidate sets only at current coverage; stale/over-wide sets scan. The older single-handle hint remains for legacy callers (`index.rs`, `request.rs`; `order_no_index.rs`). General catalog reads separately learn bounded paths in `adaptive.rs`.
 - **Learner surface:** per-region `page_size`, per-region `merge_min_tiles` and the `index_order_no` flag, injected as a JSON policy file and re-read per window (`engine/src/engine.rs` — `LayoutPolicy`; `harness/flashdb_harness/layout_learner.py`). The policy is not persisted: it affects only new tiles and future merges, and a reader honours each tile's stored page size.
 - **Workload harness:** a deterministic inventory generator (SplitMix64, integer Zipf) with byte-frozen JSONL fixtures (`harness/flashdb_harness/generator.py`; `harness/tests/fixtures/`), and an open-loop pacer that issues requests at a declared rate and reports per-request service latency and schedule lag (`engine/src/bin/flashdb-load.rs`).
 
@@ -58,16 +118,16 @@ Each absence is a limit with a consequence, not a missing feature nobody needs y
 
 - **No power-loss proof.** A complete CRC-bad frame fails closed instead of truncating, which does not distinguish an externally truncated acknowledged write from an incomplete unacknowledged tail; the external run's record carries only the declared setting (`flashdb --group-requests 64`), with no observed durability field (`.scratch/82-controlled-m1/runs/b1/rung-200/run-flashdb-declared.json`; `docs/9_IMPLEMENTATION.md` row `PLAN-powerloss-durability`).
 - **No bounded recovery or RAM claim.** Open streams every active tile and verifies it against the retained WAL, so open time is linear in the data, and the peak during that verification is bounded by the retained WAL suffix rather than by a target (`engine/src/engine.rs` — `open_impl`; its comment records an 88 MB open-time peak on a 118 MB instance).
-- **No automatic background maintenance.** `Engine` spawns one thread, the `fdatasync` worker, and the driver may add a read-ahead warner (`engine/src/readahead.rs`); neither checkpoints, rotates or compacts. Those are calls the opening process makes on its own thresholds (`flashdb-load --checkpoint-bytes --rotate-bytes --compact-bytes`), and a process that never calls them keeps one growing WAL and no tiles.
-- **No general request API.** `engine/src/request.rs` pins `params` to `sku/loc/qty/email/order_no` and rejects any block graph other than `cust → take`, so a request is one fixed inventory order, not a query language; three of the four join shapes in the workload study have no execution path (`docs/9_IMPLEMENTATION.md` row `PLAN-request-surface`).
+- **Background maintenance remains unfinished.** The catalog-backed Database performs foreground checkpoint/WAL rotation before the next write group at a default 64 MiB retained-WAL trigger, with bounded overshoot. This is not an RSS cap or a latency guarantee. Automatic compaction/orphan cleanup remain absent; raw Engine callers still own all maintenance thresholds.
+- **The full mixed request graph is unfinished.** `query.rs`, `model.rs` and `program.rs` execute general dependent reads and typed multi-line atomic programs with optional returning reads. Stored-value/identity binding, checked integer accumulation and optional final-state references are implemented. General mixed DAGs, aggregate operators, online schema evolution, reference cascades and a client outcome journal remain absent. The older four join workloads have not been rerun through this API.
 - **No multi-node operation, no second writer.** One process, one directory, one writer.
 - **No persisted layout policy.** Reopening an instance with different flags serves existing tiles correctly only because each tile carries its own page size; region mode and the policy table are not durable (`docs/9_IMPLEMENTATION.md` row `PLAN-encoding-not-persisted`).
 
 ## Architecture
 
 One process owns one directory. It recovers from its own WAL, reads an A/B manifest that names the live
-segment and the active tiles, and serves requests through a request adapter that pins exactly one block
-graph (`cust → take` over `sku/loc/qty/email/order_no`). Writes land in a memtable and are made durable
+segment and the active tiles. The catalog-backed API serves typed programs and dependent reads;
+the older inventory benchmark retains its fixed adapter. Writes land in a memtable and are made durable
 by a background `fdatasync` worker per commit group; a checkpoint publishes the memtable as a tile in the
 `FDBTILE3` format and chains it into the manifest; rotation retires a fully published WAL onto a fresh
 segment. Nothing is maintained in the background except that barrier — checkpoint, rotate and merge are
@@ -77,9 +137,13 @@ reaches the engine as `LayoutPolicy`, and the derived `order_no → handle` inde
 path from the merged memtable+tile view, consulted only as a hint, and rebuilt at every open.
 
 ```
-engine/               Rust crate: the engine and the three binaries that drive it
+engine/               Rust crate: engine, logical API and native binaries
   src/lib.rs          crate root; Engine, the request path, per-block commit
   src/request.rs      the one block graph the adapter accepts (cust → take)
+  src/query.rs        bounded general read DAG and common result executor
+  src/model.rs        persisted typed catalog, atomic mutations, batches and WAL maintenance
+  src/program.rs      shared parameters and bounded whole-intent expansion
+  src/adaptive.rs     observed-work admission and maintained disposable secondary paths
   src/keys.rs         versioned P/U/R keys ordered by commit sequence number
   src/wal.rs          CRC-framed write-ahead log, torn-tail cut, fail-closed on a bad frame
   src/memtable.rs     serving memtable and the merged memtable+tile view

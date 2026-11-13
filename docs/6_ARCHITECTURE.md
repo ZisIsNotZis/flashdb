@@ -1,5 +1,79 @@
 # CONFIRMED
 
+## Bounded transactional pager alternative (2026-11-13)
+
+The logical catalog/request executor now uses `storage::RowStore` rather than depending on the
+legacy pager. `Database::create_with_backend(..., StorageBackend::Btree)` / `flashdb-db create-btree`
+selects an opt-in redb 4.5.0 pager (`data.redb`); ordinary `create` still selects the legacy format.
+Open detects the format and refuses ambiguous directories. There is no silent migration.
+The reason is resource behavior: the legacy full index sorts, tile accumulation and startup
+verification need substantial additional machinery to bound growth. Reusing an established
+page cache/allocator/transaction implementation leaves flashdb responsible for its actual product
+gap: whole intent, constraint semantics, learned physical representations and execution policy.
+The unused bespoke external-sort draft is retained under ticket 95 as a prototype, not shipped code.
+
+The B-tree has an explicit 32 MiB page cache. Every acknowledged group uses Immediate durability
+and quick repair; the latter persists allocator state with two commit barriers, which must be
+charged in comparisons. It does not use a payload WAL or legacy tile checkpoint counter. A ready
+group recovers atomically in this backend; the legacy backend may recover an unacknowledged prefix.
+Both preserve the logical contract that only completed barriers acknowledge requests. The row
+reference allocator high-water mark and logical revision are transactional metadata. No unbounded
+internal request-result journal is introduced. Optional unique-key work is skipped when no unique
+effects exist; a source row is fetched for layout maintenance only when that entity has a layout.
+
+Learned disk projections coexist with authoritative rows and the existing disposable RAM path.
+They cluster composite equality/association keys with selected columns; SHA-256 collisions only
+add candidates, which still pass the full query predicates. A covering projection avoids fetching
+and parsing the full source document. A query needing additional columns fetches the source row.
+There are at most four projections and a conservative 64 MiB key/value/node allocation charge
+(not a physical-file-size or RSS cap). Candidate staging is bounded to 8 MiB / 65,536 handles.
+Build steps copy at most 128 rows or 256 KiB plus one bounded source row; source mutations update
+building and ready projections in the same transaction. The persisted cursor becomes ready only
+after reaching the source range end. No partial projection answers queries. Retired representations
+are reclaimed in similarly bounded chunks. Cold layouts can give way to newly observed patterns.
+
+This remains an observed-work admission policy. Its foreground build and maintenance costs are
+real; it does not yet establish calibrated net-cost selection, column scans/aggregates, asynchronous
+arrival learning or normal-baseline capacity superiority. `PhysicalStats` and block elapsed time
+provide observations for that next decision. Separate RAM-only, disk-only and disabled controls
+are available through native session options. Disabling disk use preserves maintenance of
+existing projections so re-enabling cannot expose stale data; a fresh disabled instance has none.
+
+Pager contracts: [cache configuration](https://docs.rs/redb/4.5.0/redb/struct.Builder.html),
+[durability and repair](https://docs.rs/redb/4.5.0/redb/struct.WriteTransaction.html),
+[4.5 release fixes](https://github.com/cberner/redb/blob/v4.5.0/CHANGELOG.md).
+Native proof and current checks are indexed in `9_IMPLEMENTATION.md` and ticket 95.
+
+## Current architecture boundary (2026-11-12)
+
+The user's clarified useful-database goal in `2_GOAL.md` governs the current implementation.
+The invariant/design list below is retained from the earlier research design; it is not a
+claim that the current engine implements all of it. In particular:
+
+- The current engine has a CRC-framed payload WAL, immutable tiles and an A/B manifest. The
+  later "no payload WAL" design table is historical, not the shipped durability mechanism.
+- The catalog API serializes one writer and holds an OS directory lease. It does not implement
+  the proposed concurrent tile-version validation protocol. A typed program's main mutations
+  form one atomic block; an expected-condition fallback is another block after a main path
+  that changed nothing. A ready batch is multiple independent requests, with durable-prefix
+  reporting on faults. These semantics supersede ambiguous request/block wording below.
+- Correctness of auxiliary paths depends on complete coverage of the current base state,
+  including non-unique rows, deletes and complete empty answers. Point membership or one
+  positive hit cannot prove completeness. Budget rejection, lag or eviction uses base access.
+- Derived representations need not be tile-local. Their entity/key/column/association scope
+  is an implementation choice under the user's physical-layout freedom, with explicit
+  coherence and resource accounting. Multiple representations may coexist.
+- The initial general admission rule/collector runs during an existing scan. Foreground
+  checkpoint/WAL retirement runs before write groups. Their work is real and charged; the
+  old absolute off-path/no-pause statements are design aspirations, not current guarantees.
+  Moving expensive collection/maintenance and reclamation off the critical path remains work.
+- Work-count selectivity is not a demonstrated latency win, and dropping an allocation is
+  not automatically O(1) reclamation. The initial RAM representation does not establish all
+  of the promotion/canary/cost-model requirements in the earlier invariant list.
+
+Executable semantics live in `7_INTERFACE.md`, implementation/evidence in `9_IMPLEMENTATION.md`,
+and the active sequence/state in `0_ROADMAP.md`; old device constants do not govern this host.
+
 ## Invariants
 
 Invariants are load-bearing. A change that breaks one of these is an architecture change, not an implementation detail.
@@ -19,6 +93,43 @@ Invariants are load-bearing. A change that breaks one of these is an architectur
 - **I13 — Reserved interfaces.** The list is stated **once**, in `7_INTERFACE.md` under "Reserved interfaces (frozen now)". It was previously duplicated here with four items while the contract listed six, and an invariant list that disagrees with the contract it summarizes is a live source-of-truth conflict (`review-04` L-23). Freezing `harmless-if-not-applicable` before its semantics are coherent (L-01, L-21) is also the wrong thing to freeze.
 
 # INFERRED
+
+## Host-conditioned cost model: next decision boundary
+
+Keep logical work separate from the host's price for that work. A plan's base probes,
+decoded/projected bytes, comparisons, group barriers, rewritten bytes and representation
+maintenance remain identifiable even under foreign load; the cost of those operations depends
+on OS, filesystem, cache mode, hardware, queueing and the current resource window. Old Linux
+coefficients cannot simply be reused for Windows, nor can current training stalls be learned
+as an intrinsic layout penalty.
+
+Ticket 95's bounded native probe checks cache-mode/alignment semantics first and waits for
+observed CPU/memory/disk conditions before collecting small read and append/flush samples.
+These are host priors with provenance and invalidation, not backend capacity or a physical
+device lower bound. Cached and unbuffered samples stay distinct. Whole-request costs still
+need application CPU/codec/maintenance instrumentation and fixed/simple/adaptive controls.
+
+A fair capacity driver also needs equivalent outstanding-request limits, admission/backpressure
+and offered/completed accounting. The old SQL pacer's ready list can grow without a bound while
+the native legacy driver bounds in-flight barriers; calling both "open loop" does not establish
+the same queueing experiment. Do not reuse those client labels as proof of fairness. The current
+three-engine staging comparator is deliberately functional only.
+
+The next representation work must address scale, not tune the RAM pilot's observation threshold.
+The existing specialized disk index in `index.rs` is reusable for key/tile/coverage mechanisms,
+but its builder/merge materializes base-plus-delta entries and sort scratch in RAM. Its own
+recorded analysis exceeds the historical 128 MiB budget around a million entries, and the same
+mechanism cannot support arbitrarily large data under a fixed budget. Generalizing only the
+entity/field names would preserve that defect. Build bounded spill runs and streaming merges,
+then a general disk/covering path with complete coverage and incremental maintenance. A small
+fixture forced through multiple spill passes can verify budget/correctness independently of
+host timing before a genuine far-above-cache capacity experiment.
+
+Windows process working-set limits do not recreate a Linux cgroup's accounting of file cache.
+Capacity claims need actual cache/device-I/O observations and suitable isolation/data size;
+a small private index budget alone does not establish data-far-above-memory behavior. Native
+Windows correctness and compile checks can progress now; Linux runtime/deployment performance
+and physical power-loss evidence require their own environment and experiments.
 
 ## Architecture at a glance
 

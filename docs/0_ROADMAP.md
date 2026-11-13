@@ -1,6 +1,111 @@
 # EXPLICIT
 
+## Persistent delivery goal (2026-11-13)
+
+The user explicitly requested a persistent goal through actual product completion, without
+intermediate slice reports. That goal is active in the current chat. Acceptance is the useful
+database described in `2_GOAL.md`, not a test count, completed plan, or the old parameter pilot.
+Continue implementation and discriminating experiments autonomously; report completion or a
+genuine boundary requiring user action. Resource priority for the other project remains in force.
+
+Ticket 95 host calibration completed in a measured quiet window: `host-probe.json` contains
+validated native cached/unbuffered reads and append+flush groups; `status.json` reports completion.
+This is Windows host-cost evidence, not a database capacity result or Linux performance evidence.
+No calibration worker remains active. The prior checkpoint's worker-only continuation statement
+below is historical and superseded by this persistent goal.
+
+Current storage decision under test: reuse a mature pure-Rust transactional B-tree component
+for bounded page caching, page reuse and fast crash repair, while retaining the existing engine
+as compatibility/reference substrate. First require native exclusive-writer and kill/reopen proof
+with a small explicit cache (`.scratch/95-windows-calibration/storage-probe/`). Do not switch the
+product default before logical request, constraints, grouped acknowledgement, learned physical
+maintenance, resource and equivalent-baseline validation. Existing tile construction metadata
+now spills bounded fences without changing its persistent format (37 tile tests pass).
+
+The opt-in integrated pager now uses redb 4.5 with a 32 MiB page cache and transactional learned
+covering projections. Ticket 95 has positive native process proof on 64 MiB payload: interrupted
+build recovery, coupled source/projection updates through kill/reopen, peak sampled private memory
+44.8 MB. Six functional business cases also match ordinary file SQLite and native PG 18.6 on this
+backend. These are correctness/resource observations, not external timing results. A full native
+workspace run passed 384 tests; later focused source-fingerprinted validation passed 149 tests after
+fixing old PID-only temporary-directory reuse exposed by Windows PID recycling. Raw failed and
+successful records are both retained in ticket 95. Backend selection remains opt-in pending fair
+performance/net-cost and sustained-growth assessment. The current controller is still a bounded
+observed-work heuristic; asynchronous arrival/batch learning and measured representation selection
+remain the next implementation decisions, alongside the fair common-queue baseline driver.
+
+The shared Python client now has bounded outstanding count/bytes and explicit overload/failure
+accounting; six scheduling tests and a six-arm functional read comparison passed. Its initial
+Windows Event.wait path produced ~15 ms arrival quantisation, so it was replaced by high-resolution
+sleep and a separate scheduling probe. The recorded client wakeup distribution still needs to be
+disclosed; it is not engine service time. A direct Rust API probe (same frozen relational read,
+normal prepared SQLite/PostgreSQL statements) now builds with verified sources. It is a service
+experiment, not an offered-load capacity verdict. Native GNU raw-dylib dependencies also require
+the newly verified user-local dlltool; `windows-dev-env.ps1` adds it only to the current process.
+
+The atomic staged context now executes bounded read/compute/write programs. The server-priced
+order example reads stored prices, binds newly inserted identities, accumulates checked integer
+totals, handles repeated stock keys and commits only the final net effect. Condition fallback
+starts from the original state and a fresh variable scope. `stateful-budget-fixed.json` records
+38 focused passing tests across both backends, including JSON allocation amplification, retained
+read-block and batch-output budgets. This is capability evidence, not product completion.
+
+Optional typed references and reverse uniqueness now validate that same final staged state.
+Reverse traversal streams to the first useful witness; undeclared references create no checks
+or reverse entries, and the B-tree reverse table is lazy. `references-current.json` passed 187
+source/fixture-fingerprinted tests, including parent deletion, identity domains, atomic reverse
+swaps, rollback and recovery. Broad ordered projections/keyset paging, measured net-cost selection
+and learned arrival/grouping remain real gaps. Do not let benchmark scaffolding replace the product again: ordinary SQL joins
+now use an indexable composite semijoin; verify real three-engine results before any timing claim.
+Fresh PostgreSQL comparison clusters must share the other arms' D: volume.
+
+## User realignment (2026-11-12, current conversation)
+
+Read `docs/2_GOAL.md` section **Product intent clarified by the user** before applying the older
+milestone order. The user identifies drift from the original useful-database goal: whole-intent
+API, learned row/column/table relationships, freely chosen and potentially multiple maintained
+physical representations, latency preference for small batches and throughput preference for
+large batches, and pay-for-use constraints. Ordinary functionally equivalent PostgreSQL/SQLite
+setups are the external comparison, not extreme tuning. The existing parameter/index pilot is
+partial mechanism evidence, not delivery of that product.
+
+The user now authorizes native Windows tooling investigation/setup (Rust/Cargo, SQLite,
+PostgreSQL), prefers no WSL, and reports 32 GiB installed RAM. This supersedes the earlier
+Linux-restoration-only continuation direction for this task. No reboot or GPU work is needed.
+Windows calibration and functional validation are useful; results must identify their host and
+must not be presented as Linux performance. The old quiet-window trigger and cgroup recipe
+remain Linux experiment history, not a Windows execution gate. Next design decision is a
+representative whole-request slice and the physical/execution alternatives that can improve it;
+the M3--M6 sequence below is historical planning pending that decision, not mandatory next work.
+
 ## Decisions (2026-10-19, delegated author authority)
+
+Historical decisions below are retained with their evidence; the 2026-11-12 user realignment
+governs current scope and supersedes the old milestone ordering.
+
+## Active delivery sequence (2026-11-12 takeover)
+
+Owner: the assistant in the current project chat. User authorizes implementation through a useful
+result, without recurring approval. Existing training elsewhere has priority: no GPU work,
+no interference with its processes, single-job compilation and serialized small correctness
+tests. Timing comparisons wait for measured suitable resource conditions, not an assumed end
+time inferred from the training log.
+
+| Order | Outcome | Acceptance evidence / next checkpoint |
+|---|---|---|
+| A | Reliable native development environment | Implemented: persistent user-local Rust/Cargo 1.99.1, native PG 18.6, SQLite, repeatable smoke; no WSL/global service or disposable .tmp dependency |
+| B | Correct physical alternatives | Native offset/directory operations preserve WAL append and publication ordering; derived indexes preserve non-unique matches and cannot answer incomplete snapshots; regression cases before further optimization |
+| C | Useful whole-intent request slice | Implemented representative slice: typed catalog, general dependent reads, shared-parameter multi-line atomic order, condition fallback, returning DAG and ready batches; three-engine outcomes/state parity. Arbitrary mixed read-to-write/aggregate graphs remain open |
+| D | Measured adaptive execution and representation | Small-batch latency and large-batch work/throughput experiments; fixed/simple-rule/adaptive controls; representation maintenance charged, optional constraints do no checking/index maintenance when absent; host calibration and cache conditions disclosed |
+| E | Usable delivery | Runnable examples, current README/contracts, crash/reopen and maintenance checks, honest normal-setup external capacity curves; Linux deployment evidence obtained separately from Windows measurements |
+
+Historical M1--M6 below retain their artifacts and conditions. They are not the active sequence.
+New code is not verified merely because it is present. The first native full checkpoint passed
+350 tests. General read/write, batch/fault and initial adaptive tests subsequently passed focused
+checks; the expanded full checkpoint is `.scratch/94-native-platform/workspace-verified.out`.
+The persistent-session process check includes repeated learning, 40 ready requests, the directory
+lease, and kill-after-acknowledgement/reopen. D is in progress: the general RAM representation uses
+a simple observed-work admission rule, not a completed cost learner or an external speed claim.
 
 The author delegated every open decision before leaving. Recorded here so no later session reopens
 them without new evidence:
@@ -71,6 +176,75 @@ roadmap's own text means.
 
 ## Current host and continuation (2026-11-12)
 
+Current native continuation (20:40 checkpoint): Rust/Cargo 1.99.1 and native PostgreSQL 18.6
+are restored to persistent `%LOCALAPPDATA%/flashdb/tools`; the earlier .tmp tool files had
+disappeared between chat turns and must not be a dependency. `scripts/windows-dev-env.ps1`
+selects the persistent toolchain and defaults to one build job. No WSL, reboot, GPU task or
+Windows service was used. Latest full native checkpoint: 376 passed / 0 failed, single test thread,
+with the 66 relevant source files unchanged throughout;
+four SQLite comparator cases passed. A shared request/corpus returned equal Flashdb/SQLite/PG
+results, including native publication/reopen and the file-based query CLI. PG stopped afterward.
+Evidence: `.scratch/94-native-platform/{workspace-verified-summary.json,workspace-verified.out,read-parity.json}`.
+These are correctness results under concurrent training, not external capacity evidence.
+
+General reads, typed atomic programs, condition-only fallback and poststate returning are
+executable through `Database`, `flashdb-db` and the persistent `flashdb-session` JSONL shell.
+Ordinary candidate-key planning stays active with adaptation off. The new bounded general
+secondary representation collects complete keys during an existing scan after repeated selective
+access, maintains successful mutations, and drops whole representations on budget pressure.
+It is a deterministic admission-rule baseline; general column/covering/disk layouts and learned
+arrival scheduling remain unimplemented. The movement index preserves non-unique matches and falls back
+when its coverage is not current; its changed in-memory representation needs new footprint
+measurement. The expanded full suite and file-backed SQLite/PG batch parity are the current
+verification checkpoint. Next useful work is the costed adaptation/maintenance chain in D/E,
+including fixed/simple/adaptive controls and a competent whole-intent performance driver;
+the functional SQL staging comparator is not that performance driver. No quiet/exclusive-resource
+requirement blocks ordinary correctness work. Do not turn the training end-time estimate into
+evidence of a quiet host. A Windows working-set cap does not cap the system file cache.
+
+Sustained-ingest review added foreground checkpoint/WAL retirement before standalone writes and
+ready groups at a default 64 MiB retained-WAL trigger. The source-bound focused suite passed
+196 tests, including pre-write maintenance failure, prior-ack preservation, orphan-name avoidance
+and reopen. Publication/rotation counters are exposed. This bounds accumulated ingest with group
+overshoot, not total RSS; background compaction/orphan cleanup and recovery-time bounds remain.
+The source-bound expanded full verification passed 376 tests / 0 failures after that code change; the previous
+source-changed run is retained as workspace-before-maintenance.out and is not the current green
+checkpoint. Linux all-target compile-only passed before this addition; the latest library
+compile-only refresh also passed. No Linux runtime/throughput or physical power-loss claim is made.
+
+The lower-level Python SQLite arm and m1-baseline-run.sh now both default to ordinary 1000-page
+WAL autocheckpointing; zero requires an explicit historical override. Old records keep their
+original settings. A host-speed-sensitive old pacer unit test now uses synchronization events
+to verify dispatch progresses while a commit is blocked; actual benchmark scoring is unchanged.
+
+Current Python suite: 225 passed / one Linux-only probe skipped. The complete executable chain
+passed through the shared native PG lifecycle helper: six atomic cases including a 20-request
+ready batch, the persistent 40-request/three-group session and acknowledged-process-kill/reopen,
+and the dependent read graph. SQLite was observed at WAL/FULL/1000; PG 18.6 at fsync/on and
+synchronous_commit/on. All owned PG processes stopped. functional-verified.json is the evidence
+index; check-executables.py reproduces the chain. No external capacity winner is declared.
+
+Next implementation checkpoint is the bounded general disk/covering representation and its
+maintenance/reopen proof, not tuning RAM admission thresholds. The specialized disk index still
+sorts base+delta in RAM; reuse its tile/key/coverage pieces, not that unbounded merge mechanism.
+Fixed/simple/adaptive net-cost controls, equal-queue whole-intent performance driving, automatic
+compaction/recovery bounds and general arrival scheduling remain open. Full product acceptance
+in 2_GOAL.md is not complete. Only the bounded host-calibration worker below remains active from
+this checkpoint; no autonomous coding service is implied after the current chat turn ends.
+
+The bounded native host calibration worker is actually running (ticket 95), waiting for observed
+CPU/memory/disk quiet conditions, not monitoring or controlling the training job. Its API/data
+verification passed with timing deliberately disabled. It waits at most eight hours from launch,
+then either produces host-probe.json or a clear failed/invalidated status. Live state/owner identity
+is `.scratch/95-windows-calibration/status.json` / worker-launch.json; verify process ownership from
+that command/source before any intervention, rather than trusting a reused PID. Busy samples near
+50--60% CPU, 7--8 GiB available and tens/hundreds of MB/s disk traffic did not pass the gate.
+
+### Earlier morning continuation — historical below
+
+The following environment and ownership observations were made before the current conversation's
+native Windows authorization and implementation. They do not supersede the current state above.
+
 Resource constraint (user direction relayed by root at 09:33, superseding earlier permission):
 all local GPU training, inference, benchmarks and validation are paused until explicit user
 reauthorization. No GPU tasks, PIDs, reservations or automatic retries belong to flashdb;
@@ -100,7 +274,12 @@ not a false zero-I/O advantage. Manager independently ran the full Python suite:
 `.scratch/92-takeover/manager-harness-final.log` and `harness-report.md` beside it.
 Historical normalized records retain their existing sums, but their old raw missingness is not
 recoverable from zero-filled fields. No new performance result or external win is claimed.
-The project manager owns paired-evidence validation and the Linux experiment recipe. The paired scorer
+The project manager owns paired-evidence validation and the Linux experiment recipe.
+Open defect found by root review: unavailable/nonzero ps scans currently become an empty
+concurrent-work list and the machine-state CLI permits continuation; failure injection confirms
+this is a real gating path, not just a display issue. Production remains unchanged while root
+reviews the proposed explicit-status/fail-closed repair. Evidence:
+`.scratch/92-takeover/audit_process_instrument_failure.py` and the linked issues record. The paired scorer
 now refuses INVALID-marked arms, missing/nonfinite/non-quiet start load, wrong offered rung, and
 campaigns other than five pairs before declaring a result. The shell also refuses partial/mixed campaigns and invalidates failed-driver output; eight
 focused scorer/shell regressions passed (including actual guards in Git Bash).
