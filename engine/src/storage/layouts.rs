@@ -1,5 +1,6 @@
 //! Disposable learned physical projections, stored in the same transaction as
 //! authoritative rows. Bounded incremental builds never serve partial coverage.
+use super::cost::{DiskPolicy, Evidence, Investment, Model};
 use crate::adaptive::{query_keys, Pattern};
 use crate::query::{CandidateRows, Find, ReadWork};
 use redb::{ReadableTable, TableDefinition, WriteTransaction};
@@ -37,6 +38,8 @@ struct Spec {
     bytes: u64,
     #[serde(default)]
     last_use: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cost: Option<Investment>,
 }
 impl Spec {
     fn entry(&self, handle: u64, row: &Map<String, Value>) -> io::Result<(Vec<u8>, Vec<u8>)> {
@@ -73,6 +76,17 @@ struct Observation {
     matched: u64,
     cover: BTreeSet<String>,
     last: u64,
+    cost: Evidence,
+}
+impl Observation {
+    fn eligible(&self, policy: DiskPolicy, model: &Model) -> bool {
+        match policy {
+            DiskPolicy::Work => {
+                self.scans >= 3 && self.rows >= 192 && self.matched.saturating_mul(4) < self.rows
+            }
+            DiskPolicy::Cost => self.cost.eligible(model),
+        }
+    }
 }
 
 #[derive(Clone, Eq, PartialEq, Ord, PartialOrd)]
@@ -80,6 +94,20 @@ struct DiskPattern {
     entity: String,
     fields: Vec<String>,
     order: Vec<String>,
+}
+impl From<&Spec> for DiskPattern {
+    fn from(spec: &Spec) -> Self {
+        Self {
+            entity: spec.entity.clone(),
+            fields: spec.fields.clone(),
+            order: spec.order.clone(),
+        }
+    }
+}
+struct Rejection {
+    failures: u8,
+    retry_at: u64,
+    last: u64,
 }
 impl DiskPattern {
     fn from_find(find: &Find) -> Option<Self> {
@@ -110,6 +138,16 @@ pub struct PhysicalStats {
     pub covering_reads: u64,
     pub secondary_reads: u64,
     pub ordered_reads: u64,
+    pub policy: DiskPolicy,
+    pub cost_probes: u64,
+    pub cost_admissions: u64,
+    pub cost_evictions: u64,
+    pub budget_refusals: u64,
+    pub retry_holds: u64,
+    pub observed_commit_ns: Option<u64>,
+    pub estimated_entry_ns: Option<u64>,
+    pub cost_samples: u64,
+    pub cleanup_ns: u64,
     pub build_ns: u64,
     /// Durability barriers for standalone physical-build transactions.
     pub build_commit_ns: u64,
@@ -127,6 +165,10 @@ pub(super) struct Layouts {
     observations: BTreeMap<DiskPattern, Observation>,
     clock: u64,
     stats: PhysicalStats,
+    policy: DiskPolicy,
+    model: Model,
+    rejections: BTreeMap<DiskPattern, Rejection>,
+    pending_builds: BTreeSet<u64>,
 }
 impl Default for Layouts {
     fn default() -> Self {
@@ -138,6 +180,10 @@ impl Default for Layouts {
             observations: BTreeMap::new(),
             clock: 0,
             stats: PhysicalStats::default(),
+            policy: DiskPolicy::Work,
+            model: Model::default(),
+            rejections: BTreeMap::new(),
+            pending_builds: BTreeSet::new(),
         }
     }
 }
@@ -150,6 +196,32 @@ impl Layouts {
             &mut self.stats.authoritative_commit_ns
         };
         *total = total.saturating_add(ns);
+        if self.policy == DiskPolicy::Cost {
+            self.model.commit(ns);
+        }
+        let pending = std::mem::take(&mut self.pending_builds);
+        let share = ns / (pending.len().max(1) as u64);
+        let mut rejected = Vec::new();
+        for spec in &mut self.specs {
+            if pending.contains(&spec.id) {
+                if let Some(cost) = spec
+                    .cost
+                    .as_mut()
+                    .filter(|_| self.policy == DiskPolicy::Cost)
+                {
+                    cost.build(share);
+                    if cost.credit_ns == 0 && !spec.retired {
+                        spec.retired = true;
+                        spec.ready = false;
+                        rejected.push(DiskPattern::from(&*spec));
+                    }
+                }
+            }
+        }
+        for pattern in rejected {
+            self.reject(pattern);
+            self.stats.cost_evictions += 1;
+        }
     }
     pub fn load(table: &impl ReadableTable<&'static str, &'static [u8]>) -> io::Result<Self> {
         let mut result = Self::default();
@@ -157,7 +229,7 @@ impl Layouts {
             if record.value().len() > REGISTRY_BYTES {
                 return Err(error("layout metadata exceeds 128 KiB"));
             }
-            let (next, specs): (u64, Vec<Spec>) =
+            let (next, mut specs): (u64, Vec<Spec>) =
                 serde_json::from_slice(record.value()).map_err(error)?;
             if specs.len() > MAX_SPECS || next == 0 {
                 return Err(error("invalid layout registry"));
@@ -182,6 +254,11 @@ impl Layouts {
                     return Err(error("invalid physical projection"));
                 }
             }
+            for spec in &mut specs {
+                if spec.cost.as_ref().is_some_and(|cost| !cost.compatible()) {
+                    spec.cost = None;
+                }
+            }
             result.next = next;
             result.clock = specs.iter().map(|s| s.last_use).max().unwrap_or(0);
             result.specs = specs;
@@ -193,7 +270,8 @@ impl Layouts {
             &(self.next, &self.specs),
             REGISTRY_BYTES,
             "layout metadata exceeds 128 KiB",
-        ).map_err(error)?;
+        )
+        .map_err(error)?;
         let bytes = serde_json::to_vec(&(self.next, &self.specs)).map_err(error)?;
         txn.open_table(META)
             .map_err(error)?
@@ -205,6 +283,35 @@ impl Layouts {
         self.enabled = enabled;
         self.observations.clear();
     }
+    pub fn configure_policy(&mut self, policy: DiskPolicy) {
+        self.policy = policy;
+        self.observations.clear();
+    }
+    fn reject(&mut self, pattern: DiskPattern) {
+        if self.rejections.len() >= 32 && !self.rejections.contains_key(&pattern) {
+            let victim = self
+                .rejections
+                .iter()
+                .min_by_key(|(_, rejection)| rejection.last)
+                .map(|(pattern, _)| pattern.clone())
+                .unwrap();
+            self.rejections.remove(&victim);
+        }
+        let failures = self
+            .rejections
+            .get(&pattern)
+            .map_or(1, |rejection| rejection.failures.saturating_add(1));
+        let delay = 32u64 << failures.saturating_sub(1).min(7);
+        self.rejections.insert(
+            pattern.clone(),
+            Rejection {
+                failures,
+                retry_at: self.clock.saturating_add(delay),
+                last: self.clock,
+            },
+        );
+        self.observations.remove(&pattern);
+    }
     pub fn maintains(&self, entity: &str) -> bool {
         self.specs.iter().any(|s| !s.retired && s.entity == entity)
     }
@@ -215,6 +322,10 @@ impl Layouts {
         let mut stats = self.stats.clone();
         stats.enabled = self.enabled;
         stats.budget_bytes = self.budget;
+        stats.policy = self.policy;
+        stats.observed_commit_ns = (self.model.samples > 0).then_some(self.model.commit_ns);
+        stats.estimated_entry_ns = (self.model.entry_ns > 0).then_some(self.model.entry_ns);
+        stats.cost_samples = self.model.samples;
         for spec in &self.specs {
             stats.charged_bytes += spec.bytes;
             if spec.retired {
@@ -242,6 +353,29 @@ impl Layouts {
                 && s.order == pattern.order
         }) {
             spec.last_use = self.clock;
+            let used = work.access_path == "learned_covering"
+                || work.access_path == "learned_disk_secondary";
+            if let Some(cost) = spec
+                .cost
+                .as_mut()
+                .filter(|_| self.policy == DiskPolicy::Cost)
+            {
+                if (!spec.ready || used) && cost.read(find, work, spec.ready) {
+                    spec.retired = true;
+                    spec.ready = false;
+                    let pattern = DiskPattern::from(&*spec);
+                    self.stats.cost_evictions += 1;
+                    self.reject(pattern);
+                }
+            }
+            return;
+        }
+        if self
+            .rejections
+            .get(&pattern)
+            .is_some_and(|rejection| self.clock < rejection.retry_at)
+        {
+            self.stats.retry_holds += 1;
             return;
         }
         if self.observations.len() >= 32 && !self.observations.contains_key(&pattern) {
@@ -258,6 +392,10 @@ impl Layouts {
         observation.rows += work.rows_examined;
         observation.matched += work.rows_returned as u64;
         observation.last = self.clock;
+        let changed = self.policy == DiskPolicy::Cost && observation.cost.observe(find, work);
+        if changed && self.policy == DiskPolicy::Cost {
+            observation.cover.clear();
+        }
         observation.cover.extend(needed(find));
     }
     pub fn needs_tick(&self) -> bool {
@@ -271,7 +409,14 @@ impl Layouts {
                 && self
                     .observations
                     .values()
-                    .any(|o| o.scans >= 3 && o.rows >= 192 && o.matched.saturating_mul(4) < o.rows))
+                    .any(|o| o.eligible(self.policy, &self.model)))
+            || (self.enabled
+                && self.policy == DiskPolicy::Cost
+                && self.model.samples == 0
+                && self
+                    .observations
+                    .values()
+                    .any(|observation| observation.cost.potential()))
     }
     pub fn candidates(
         &mut self,
@@ -392,6 +537,14 @@ impl Layouts {
             .map(serde_json::from_slice::<Map<String, Value>>)
             .transpose()
             .map_err(error)?;
+        let active = self
+            .specs
+            .iter()
+            .filter(|spec| !spec.retired && spec.entity == entity)
+            .count()
+            .max(1) as u64;
+        let parse_share = started.elapsed().as_nanos().min(u64::MAX as u128) as u64 / active;
+        let mut rejected = Vec::new();
         let mut total = self.specs.iter().map(|s| s.bytes).sum::<u64>();
         let mut data = txn.open_table(DATA).map_err(error)?;
         for spec in &mut self.specs {
@@ -399,9 +552,25 @@ impl Layouts {
                 continue;
             }
             self.stats.rows_maintained += 1;
+            let entry_started = spec
+                .cost
+                .as_ref()
+                .filter(|_| self.policy == DiskPolicy::Cost)
+                .map(|_| Instant::now());
             let old = before.as_ref().map(|r| spec.entry(handle, r)).transpose()?;
             let new = after.as_ref().map(|r| spec.entry(handle, r)).transpose()?;
             if old == new {
+                if let (Some(cost), Some(started)) = (&mut spec.cost, entry_started) {
+                    if cost.maintain(
+                        parse_share.saturating_add(
+                            started.elapsed().as_nanos().min(u64::MAX as u128) as u64,
+                        ),
+                    ) {
+                        spec.retired = true;
+                        spec.ready = false;
+                        rejected.push((DiskPattern::from(&*spec), false));
+                    }
+                }
                 continue;
             }
             if let Some((key, _)) = old {
@@ -417,6 +586,7 @@ impl Layouts {
                 if total.saturating_add(size) > self.budget {
                     spec.retired = true;
                     spec.ready = false;
+                    rejected.push((DiskPattern::from(&*spec), true));
                     continue;
                 }
                 if let Some(previous) = data
@@ -430,6 +600,27 @@ impl Layouts {
                 spec.bytes += size;
                 total += size;
                 self.stats.entries_changed += 1;
+            }
+            if let (Some(cost), Some(started)) = (&mut spec.cost, entry_started) {
+                let estimated_io = self.model.commit_ns / 128;
+                if cost.maintain(
+                    parse_share
+                        .saturating_add(started.elapsed().as_nanos().min(u64::MAX as u128) as u64)
+                        .saturating_add(estimated_io),
+                ) {
+                    spec.retired = true;
+                    spec.ready = false;
+                    rejected.push((DiskPattern::from(&*spec), false));
+                }
+            }
+        }
+        drop(data);
+        for (pattern, budget) in rejected {
+            self.reject(pattern);
+            if budget {
+                self.stats.budget_refusals += 1;
+            } else {
+                self.stats.cost_evictions += 1;
             }
         }
         self.stats.maintenance_ns = self
@@ -445,13 +636,46 @@ impl Layouts {
         primary: TableDefinition<&[u8], &[u8]>,
     ) -> io::Result<()> {
         let started = Instant::now();
+        if self.enabled && self.policy == DiskPolicy::Cost && self.model.samples == 0 {
+            // Unknown durability cost is not zero. A tiny, changed advisory
+            // record measures a real native commit before a read-only instance
+            // can buy a representation. No business row or revision changes.
+            let mut meta = txn.open_table(META).map_err(error)?;
+            let previous = meta
+                .get("cost-probe")
+                .map_err(error)?
+                .map(|value| value.value().to_vec());
+            let value = previous
+                .as_deref()
+                .and_then(|bytes| <[u8; 8]>::try_from(bytes).ok())
+                .map(u64::from_be_bytes)
+                .unwrap_or(0)
+                .wrapping_add(1);
+            meta.insert("cost-probe", value.to_be_bytes().as_slice())
+                .map_err(error)?;
+            self.stats.cost_probes += 1;
+            return Ok(());
+        }
+        let mut cold = Vec::new();
+        if self.policy == DiskPolicy::Cost {
+            for spec in &mut self.specs {
+                if !spec.ready && !spec.retired && self.clock.saturating_sub(spec.last_use) >= 32 {
+                    spec.retired = true;
+                    cold.push(DiskPattern::from(&*spec));
+                }
+            }
+        }
+        for pattern in cold {
+            self.reject(pattern);
+            self.stats.cost_evictions += 1;
+        }
         if self.enabled
             && self.specs.len() == MAX_SPECS
             && !self.specs.iter().any(|s| s.retired)
             && self
                 .observations
                 .values()
-                .any(|o| o.scans >= 3 && o.rows >= 192 && o.matched.saturating_mul(4) < o.rows)
+                .any(|o| o.eligible(self.policy, &self.model))
         {
             if let Some(spec) = self
                 .specs
@@ -494,18 +718,26 @@ impl Layouts {
             }
             drop(data);
             self.save(txn)?;
+            self.stats.cleanup_ns = self
+                .stats
+                .cleanup_ns
+                .saturating_add(started.elapsed().as_nanos().min(u64::MAX as u128) as u64);
             return Ok(());
         }
         if self.enabled && self.specs.len() < MAX_SPECS {
             if let Some((pattern, observation)) = self
                 .observations
                 .iter()
-                .filter(|(_, o)| {
-                    o.scans >= 3 && o.rows >= 192 && o.matched.saturating_mul(4) < o.rows
-                })
+                .filter(|(_, o)| o.eligible(self.policy, &self.model))
                 .max_by_key(|(_, o)| o.rows.saturating_sub(o.matched))
             {
                 let id = self.next;
+                let cost = if self.policy == DiskPolicy::Cost {
+                    self.stats.cost_admissions += 1;
+                    Some(Investment::new(&observation.cost, &self.model))
+                } else {
+                    None
+                };
                 self.next = self
                     .next
                     .checked_add(1)
@@ -521,12 +753,14 @@ impl Layouts {
                     retired: false,
                     bytes: 0,
                     last_use: self.clock,
+                    cost,
                 });
                 let pattern = pattern.clone();
                 self.observations.remove(&pattern);
             }
         }
         if let Some(position) = self.specs.iter().position(|s| !s.ready && !s.retired) {
+            let before_built = self.stats.rows_built;
             let spec = &self.specs[position];
             let mut start = super::btree::entity_prefix(spec.entity.as_bytes())?;
             let end = super::btree::upper(&start);
@@ -576,7 +810,34 @@ impl Layouts {
             if exhausted && !spec.retired {
                 spec.ready = true;
             }
+            self.pending_builds.insert(spec.id);
+            let elapsed = started.elapsed().as_nanos().min(u64::MAX as u128) as u64;
+            if self.policy == DiskPolicy::Cost {
+                self.model
+                    .build(self.stats.rows_built.saturating_sub(before_built), elapsed);
+            }
+            let budget_refused = spec.retired;
+            if let Some(cost) = spec
+                .cost
+                .as_mut()
+                .filter(|_| self.policy == DiskPolicy::Cost)
+            {
+                cost.build(elapsed);
+                if cost.credit_ns == 0 {
+                    spec.retired = true;
+                    spec.ready = false;
+                }
+            }
+            let rejected = spec.retired.then(|| DiskPattern::from(&*spec));
             drop(data);
+            if let Some(pattern) = rejected {
+                self.reject(pattern);
+                if budget_refused {
+                    self.stats.budget_refusals += 1;
+                } else {
+                    self.stats.cost_evictions += 1;
+                }
+            }
         }
         self.stats.build_ns = self
             .stats

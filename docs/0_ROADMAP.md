@@ -58,8 +58,13 @@ swaps, rollback and recovery. Logical keyset paging now returns typed continuati
 shared row/metadata budgets. `pagination-bounded.json` passed 193 source/fixture-fingerprinted
 tests. Broad ordered covering projections and ordinary primary-order planning are now implemented.
 `ordered-checked.json` passed 197 focused tests; `ordered-registry.json` additionally passed the
-four-wide-layout reopen boundary. Measured net-cost selection, learned arrival/grouping and
-fair performance/sustained-growth assessment remain real gaps. Do not let benchmark scaffolding replace the product again: ordinary SQL joins
+four-wide-layout reopen boundary. An opt-in measured-cost policy now has 201 focused passing tests plus native lifecycle proof
+(`cost-process.json`): actual admission/covering, coupled maintenance, write-pressure retirement,
+retry suppression and exact reopen. It learns source/entry/commit observations without importing
+Linux constants; unknown observations are null, not zero. This is not a net-benefit verdict.
+Keep the fixed work rule as default until paired cost/control experiments justify a switch.
+Next implement observed batch/grouping adaptation, then freeze and complete the sustained-growth,
+fair ordinary-baseline and net-benefit assessments. Do not let benchmark scaffolding replace the product again: ordinary SQL joins
 now use an indexable composite semijoin; verify real three-engine results before any timing claim.
 Fresh PostgreSQL comparison clusters must share the other arms' D: volume.
 

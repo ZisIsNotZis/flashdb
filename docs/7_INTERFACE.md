@@ -22,6 +22,18 @@ per-block elapsed nanoseconds; physical build and commit costs appear separately
 charged when measuring request latency. Whole authoritative group commit time is observed, not
 claimed to be the marginal cost of an optional layout.
 
+`configure_disk_policy(DiskPolicy::Cost)` / session `--disk-policy=cost` opts into
+observed-cost admission and bounded investment credit. The fixed observed-work rule remains
+the default and is selectable with `--disk-policy=work` for comparison. Cost mode measures
+unknown native commit cost with a changed advisory record, uses observed source/entry/commit
+work to forecast construction, resets stale rent when a better ordinary path appears, and
+charges construction and maintenance against bounded credit. Unused or measured-slower layouts
+can retire; failed/refused patterns back off with bounded history. No correctness decision
+depends on these forecasts. Cost evidence is local to OS/architecture/build/machine identity;
+foreign evidence is discarded without discarding valid physical data. Decoded/projected byte
+counters are logical work, not physical device or OS-cache traffic. This policy has functional
+lifecycle proof; full net-benefit comparisons remain pending, so it is not the default.
+
 ## Current executable read slice (2026-11-12)
 
 Status: implemented in `engine/src/query.rs`, separate from the historical fixed inventory

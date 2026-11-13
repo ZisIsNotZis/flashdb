@@ -48,5 +48,6 @@ worktrees/
 .scratch/95-windows-calibration/**/*.redb
 .scratch/95-windows-calibration/stateful-process-*/legacy/
 .scratch/95-windows-calibration/stateful-process-*/btree/
+.scratch/95-windows-calibration/cost-process-*/instance/
 
 .scratch/94-native-platform/pytest-tmp/

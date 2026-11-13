@@ -1264,6 +1264,9 @@ impl Database {
     pub fn configure_disk_adaptation(&self, enabled: bool) {
         self.engine.configure_physical(enabled);
     }
+    pub fn configure_disk_policy(&self, policy: crate::storage::DiskPolicy) {
+        self.engine.configure_disk_policy(policy);
+    }
 
     pub fn adaptation_stats(&self) -> AdaptiveStats {
         self.adaptive.borrow().stats()

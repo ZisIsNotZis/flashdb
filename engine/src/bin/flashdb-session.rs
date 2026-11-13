@@ -66,10 +66,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut enabled=true;
     let mut disk=true;
     let mut budget=8*1024*1024;
+    let mut policy=flashdb_engine::storage::DiskPolicy::Work;
     for argument in &args[2..] {
         let argument=argument.to_str().ok_or("invalid session option")?;
         if argument=="--no-adaptation" { enabled=false; }
         else if argument=="--no-disk-adaptation" {disk=false;}
+        else if argument=="--disk-policy=cost" {policy=flashdb_engine::storage::DiskPolicy::Cost;}
+        else if argument=="--disk-policy=work" {policy=flashdb_engine::storage::DiskPolicy::Work;}
         else if let Some(value)=argument.strip_prefix("--ram-budget=") {
             budget=value.parse::<usize>()?;
             if budget>1024*1024*1024 {return Err("RAM representation budget exceeds 1 GiB".into());}
@@ -77,6 +80,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     db.configure_adaptation(enabled,budget);
     db.configure_disk_adaptation(enabled && disk);
+    db.configure_disk_policy(policy);
     let stdin = io::stdin();
     let stdout = io::stdout();
     let mut input = stdin.lock();

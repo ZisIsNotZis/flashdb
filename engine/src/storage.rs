@@ -6,6 +6,8 @@ use std::io;
 use std::path::Path;
 
 mod btree;
+mod cost;
+pub use cost::DiskPolicy;
 mod layouts;
 mod ordered;
 pub(crate) use btree::Btree;
@@ -171,6 +173,11 @@ impl Store {
     pub(crate) fn configure_physical(&self, enabled: bool) {
         if let Inner::Btree(e) = &self.inner {
             e.configure_physical(enabled);
+        }
+    }
+    pub(crate) fn configure_disk_policy(&self, policy: DiskPolicy) {
+        if let Inner::Btree(engine) = &self.inner {
+            engine.configure_disk_policy(policy);
         }
     }
     pub(crate) fn physical_stats(&self) -> Option<PhysicalStats> {

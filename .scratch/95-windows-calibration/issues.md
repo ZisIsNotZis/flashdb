@@ -140,3 +140,22 @@ or a fair ordinary PostgreSQL/SQLite performance result.
   Review found the old writer could produce metadata larger than its reader's 64 KiB bound.
   Both now enforce 128 KiB, which covers the legal four-layout field/order/cover dimensions.
   This is a durable writer/reader contract correction, not a relaxed business input bound.
+
+- `cost-current.json`: 201 focused tests passed on unchanged sources, including three synthetic
+  decision tests distinguishing host commit costs, improved existing access paths and exhausted
+  write/slow-read credit. These decision tests are not storage performance evidence.
+- `cost-model-bounds.json`: three model cases pass after forecasting the additive row/byte
+  chunk bound plus end-of-range confirmation, avoiding systematic underfunding of variable-sized
+  builds. `cost-release.json` records the corresponding source-unchanged native build.
+- `cost-process.json`: real optimized JSONL lifecycle proof, under uncontrolled host load: cost
+  policy calibrated an unknown commit, admitted/completed an ordered cover, maintained a source
+  key change, retired unused work under write pressure, suppressed retry and reopened exactly.
+  The recorded counts (416 reads to ready, 10,752 writes to retirement) are observations of this
+  run, not fixed readiness thresholds or performance claims. The 256-row, ~2 MiB source had
+  roughly 84 MiB of repeated cold-field updates; its final data.redb size is 6426624 bytes.
+  This demonstrates page reuse in that hot-update case, not arbitrary growth or total RSS bounds.
+- `run-check.py` now samples the documented Windows idle-cycle API before selecting two allowed
+  logical processors for its own BelowNormal build child. It does not change other processes or
+  performance executable affinity. `build-cpu-selection.json` confirms a bounded two-bit mask.
+  New records additionally carry canonical CRLF-to-LF source fingerprints for clean-checkout
+  comparison; the mutation guard still compares exact raw bytes.

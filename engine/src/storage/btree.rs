@@ -514,6 +514,9 @@ impl Btree {
     pub fn configure_physical(&self, enabled: bool) {
         self.layouts.borrow_mut().configure(enabled);
     }
+    pub fn configure_disk_policy(&self, policy: super::DiskPolicy) {
+        self.layouts.borrow_mut().configure_policy(policy);
+    }
     pub fn physical_stats(&self) -> super::PhysicalStats {
         self.layouts.borrow().stats()
     }

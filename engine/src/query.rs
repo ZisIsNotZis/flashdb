@@ -151,6 +151,9 @@ pub struct ReadWork {
     pub rows_matched: u64,
     pub rows_returned: usize,
     pub elapsed_ns: u64,
+    /// JSON bytes decoded by this block, not physical device/cache traffic.
+    pub decoded_bytes: u64,
+    pub projected_bytes: u64,
 }
 
 pub(crate) struct CandidateRows {
@@ -405,6 +408,7 @@ impl ReadPlan {
                     if doc.len() > MAX_DOC_BYTES {
                         return Err(invalid("read source document exceeds 64 KiB"));
                     }
+                    stats.decoded_bytes = stats.decoded_bytes.saturating_add(doc.len() as u64);
                     let mut row: Value = serde_json::from_slice(doc)
                         .map_err(|e| io::Error::new(ErrorKind::InvalidData, e))?;
                     if !row.is_object() {
@@ -536,11 +540,14 @@ impl ReadPlan {
             }
             let rows: Vec<_> = selected.into_values().collect();
             stats.rows_returned = rows.len();
-            result_bytes += crate::budget::encoded_size(
+            let encoded_rows = crate::budget::encoded_size(
                 &rows,
                 MAX_RESULT_BYTES.saturating_sub(result_bytes),
                 "read result exceeds 4 MiB",
-            )? + serde_json::to_vec(key).map_err(io::Error::other)?.len()
+            )?;
+            stats.projected_bytes = encoded_rows as u64;
+            result_bytes += encoded_rows
+                + serde_json::to_vec(key).map_err(io::Error::other)?.len()
                 + 1
                 + usize::from(!blocks.is_empty());
             if result_bytes > MAX_RESULT_BYTES {

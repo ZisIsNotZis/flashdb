@@ -1,0 +1,11 @@
+   Compiling flashdb-engine v0.1.0 (D:\vibe\flashdb\engine)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.59s
+     Running unittests src\lib.rs (target\debug\deps\flashdb_engine-4ad7601d8d49e651.exe)
+
+running 3 tests
+test storage::cost::tests::admission_learns_the_current_commit_cost_and_does_not_treat_unknown_as_free ... ok
+test storage::cost::tests::an_improved_existing_path_discards_stale_full_scan_rent_but_keeps_source_geometry ... ok
+test storage::cost::tests::unused_write_heavy_or_measured_slower_representations_exhaust_their_bounded_credit ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 147 filtered out; finished in 0.00s
+
