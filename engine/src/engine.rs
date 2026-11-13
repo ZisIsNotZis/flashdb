@@ -3236,6 +3236,14 @@ impl Engine {
         entity: &[u8],
         mut visit: impl FnMut(u64, u64, &[u8]) -> io::Result<()>,
     ) -> io::Result<u64> {
+        self.scan_primary_range_with_csn(entity,None,|handle,csn,doc| {visit(handle,csn,doc)?;Ok(true)})
+    }
+
+    pub fn scan_primary_after(&self,entity:&[u8],after:Option<u64>,mut visit:impl FnMut(u64,&[u8])->io::Result<bool>)->io::Result<u64> {
+        self.scan_primary_range_with_csn(entity,after,|handle,_,doc|visit(handle,doc))
+    }
+
+    fn scan_primary_range_with_csn(&self,entity:&[u8],after:Option<u64>,mut visit:impl FnMut(u64,u64,&[u8])->io::Result<bool>)->io::Result<u64> {
         let t0 = self.timing();
         let id = self.metrics.borrow_mut().resolve_scan(entity);
         let mut sample = MetricsSample { metrics: &self.metrics, id, region: metrics::DISABLED, started: t0 };
@@ -3252,9 +3260,10 @@ impl Engine {
             if key_entity != entity {
                 return Err(io::Error::new(io::ErrorKind::InvalidData, "primary entity mismatch"));
             }
+            if after.is_some_and(|after|handle<=after) {return Ok(true);}
             if let Some((handle, csn, doc)) = newest.accept(handle, csn, value) {
                 rows += 1;
-                visit(handle, csn, doc)?;
+                return visit(handle, csn, doc);
             }
             Ok(true)
         })?;

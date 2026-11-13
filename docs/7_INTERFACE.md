@@ -65,6 +65,13 @@ cursors together. Cursor metadata has its own 4 MiB encoded bound and shares the
 encoded / 32 MiB allocation budget. `flashdb-db read-page` returns the full read response;
 ordinary `read` retains its block-only output. The JSONL `read` command includes metadata.
 
+Unfiltered identity ordering uses ordinary primary access even with learning disabled: the
+B-tree seeks past the cursor and stops after K+1 live rows. The legacy pager streams and may
+walk earlier keys before the cursor; its returned document work still stops at K+1. Repeated
+broad ordering and association ordering can learn a persisted sorted covering projection. The
+bounded global frontier preserves ordering across all associated keys, not one independent
+limit per parent.
+
 The catalog-backed executor uses declared candidate keys when all their fields are bound;
 nullable unique keys queried with null use the complete scan instead. This ordinary planning
 is independent of adaptive policy. It does not expose physical layout in a request.

@@ -1,0 +1,35 @@
+   Compiling flashdb-engine v0.1.0 (D:\vibe\flashdb\engine)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 48.27s
+     Running tests\btree_model.rs (target\debug\deps\btree_model-3e2ece740df2927b.exe)
+
+running 7 tests
+test bounded_registry_reclaims_cold_layouts_after_access_pattern_drift ... ok
+test btree_can_learn_and_keep_secondary_candidates_current_across_mutations ... ok
+test btree_unique_swap_is_validated_by_net_effect_and_conflict_changes_nothing ... ok
+test identity_association_keeps_rows_when_source_documents_exceed_candidate_cache ... ok
+test incremental_covering_build_keeps_updates_deletes_and_late_inserts_consistent ... ok
+test logical_identity_lookup_and_association_are_complete_without_learning ... ok
+test logical_results_match_both_pagers_through_groups_conflicts_guards_and_reopen ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.42s
+
+     Running tests\ordered_layouts.rs (target\debug\deps\ordered_layouts-504175fc4e507fde.exe)
+
+running 4 tests
+test broad_ordered_projection_serves_bounded_pages_with_exact_null_text_and_identity_order ... ok
+test four_wide_legal_layout_registries_reopen_at_the_same_writer_reader_budget ... ok
+test ordered_union_of_associated_keys_keeps_the_global_top_and_maintains_sort_key_mutations ... ok
+test ordinary_identity_order_is_bounded_with_learning_off_including_after_a_deleted_boundary ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.21s
+
+     Running tests\pagination.rs (target\debug\deps\pagination-49861d92c491e785.exe)
+
+running 4 tests
+test a_cursor_is_a_logical_position_even_after_its_boundary_row_is_deleted ... ok
+test continuation_metadata_shares_the_batch_encoded_budget_and_is_dropped_with_omitted_rows ... ok
+test malformed_cursor_is_rejected_before_writes_and_returning_preserves_continuation ... ok
+test pages_cover_nulls_extreme_integers_text_and_duplicate_sort_keys_without_exposing_sort_columns ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.09s
+

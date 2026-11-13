@@ -41,6 +41,39 @@ fn scan_reverse_table(
     }
     Ok(())
 }
+
+fn primary_after(
+    table: &impl ReadableTable<&'static [u8], &'static [u8]>,
+    entity: &[u8],
+    after: Option<u64>,
+    mut visitor: impl FnMut(u64, &[u8]) -> io::Result<bool>,
+) -> io::Result<()> {
+    let mut start = entity_prefix(entity)?;
+    let end = upper(&start);
+    let next = match after {
+        Some(value) => match value.checked_add(1) {
+            Some(value) => value,
+            None => return Ok(()),
+        },
+        None => 0,
+    };
+    start.extend_from_slice(&next.to_be_bytes());
+    for entry in table
+        .range(start.as_slice()..end.as_slice())
+        .map_err(error)?
+    {
+        let (key, value) = entry.map_err(error)?;
+        let key = key.value();
+        if key.len() != start.len() {
+            return Err(error("invalid primary row key"));
+        }
+        let handle = u64::from_be_bytes(key[key.len() - 8..].try_into().unwrap());
+        if !visitor(handle, value.value())? {
+            break;
+        }
+    }
+    Ok(())
+}
 pub(super) fn entity_prefix(entity: &[u8]) -> io::Result<Vec<u8>> {
     crate::keys::check_name(entity)?;
     let mut prefix = vec![b'P'];
@@ -74,6 +107,30 @@ pub(crate) struct Btree {
     fail_sync: bool,
 }
 impl Btree {
+    pub fn scan_primary_after(
+        &self,
+        entity: &[u8],
+        after: Option<u64>,
+        visitor: impl FnMut(u64, &[u8]) -> io::Result<bool>,
+    ) -> io::Result<()> {
+        self.ensure_healthy()?;
+        if let Some(txn) = &self.group {
+            primary_after(
+                &txn.open_table(PRIMARY).map_err(error)?,
+                entity,
+                after,
+                visitor,
+            )
+        } else {
+            let txn = self.database.begin_read().map_err(error)?;
+            primary_after(
+                &txn.open_table(PRIMARY).map_err(error)?,
+                entity,
+                after,
+                visitor,
+            )
+        }
+    }
     fn builder() -> redb::Builder {
         let mut builder = Database::builder();
         builder.set_cache_size(CACHE_BYTES);

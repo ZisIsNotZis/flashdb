@@ -16,6 +16,9 @@ const MAX_SPECS: usize = 4;
 const STEP_ROWS: usize = 128;
 const STEP_BYTES: usize = 256 * 1024;
 const DEFAULT_BUDGET: u64 = 64 * 1024 * 1024;
+// Four legal layouts can each repeat 8 equality, 64 ordering and 128 covered
+// field names of up to 128 bytes. The reader and writer share this bound.
+const REGISTRY_BYTES: usize = 128 * 1024;
 fn error(e: impl std::fmt::Display) -> io::Error {
     io::Error::other(e.to_string())
 }
@@ -25,6 +28,8 @@ struct Spec {
     id: u64,
     entity: String,
     fields: Vec<String>,
+    #[serde(default)]
+    order: Vec<String>,
     cover: Vec<String>,
     cursor: Option<u64>,
     ready: bool,
@@ -42,6 +47,16 @@ impl Spec {
             .collect();
         let mut key = self.id.to_be_bytes().to_vec();
         key.extend_from_slice(&Sha256::digest(serde_json::to_vec(&values).map_err(error)?));
+        super::ordered::append_values(
+            &mut key,
+            self.order.iter().map(|field| {
+                if field == "_ref" {
+                    Value::from(handle)
+                } else {
+                    row.get(field).cloned().unwrap_or(Value::Null)
+                }
+            }),
+        )?;
         key.extend_from_slice(&handle.to_be_bytes());
         let projection: Map<_, _> = self
             .cover
@@ -60,6 +75,27 @@ struct Observation {
     last: u64,
 }
 
+#[derive(Clone, Eq, PartialEq, Ord, PartialOrd)]
+struct DiskPattern {
+    entity: String,
+    fields: Vec<String>,
+    order: Vec<String>,
+}
+impl DiskPattern {
+    fn from_find(find: &Find) -> Option<Self> {
+        let fields = if find.predicates.is_empty() && find.join.is_none() {
+            Vec::new()
+        } else {
+            Pattern::from_find(find)?.fields
+        };
+        Some(Self {
+            entity: find.entity.clone(),
+            fields,
+            order: find.order_by.clone(),
+        })
+    }
+}
+
 #[derive(Default, Clone, Serialize)]
 pub struct PhysicalStats {
     pub enabled: bool,
@@ -73,6 +109,7 @@ pub struct PhysicalStats {
     pub entries_changed: u64,
     pub covering_reads: u64,
     pub secondary_reads: u64,
+    pub ordered_reads: u64,
     pub build_ns: u64,
     /// Durability barriers for standalone physical-build transactions.
     pub build_commit_ns: u64,
@@ -87,7 +124,7 @@ pub(super) struct Layouts {
     next: u64,
     enabled: bool,
     budget: u64,
-    observations: BTreeMap<Pattern, Observation>,
+    observations: BTreeMap<DiskPattern, Observation>,
     clock: u64,
     stats: PhysicalStats,
 }
@@ -105,16 +142,20 @@ impl Default for Layouts {
     }
 }
 impl Layouts {
-    pub fn record_commit(&mut self, elapsed:std::time::Duration,physical:bool) {
-        let ns=elapsed.as_nanos().min(u64::MAX as u128) as u64;
-        let total=if physical {&mut self.stats.build_commit_ns} else {&mut self.stats.authoritative_commit_ns};
-        *total=total.saturating_add(ns);
+    pub fn record_commit(&mut self, elapsed: std::time::Duration, physical: bool) {
+        let ns = elapsed.as_nanos().min(u64::MAX as u128) as u64;
+        let total = if physical {
+            &mut self.stats.build_commit_ns
+        } else {
+            &mut self.stats.authoritative_commit_ns
+        };
+        *total = total.saturating_add(ns);
     }
     pub fn load(table: &impl ReadableTable<&'static str, &'static [u8]>) -> io::Result<Self> {
         let mut result = Self::default();
         if let Some(record) = table.get("state").map_err(error)? {
-            if record.value().len() > 65_536 {
-                return Err(error("layout metadata exceeds 64 KiB"));
+            if record.value().len() > REGISTRY_BYTES {
+                return Err(error("layout metadata exceeds 128 KiB"));
             }
             let (next, specs): (u64, Vec<Spec>) =
                 serde_json::from_slice(record.value()).map_err(error)?;
@@ -127,11 +168,16 @@ impl Layouts {
                     || spec.id >= next
                     || !ids.insert(spec.id)
                     || spec.entity.len() > 128
-                    || spec.fields.is_empty()
+                    || (spec.fields.is_empty() && spec.order.is_empty())
                     || spec.fields.len() > 8
                     || spec.cover.len() > 128
+                    || spec.order.len() > 64
                     || spec.fields.iter().chain(&spec.cover).any(|f| f.len() > 128)
                     || !spec.fields.iter().all(|f| spec.cover.contains(f))
+                    || !spec
+                        .order
+                        .iter()
+                        .all(|f| f == "_ref" || spec.cover.contains(f))
                 {
                     return Err(error("invalid physical projection"));
                 }
@@ -143,6 +189,11 @@ impl Layouts {
         Ok(result)
     }
     pub fn save(&self, txn: &WriteTransaction) -> io::Result<()> {
+        crate::budget::encoded_size(
+            &(self.next, &self.specs),
+            REGISTRY_BYTES,
+            "layout metadata exceeds 128 KiB",
+        ).map_err(error)?;
         let bytes = serde_json::to_vec(&(self.next, &self.specs)).map_err(error)?;
         txn.open_table(META)
             .map_err(error)?
@@ -180,19 +231,17 @@ impl Layouts {
         if !self.enabled {
             return;
         }
-        let Some(pattern) = Pattern::from_find(find) else {
+        let Some(pattern) = DiskPattern::from_find(find) else {
             return;
         };
         self.clock = self.clock.saturating_add(1);
-        if let Some(spec) = self
-            .specs
-            .iter_mut()
-            .find(|s| s.entity == pattern.entity && s.fields == pattern.fields)
-        {
+        if let Some(spec) = self.specs.iter_mut().find(|s| {
+            !s.retired
+                && s.entity == pattern.entity
+                && s.fields == pattern.fields
+                && s.order == pattern.order
+        }) {
             spec.last_use = self.clock;
-            return;
-        }
-        if work.access_path != "scan" {
             return;
         }
         if self.observations.len() >= 32 && !self.observations.contains_key(&pattern) {
@@ -207,7 +256,7 @@ impl Layouts {
         let observation = self.observations.entry(pattern).or_default();
         observation.scans += 1;
         observation.rows += work.rows_examined;
-        observation.matched += work.rows_matched;
+        observation.matched += work.rows_returned as u64;
         observation.last = self.clock;
         observation.cover.extend(needed(find));
     }
@@ -234,15 +283,44 @@ impl Layouts {
         if !self.enabled {
             return Ok(None);
         }
-        let Some(pattern) = Pattern::from_find(find) else {
+        let Some(pattern) = DiskPattern::from_find(find) else {
             return Ok(None);
         };
-        let Some(spec) = self.specs.iter().find(|s| {
-            s.ready && !s.retired && s.entity == pattern.entity && s.fields == pattern.fields
-        }) else {
+        let Some(spec) = self
+            .specs
+            .iter()
+            .filter(|s| {
+                s.ready
+                    && !s.retired
+                    && s.entity == pattern.entity
+                    && s.fields == pattern.fields
+                    && (s.order.is_empty() || s.order == pattern.order)
+            })
+            .max_by_key(|s| !s.order.is_empty())
+        else {
             return Ok(None);
         };
         let covering = needed(find).iter().all(|field| spec.cover.contains(field));
+        if !spec.order.is_empty() {
+            let result = super::ordered::lookup(
+                table,
+                spec.id,
+                &spec.fields,
+                covering,
+                find,
+                params,
+                blocks,
+            )?;
+            if result.is_some() {
+                self.stats.ordered_reads += 1;
+                if covering {
+                    self.stats.covering_reads += 1;
+                } else {
+                    self.stats.secondary_reads += 1;
+                }
+            }
+            return Ok(result);
+        }
         let mut handles = BTreeSet::new();
         let mut documents = BTreeMap::new();
         let mut charge = 0usize;
@@ -328,14 +406,14 @@ impl Layouts {
             }
             if let Some((key, _)) = old {
                 if let Some(value) = data.remove(key.as_slice()).map_err(error)? {
-                    let size = (48 + value.value().len() + 128) as u64;
+                    let size = (key.len() + value.value().len() + 128) as u64;
                     spec.bytes = spec.bytes.saturating_sub(size);
                     total = total.saturating_sub(size);
                     self.stats.entries_changed += 1;
                 }
             }
             if let Some((key, value)) = new {
-                let size = (48 + value.len() + 128) as u64;
+                let size = (key.len() + value.len() + 128) as u64;
                 if total.saturating_add(size) > self.budget {
                     spec.retired = true;
                     spec.ready = false;
@@ -345,7 +423,7 @@ impl Layouts {
                     .insert(key.as_slice(), value.as_slice())
                     .map_err(error)?
                 {
-                    let size = (48 + previous.value().len() + 128) as u64;
+                    let size = (key.len() + previous.value().len() + 128) as u64;
                     spec.bytes = spec.bytes.saturating_sub(size);
                     total = total.saturating_sub(size);
                 }
@@ -399,7 +477,7 @@ impl Layouts {
                 .map_err(error)?
             {
                 let (key, value) = item.map_err(error)?;
-                charged += 48 + value.value().len() + 128;
+                charged += key.value().len() + value.value().len() + 128;
                 keys.push(key.value().to_vec());
                 if keys.len() >= STEP_ROWS || charged >= STEP_BYTES {
                     break;
@@ -436,6 +514,7 @@ impl Layouts {
                     id,
                     entity: pattern.entity.clone(),
                     fields: pattern.fields.clone(),
+                    order: pattern.order.clone(),
                     cover: observation.cover.iter().cloned().collect(),
                     cursor: None,
                     ready: false,
@@ -480,9 +559,9 @@ impl Layouts {
                 let previous = data
                     .get(key.as_slice())
                     .map_err(error)?
-                    .map(|v| (48 + v.value().len() + 128) as u64)
+                    .map(|v| (key.len() + v.value().len() + 128) as u64)
                     .unwrap_or(0);
-                let size = (48 + value.len() + 128) as u64;
+                let size = (key.len() + value.len() + 128) as u64;
                 if total.saturating_sub(previous).saturating_add(size) > self.budget {
                     spec.retired = true;
                     break;

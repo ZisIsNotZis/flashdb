@@ -56,8 +56,10 @@ or reverse entries, and the B-tree reverse table is lazy. `references-current.js
 source/fixture-fingerprinted tests, including parent deletion, identity domains, atomic reverse
 swaps, rollback and recovery. Logical keyset paging now returns typed continuations independent of physical layout, with
 shared row/metadata budgets. `pagination-bounded.json` passed 193 source/fixture-fingerprinted
-tests. Broad ordered projections, measured net-cost selection and learned arrival/grouping remain
-real gaps. Do not let benchmark scaffolding replace the product again: ordinary SQL joins
+tests. Broad ordered covering projections and ordinary primary-order planning are now implemented.
+`ordered-checked.json` passed 197 focused tests; `ordered-registry.json` additionally passed the
+four-wide-layout reopen boundary. Measured net-cost selection, learned arrival/grouping and
+fair performance/sustained-growth assessment remain real gaps. Do not let benchmark scaffolding replace the product again: ordinary SQL joins
 now use an indexable composite semijoin; verify real three-engine results before any timing claim.
 Fresh PostgreSQL comparison clusters must share the other arms' D: volume.
 

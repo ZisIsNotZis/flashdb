@@ -7,6 +7,7 @@ use std::path::Path;
 
 mod btree;
 mod layouts;
+mod ordered;
 pub(crate) use btree::Btree;
 pub use layouts::PhysicalStats;
 
@@ -45,6 +46,48 @@ enum Inner {
     Btree(Btree),
 }
 impl Store {
+    pub(crate) fn primary_ordered_candidates(
+        &self,
+        find: &crate::query::Find,
+        params: &std::collections::BTreeMap<String, serde_json::Value>,
+    ) -> io::Result<Option<crate::query::CandidateRows>> {
+        if find.order_by != ["_ref"] || !find.predicates.is_empty() || find.join.is_some() {
+            return Ok(None);
+        }
+        let after = find.page_cursor(params)?.and_then(|cursor| {
+            cursor.values[0].as_u64().map(|value| {
+                if value <= cursor.reference {
+                    value
+                } else {
+                    value - 1
+                }
+            })
+        });
+        let mut handles = Vec::new();
+        let mut documents = std::collections::BTreeMap::new();
+        let mut cached = 0usize;
+        let mut visitor = |handle, doc: &[u8]| {
+            handles.push(handle);
+            if cached.saturating_add(doc.len() + 128) <= 256 * 1024 {
+                cached += doc.len() + 128;
+                documents.insert(handle, doc.to_vec());
+            }
+            Ok(handles.len() < find.limit + 1)
+        };
+        match &self.inner {
+            Inner::Legacy(engine) => {
+                engine.scan_primary_after(find.entity.as_bytes(), after, &mut visitor)?;
+            }
+            Inner::Btree(engine) => {
+                engine.scan_primary_after(find.entity.as_bytes(), after, &mut visitor)?
+            }
+        }
+        Ok(Some(crate::query::CandidateRows {
+            handles,
+            documents,
+            access_path: "primary_ordered",
+        }))
+    }
     pub(crate) fn scan_reverse(
         &self,
         entity: &[u8],

@@ -22,15 +22,21 @@ internal request-result journal is introduced. Optional unique-key work is skipp
 effects exist; a source row is fetched for layout maintenance only when that entity has a layout.
 
 Learned disk projections coexist with authoritative rows and the existing disposable RAM path.
-They cluster composite equality/association keys with selected columns; SHA-256 collisions only
-add candidates, which still pass the full query predicates. A covering projection avoids fetching
+They cluster composite equality/association keys and ascending logical sort positions with
+selected columns; SHA-256 collisions only add candidates, which still pass full key membership
+and query predicates. Ordered keys preserve null, boolean, signed/unsigned integer and UTF-8
+text order, including NUL/prefix distinctions. Bounded per-key ranges merge into one global
+top-(K+1), so many associated parents cannot multiply retained rows. Logical cursors seek in
+these ranges; incomplete projections never answer queries. Older equality-only layouts still open. A covering projection avoids fetching
 and parsing the full source document. A query needing additional columns fetches the source row.
 There are at most four projections and a conservative 64 MiB key/value/node allocation charge
 (not a physical-file-size or RSS cap). Candidate staging is bounded to 8 MiB / 65,536 handles.
 Build steps copy at most 128 rows or 256 KiB plus one bounded source row; source mutations update
 building and ready projections in the same transaction. The persisted cursor becomes ready only
 after reaching the source range end. No partial projection answers queries. Retired representations
-are reclaimed in similarly bounded chunks. Cold layouts can give way to newly observed patterns.
+are reclaimed in similarly bounded chunks. Cold layouts can give way to newly observed patterns. The registry reader and writer share a
+128 KiB bound covering four legal maximum-width layouts. Source/entry byte accounting includes
+variable ordered keys, rather than assuming the old fixed 48-byte key.
 
 This remains an observed-work admission policy. Its foreground build and maintenance costs are
 real; it does not yet establish calibrated net-cost selection, column scans/aggregates, asynchronous

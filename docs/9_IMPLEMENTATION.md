@@ -19,6 +19,10 @@
 - `engine/src/storage.rs`, `storage/btree.rs`: opt-in redb pager, explicit 32 MiB cache,
   durable group/allocator/revision, streaming logical row access, final-net unique validation,
   failure latch and legacy format dispatch. `query.rs` accepts the shared `RowStore` contract.
+- `storage/ordered.rs`: memcomparable scalar/compound sort positions, exclusive cursor ranges,
+  exact hash-collision membership and one bounded global top-(K+1) across associated keys.
+  `ordered_layouts.rs` checks broad pages, normal identity planning with learning off, union
+  top-K through mutations/reopen and four maximum-width persisted registries.
 - `storage/layouts.rs`: bounded persisted build cursor, composite-key clustered projections,
   covering reads and source fallback, transactionally coupled update/delete/insert maintenance,
   bounded retirement and cold-layout replacement. `model.rs` owns common logical semantics.

@@ -128,3 +128,15 @@ or a fair ordinary PostgreSQL/SQLite performance result.
   retains outcomes and drops its cursors. Empty B-tree groups now abort rather than commit when
   neither business nor physical state changed. A fault-injection test proves a condition-only
   group does not consume the next write barrier; physical-only builds still mark the group dirty.
+
+- `ordered-current.json`: compilation stopped at an ambiguous redb range bound type; no tests
+  ran. Explicit byte-slice key typing fixes it without changing lookup semantics.
+- `ordered-checked.json`: 197 focused tests passed on unchanged sources/fixtures, including
+  ordered scalar extrema/prefix encoding, broad sorted pages, ordinary primary ordering with
+  adaptation off, global association top-K, incremental maintenance and reopen. These are
+  visited-document/correctness observations, not performance results. Legacy deep identity pages
+  can still walk earlier physical keys; the paged backend seeks directly.
+- `ordered-registry.json`: 15 focused tests pass, adding four wide legal layouts through reopen.
+  Review found the old writer could produce metadata larger than its reader's 64 KiB bound.
+  Both now enforce 128 KiB, which covers the legal four-layout field/order/cover dimensions.
+  This is a durable writer/reader contract correction, not a relaxed business input bound.

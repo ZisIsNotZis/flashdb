@@ -1140,6 +1140,9 @@ impl Database {
         let attempt = plan.execute_with_candidates(
             &self.engine,
             |block, find, params, blocks| {
+                if let Some(candidates) = self.engine.primary_ordered_candidates(find, params)? {
+                    return Ok(Some(candidates));
+                }
                 // Logical row identity is an ordinary complete access path,
                 // including when supplied by an associated block. It never
                 // requires learning, and other predicates still run below.
