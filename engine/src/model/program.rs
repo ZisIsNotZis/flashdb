@@ -73,6 +73,30 @@ impl Database {
                     name(variable)?;
                     continue;
                 }
+                Step::ReadMany {
+                    entity,
+                    predicates,
+                    select,
+                    order_by,
+                    max_rows,
+                    bind,
+                } => {
+                    name(bind)?;
+                    prepare_schema_read(
+                        self.schema(),
+                        crate::program::many_request(
+                            entity,
+                            predicates
+                                .keys()
+                                .map(|k| (k.clone(), Value::Null))
+                                .collect(),
+                            select,
+                            order_by,
+                            *max_rows,
+                        ),
+                    )?;
+                    continue;
+                }
                 Step::ReadOne {
                     entity,
                     predicates,
@@ -294,6 +318,29 @@ impl Runtime<'_> {
                 Step::Set { name, value } => {
                     let value = self.resolve(value, item, ordinal)?;
                     self.assign(name, value)?;
+                    continue;
+                }
+                Step::ReadMany {
+                    entity,
+                    predicates,
+                    select,
+                    order_by,
+                    max_rows,
+                    bind,
+                } => {
+                    let request = crate::program::many_request(
+                        entity,
+                        self.values(predicates, item, ordinal)?,
+                        select,
+                        order_by,
+                        *max_rows,
+                    );
+                    let plan = prepare_schema_read(&catalog.schema, request)?;
+                    let mut result = plan.execute(staged)?;
+                    if !result.continuations.is_empty() {
+                        return Err(invalid("read_many complete set exceeds max_rows"));
+                    }
+                    self.assign(bind, Value::Array(result.blocks.remove("rows").unwrap()))?;
                     continue;
                 }
                 Step::ReadOne {

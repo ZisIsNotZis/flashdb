@@ -1,0 +1,2 @@
+warning: `VIRTUAL_ENV=C:\Users\Administrator\AppData\Local\uv\cache\builds-v0\.tmpQBLMbZ` does not match the project environment path `harness\.venv` and will be ignored; use `--active` to target the active environment instead
+{"result": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\cancel-order-parity-1794566164498102100\\result.json", "three_engines_equal": true}

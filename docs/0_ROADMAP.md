@@ -16,7 +16,7 @@ resource priority; no GPU use, WSL, reboot or global tool installation is author
   fallback and poststate returning. The server-priced order binds fresh identities, uses stored
   prices, handles repeated stock keys and commits its whole effect or its separate fallback.
   Six ordinary SQLite/PG calls match outcomes, business results and complete final state.
-- `workspace-cost-migration.json` passed the full **422-test native workspace** with unchanged
+- `workspace-read-many.json` passed the full **426-test native workspace** with unchanged
   source/fixtures. The Python broad check passed 237 with one skip, followed by four focused
   comparator checks after correcting rejected-write returning behavior. Historical global Temp
   cleanup warnings were retained; unrelated files were not removed.
@@ -29,10 +29,10 @@ resource priority; no GPU use, WSL, reboot or global tool installation is author
   separate controls. Cost observes local source/entry/commit work and charges bounded investment;
   unknown values are null. Singleton calls never wait to fill groups. Unused constraints create
   neither unique nor reverse storage. Ordinary point/primary reads do not probe commit cost.
-- A real Linux kernel in a one-CPU, 1 GiB user-local TCG guest passed **203 selected tests**, both
+- A real Linux kernel in a one-CPU, 1 GiB user-local TCG guest passed **207 selected tests**, both
   static CLIs and Windows-created layout reuse/update/reopen. The first guest reproduced an
   unpriced-migration defect. Cost now retires layouts without compatible investment evidence,
-  then relearns from local observations; the successful guest rebuilt after 45 reads (an
+  then relearns from local observations; the current guest rebuilt after 47 reads (the earlier guest needed 45; an
   observation, not a threshold). Work can retain valid physical data. Input hashes and static
   ELF checks bind the result. Guest files were RAM-backed: no ext4/device, power-loss or Linux
   performance claim follows. No installer or Windows feature was enabled.
@@ -41,10 +41,29 @@ Evidence and reproduction: `9_IMPLEMENTATION.md`, `7_INTERFACE.md` and ticket 95
 `issues.md`; raw failed and positive records are retained. Windows results remain Windows
 results. The old M1--M6 ladder and Linux/container environment below are historical.
 
+## Current host and continuation
+
+Native Windows, 32 GiB installed RAM; other projects have resource priority. Rust/Cargo, native
+PG 18.6 and isolated Linux-runtime tools are user-local. No WSL, global service, reboot or GPU
+change is required. OS-specific costs are observed locally; the Linux guest is runtime and data
+compatibility evidence, not a device performance model. Current verification is recorded above.
+The completed quiet observer is not a reservation; each measurement acquires fresh host conditions.
+
 ## Current execution and next acceptance checkpoint
 
-Implementation is frozen while the normal-setup assessments run. The current supported local
-pipeline runs `paired-read-assessment.py`, then `ready-business-assessment.py`; it waits for
+The pre-measurement quiet wait was stopped cleanly with no accepted arms to close a real
+whole-intent gap: cancellation must read stored child rows and restore stock in one call.
+`read_many` now binds a complete ordered stored set within `max_rows` (1..1000); exceeding
+the bound rejects the entire intent, never silently truncates it or selects a fallback.
+It shares the private overlay and ordinary read validator/executor, with no uncommitted learning.
+The same server-priced schema now has `cancel-priced-order.json`; both pagers pass the focused
+10-test stateful suite including rollback, overflow, staged visibility and reopen. The full 426-test native workspace passes with unchanged source/fixtures;
+Native/SQLite/PostgreSQL lifecycle parity also passes (`cancel-order-equivalent.json`):
+eleven calls, returned business values and complete final state agree. `linux-read-many-runtime.json`
+passes 207 selected tests in a real Linux kernel, both static CLI business flows and Windows-layout
+reuse/update/reopen/repricing. Static inputs and examples/fixtures remain unchanged.
+
+These correctness checks are complete. The source is frozen for the supported local pipeline. It runs `paired-read-assessment.py`, then `ready-business-assessment.py`; it waits for
 fresh observed resource conditions and does not control other projects. The independent bounded
 quiet observer is only a notifier, not a reservation or automatic benchmark launcher.
 
@@ -92,6 +111,13 @@ must not be presented as Linux performance. The old quiet-window trigger and cgr
 remain Linux experiment history, not a Windows execution gate. Next design decision is a
 representative whole-request slice and the physical/execution alternatives that can improve it;
 the M3--M6 sequence below is historical planning pending that decision, not mandatory next work.
+
+## Historical planning and measurements
+
+Everything below this marker is preserved October–November 12 context, including headings that
+say current, blockers or next. It does not override the current goal, verified state and next
+acceptance checkpoint above, or the product acceptance in `2_GOAL.md`. Earlier compile-only,
+missing-server and fixed-workload boundaries describe their recorded versions.
 
 ## Decisions (2026-10-19, delegated author authority)
 
@@ -189,7 +215,7 @@ roadmap's own text means.
 
 # INFERRED
 
-## Current host and continuation (2026-11-12)
+## Historical host and continuation (2026-11-12)
 
 Current native continuation (20:40 checkpoint): Rust/Cargo 1.99.1 and native PostgreSQL 18.6
 are restored to persistent `%LOCALAPPDATA%/flashdb/tools`; the earlier .tmp tool files had

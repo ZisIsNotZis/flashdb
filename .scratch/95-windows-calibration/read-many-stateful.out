@@ -1,0 +1,18 @@
+   Compiling flashdb-engine v0.1.0 (D:\vibe\flashdb\engine)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 56.67s
+     Running tests\stateful_program.rs (target\debug\deps\stateful_program-3c46a0c982b276a3.exe)
+
+running 10 tests
+test stored_set_sees_staged_insert_replace_delete_without_publishing_a_partial_order ... ok
+test condition_failure_discards_all_private_writes_and_fallback_reads_original_state ... ok
+test batch_preflight_validates_later_program_shapes_before_any_request_commits ... ok
+test one_row_identity_selectors_see_private_inserts_and_check_every_remaining_predicate ... ok
+test arithmetic_and_ambiguous_selector_errors_publish_nothing_and_never_take_fallback ... ok
+test complete_set_bound_failure_discards_earlier_writes_and_never_takes_fallback ... ok
+test stored_prices_repeated_stock_keys_inserted_identity_and_total_are_one_intent ... ok
+test ready_programs_share_durability_but_keep_individual_final_net_constraints ... ok
+test cancel_uses_complete_stored_lines_and_restores_repeated_stock_keys_atomically ... ok
+test cancellation_missing_product_or_overflow_rolls_back_prior_line_effects ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+

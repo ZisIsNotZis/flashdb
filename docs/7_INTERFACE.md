@@ -160,6 +160,17 @@ the condition fallback. All intermediate writes remain private; fallback gets th
 and fresh variables. `examples/server-priced-order.json` reads prices, computes line/order totals
 and decrements stock, including repeated products, in one intent.
 
+`read_many` binds an array of stored/staged rows: `entity`, optional equality `where`,
+`select`, ascending `order_by`, `max_rows` and `bind`. `max_rows` is a complete-set assertion
+from 1..1000, not a paging limit: an extra matching row aborts the whole intent with an input
+error and never invokes the condition fallback. Zero matches bind an empty array. The ordinary
+typed read validation, 4 MiB encoded result and 32 MiB read working limits apply; bound arrays
+also count against the variable budget. Reads use the same private overlay, without publishing
+uncommitted learned data. Feed the array into `for_each` to mutate the complete selected set.
+`examples/cancel-priced-order.json` cancels by order number, reads stored lines, restores stock
+(including repeated SKUs) and deletes children and parent atomically. Its 499-line bound leaves
+room for two mutations per line plus the parent deletion under the 1000-mutation limit.
+
 Limits are four loop levels, 1000 mutations, 10,000 execution visits, 64 variables with an 8 MiB
 conservative allocation charge, 64 KiB input and 8 MiB expanded storage operations. The static
 `prepare` inspection command retains the original parameter-only compiler and rejects programs

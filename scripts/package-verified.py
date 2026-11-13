@@ -22,7 +22,7 @@ for platform in ['windows-x86_64','linux-x86_64']:
         binary=source/(name+suffix)
         if not suffix:assert linux['input_sha256'][str(binary.relative_to(repo))]==sha(binary),'Linux binary changed after runtime proof'
         shutil.copy2(binary,folder/(name+suffix))
-    for name in ['server-priced-order-schema.json','server-priced-order-seed.json','server-priced-order.json']:shutil.copy2(repo/'examples'/name,folder/'examples'/name)
+    for name in ['server-priced-order-schema.json','server-priced-order-seed.json','server-priced-order.json','cancel-priced-order.json']:shutil.copy2(repo/'examples'/name,folder/'examples'/name)
     shutil.copy2(repo/'docs/7_INTERFACE.md',folder/'INTERFACE.md')
     shutil.copy2(repo/'LICENSE.md',folder/'LICENSE.md')
     lines=['Flashdb '+version+' / '+platform,'','One directory, one writer. No Rust/Cargo is required to run these binaries.',
@@ -31,6 +31,8 @@ for platform in ['windows-x86_64','linux-x86_64']:
        './flashdb-db'+suffix+' atomic YOUR_NEW_DIRECTORY examples/server-priced-order-seed.json',
        './flashdb-db'+suffix+' atomic YOUR_NEW_DIRECTORY examples/server-priced-order.json','',
        'The order uses stored prices, repeats a product, and returns total 1095.',
+       './flashdb-db'+suffix+' atomic YOUR_NEW_DIRECTORY examples/cancel-priced-order.json',
+       'Cancellation reads stored lines, restores stock, and deletes the order in one atomic intent.',
        './flashdb-session'+suffix+' YOUR_NEW_DIRECTORY accepts JSONL; close stdin to exit.',
        'INTERFACE.md defines the implemented semantics, budgets and unsupported operations.',
        'Use a closed-instance copy of the whole directory for a cold backup; live file copying is not a backup API.',
@@ -49,6 +51,9 @@ created=call('create',instance,win/'examples/server-priced-order-schema.json');a
 assert call('atomic',instance,win/'examples/server-priced-order-seed.json')['main']['status']=='committed'
 result=call('atomic',instance,win/'examples/server-priced-order.json');assert result['main']['status']=='committed'
 assert result['returned']['order'][0]['total']==1095 and len(result['returned']['lines'])==3
+cancelled=call('atomic',instance,win/'examples/cancel-priced-order.json')
+assert cancelled['main']['status']=='committed' and cancelled['returned']['order']==[] and cancelled['returned']['lines']==[]
+assert cancelled['returned']['products']==[{'sku':'A','stock':10},{'sku':'B','stock':20}]
 for platform,record in platforms.items():
     folder=pathlib.Path(record['folder'])
     manifest={'version':version,'source_commit':commit,'platform':platform,'files':record['files'],'windows_build':str(args.windows_build),'linux_runtime_proof':str(args.linux_proof)}

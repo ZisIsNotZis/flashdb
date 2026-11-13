@@ -59,6 +59,15 @@ pub enum Step {
         select: Vec<String>,
         bind: String,
     },
+    ReadMany {
+        entity: String,
+        #[serde(rename = "where", default)]
+        predicates: BTreeMap<String, Expression>,
+        select: Vec<String>,
+        order_by: Vec<String>,
+        max_rows: usize,
+        bind: String,
+    },
     Set {
         name: String,
         value: Expression,
@@ -279,6 +288,7 @@ fn expand(
             }
             Step::Insert { bind: Some(_), .. }
             | Step::ReadOne { .. }
+            | Step::ReadMany { .. }
             | Step::Set { .. }
             | Step::Adjust { .. } => {
                 return Err(invalid("stateful program requires Database::execute_input; it cannot be compiled without database state"));
@@ -427,7 +437,7 @@ pub(crate) fn validate_steps(steps: &[Step], depth: usize, fuel: &mut usize) -> 
                 }
             }
             Step::Set { value, .. } => value.validate_bounds(0, fuel)?,
-            Step::ReadOne { predicates, .. } => {
+            Step::ReadOne { predicates, .. } | Step::ReadMany { predicates, .. } => {
                 for expression in predicates.values() {
                     expression.validate_bounds(0, fuel)?;
                 }
@@ -470,4 +480,37 @@ pub(crate) fn validate_steps(steps: &[Step], depth: usize, fuel: &mut usize) -> 
         }
     }
     Ok(())
+}
+
+/// Complete-set read: max_rows is an assertion, never a truncating limit.
+pub(crate) fn many_request(
+    entity: &str,
+    predicates: BTreeMap<String, Value>,
+    select: &[String],
+    order_by: &[String],
+    max_rows: usize,
+) -> crate::query::ReadRequest {
+    use crate::query::{Binding, Find, Literal, ReadBlock, ReadRequest};
+    ReadRequest {
+        version: 1,
+        params: BTreeMap::new(),
+        blocks: BTreeMap::from([(
+            "rows".into(),
+            ReadBlock {
+                needs: Vec::new(),
+                find: Find {
+                    entity: entity.into(),
+                    predicates: predicates
+                        .into_iter()
+                        .map(|(k, value)| (k, Binding::Literal(Literal { value })))
+                        .collect(),
+                    join: None,
+                    select: select.to_vec(),
+                    order_by: order_by.to_vec(),
+                    limit: max_rows,
+                    after: None,
+                },
+            },
+        )]),
+    }
 }

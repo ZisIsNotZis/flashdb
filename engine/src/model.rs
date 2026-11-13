@@ -1009,132 +1009,7 @@ impl Database {
         request: crate::query::ReadRequest,
     ) -> io::Result<crate::query::ReadPlan> {
         self.healthy()?;
-        for block in request.blocks.values() {
-            let find = &block.find;
-            let entity = self
-                .schema()
-                .entities
-                .get(&find.entity)
-                .ok_or_else(|| invalid("unknown schema entity"))?;
-            let fields = find
-                .select
-                .iter()
-                .chain(&find.order_by)
-                .chain(find.predicates.keys())
-                .chain(find.join.iter().flat_map(|join| join.on.keys()));
-            for field in fields {
-                if field != "_ref" && !entity.fields.contains_key(field) {
-                    return Err(invalid("unknown schema field"));
-                }
-            }
-            for field in find.order_by.iter().chain(find.predicates.keys()) {
-                if entity
-                    .fields
-                    .get(field)
-                    .is_some_and(|field| field.kind == FieldType::Json)
-                {
-                    return Err(invalid(
-                        "JSON fields cannot be compared or ordered in read v1",
-                    ));
-                }
-            }
-            for (field, binding) in &find.predicates {
-                let value = binding.resolve(&request.params)?;
-                if value.is_null() {
-                    continue;
-                }
-                let kind = if field == "_ref" {
-                    &FieldType::Integer
-                } else {
-                    &entity.fields[field].kind
-                };
-                let valid = match kind {
-                    FieldType::Text => value.is_string(),
-                    FieldType::Integer => {
-                        value.as_i64().is_some() || (field == "_ref" && value.as_u64().is_some())
-                    }
-                    FieldType::Boolean => value.is_boolean(),
-                    FieldType::Json => false,
-                    FieldType::Reference => value.as_u64().is_some_and(|reference| reference > 0),
-                };
-                if !valid {
-                    return Err(invalid("predicate type differs from its schema field"));
-                }
-            }
-            if let Some(cursor) = find.page_cursor(&request.params)? {
-                for (field, value) in find.order_by.iter().zip(&cursor.values) {
-                    if value.is_null() {
-                        continue;
-                    }
-                    let kind = if field == "_ref" {
-                        &FieldType::Reference
-                    } else {
-                        &entity.fields[field].kind
-                    };
-                    let valid = match kind {
-                        FieldType::Text => value.is_string(),
-                        FieldType::Integer => value.as_i64().is_some(),
-                        FieldType::Boolean => value.is_boolean(),
-                        FieldType::Reference => {
-                            value.as_u64().is_some_and(|reference| reference > 0)
-                        }
-                        FieldType::Json => false,
-                    };
-                    if !valid {
-                        return Err(invalid("cursor type differs from its schema order field"));
-                    }
-                }
-            }
-            if let Some(join) = &find.join {
-                if let Some(source) = request.blocks.get(&join.from) {
-                    let source_entity = self
-                        .schema()
-                        .entities
-                        .get(&source.find.entity)
-                        .ok_or_else(|| invalid("unknown join entity"))?;
-                    for (left, right) in &join.on {
-                        let left_type = if left == "_ref" {
-                            Some(&FieldType::Integer)
-                        } else {
-                            entity.fields.get(left).map(|f| &f.kind)
-                        };
-                        let right_type = if right == "_ref" {
-                            Some(&FieldType::Integer)
-                        } else {
-                            source_entity.fields.get(right).map(|f| &f.kind)
-                        };
-                        let reference_join = left_type == Some(&FieldType::Reference)
-                            || right_type == Some(&FieldType::Reference);
-                        let left_target = if left == "_ref" {
-                            Some(&find.entity)
-                        } else {
-                            entity
-                                .fields
-                                .get(left)
-                                .and_then(|field| field.target.as_ref())
-                        };
-                        let right_target = if right == "_ref" {
-                            Some(&source.find.entity)
-                        } else {
-                            source_entity
-                                .fields
-                                .get(right)
-                                .and_then(|field| field.target.as_ref())
-                        };
-                        let compatible = if reference_join {
-                            left_target.is_some() && left_target == right_target
-                        } else {
-                            left_type == right_type
-                        };
-                        if left_type.is_none() || !compatible || left_type == Some(&FieldType::Json)
-                        {
-                            return Err(invalid("join field types differ or are unsupported"));
-                        }
-                    }
-                }
-            }
-        }
-        crate::query::ReadPlan::prepare(request)
+        prepare_schema_read(self.schema(), request)
     }
 
     pub fn read(
@@ -1375,4 +1250,131 @@ impl Database {
             }
         }
     }
+}
+
+fn prepare_schema_read(
+    schema: &Schema,
+    request: crate::query::ReadRequest,
+) -> io::Result<crate::query::ReadPlan> {
+    for block in request.blocks.values() {
+        let find = &block.find;
+        let entity = schema
+            .entities
+            .get(&find.entity)
+            .ok_or_else(|| invalid("unknown schema entity"))?;
+        let fields = find
+            .select
+            .iter()
+            .chain(&find.order_by)
+            .chain(find.predicates.keys())
+            .chain(find.join.iter().flat_map(|join| join.on.keys()));
+        for field in fields {
+            if field != "_ref" && !entity.fields.contains_key(field) {
+                return Err(invalid("unknown schema field"));
+            }
+        }
+        for field in find.order_by.iter().chain(find.predicates.keys()) {
+            if entity
+                .fields
+                .get(field)
+                .is_some_and(|field| field.kind == FieldType::Json)
+            {
+                return Err(invalid(
+                    "JSON fields cannot be compared or ordered in read v1",
+                ));
+            }
+        }
+        for (field, binding) in &find.predicates {
+            let value = binding.resolve(&request.params)?;
+            if value.is_null() {
+                continue;
+            }
+            let kind = if field == "_ref" {
+                &FieldType::Integer
+            } else {
+                &entity.fields[field].kind
+            };
+            let valid = match kind {
+                FieldType::Text => value.is_string(),
+                FieldType::Integer => {
+                    value.as_i64().is_some() || (field == "_ref" && value.as_u64().is_some())
+                }
+                FieldType::Boolean => value.is_boolean(),
+                FieldType::Json => false,
+                FieldType::Reference => value.as_u64().is_some_and(|reference| reference > 0),
+            };
+            if !valid {
+                return Err(invalid("predicate type differs from its schema field"));
+            }
+        }
+        if let Some(cursor) = find.page_cursor(&request.params)? {
+            for (field, value) in find.order_by.iter().zip(&cursor.values) {
+                if value.is_null() {
+                    continue;
+                }
+                let kind = if field == "_ref" {
+                    &FieldType::Reference
+                } else {
+                    &entity.fields[field].kind
+                };
+                let valid = match kind {
+                    FieldType::Text => value.is_string(),
+                    FieldType::Integer => value.as_i64().is_some(),
+                    FieldType::Boolean => value.is_boolean(),
+                    FieldType::Reference => value.as_u64().is_some_and(|reference| reference > 0),
+                    FieldType::Json => false,
+                };
+                if !valid {
+                    return Err(invalid("cursor type differs from its schema order field"));
+                }
+            }
+        }
+        if let Some(join) = &find.join {
+            if let Some(source) = request.blocks.get(&join.from) {
+                let source_entity = schema
+                    .entities
+                    .get(&source.find.entity)
+                    .ok_or_else(|| invalid("unknown join entity"))?;
+                for (left, right) in &join.on {
+                    let left_type = if left == "_ref" {
+                        Some(&FieldType::Integer)
+                    } else {
+                        entity.fields.get(left).map(|f| &f.kind)
+                    };
+                    let right_type = if right == "_ref" {
+                        Some(&FieldType::Integer)
+                    } else {
+                        source_entity.fields.get(right).map(|f| &f.kind)
+                    };
+                    let reference_join = left_type == Some(&FieldType::Reference)
+                        || right_type == Some(&FieldType::Reference);
+                    let left_target = if left == "_ref" {
+                        Some(&find.entity)
+                    } else {
+                        entity
+                            .fields
+                            .get(left)
+                            .and_then(|field| field.target.as_ref())
+                    };
+                    let right_target = if right == "_ref" {
+                        Some(&source.find.entity)
+                    } else {
+                        source_entity
+                            .fields
+                            .get(right)
+                            .and_then(|field| field.target.as_ref())
+                    };
+                    let compatible = if reference_join {
+                        left_target.is_some() && left_target == right_target
+                    } else {
+                        left_type == right_type
+                    };
+                    if left_type.is_none() || !compatible || left_type == Some(&FieldType::Json) {
+                        return Err(invalid("join field types differ or are unsupported"));
+                    }
+                }
+            }
+        }
+    }
+    crate::query::ReadPlan::prepare(request)
 }

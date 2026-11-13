@@ -17,13 +17,13 @@
 Rust/Cargo 和原生 PostgreSQL 工具位于 `%LOCALAPPDATA%/flashdb/tools`，不需要 WSL 或全局服务。
 先在 PowerShell 当前进程允许脚本，再加载 `scripts/windows-dev-env.ps1`。
 构建、单线程测试和三引擎功能比较的命令及证据位于[工单 94](.scratch/94-native-platform/issues.md)。
-当前完整原生工作区校验通过 422 项测试，源码和夹具在校验期间不变。
+当前完整原生工作区校验通过 426 项测试，源码和夹具在校验期间不变。
 256 MiB 活跃载荷（配置页缓存的八倍）经过增长、删除再增长、热点替换、确认后终止及重开，
 全部 65,536 个活跃身份和抽查载荷一致；采样进程私有内存峰值 47.3 MB，未测 OS 文件缓存。
 这些是正确性和资源观察，不提供容量、Linux 性能或物理掉电结论。
 [当前验证记录](.scratch/95-windows-calibration/issues.md)保留复现命令、原始输出和失败记录。
 
-同一份源码也已在真实 Linux 内核下通过 203 项相关测试，并运行两个静态 CLI 的业务示例。
+同一份源码也已在真实 Linux 内核下通过 207 项相关测试，并运行两个静态 CLI 的业务示例。
 Windows 创建的已学习布局可在 Linux 打开、修改、重开；成本模式丢弃旧平台定价后，按本地观测重新建立布局。
 该验证使用单核、1 GiB 软件模拟虚拟机和内存文件系统，只证明运行与数据兼容，不代表 Linux 磁盘持久性或性能。
 
@@ -52,7 +52,11 @@ $instance = Join-Path $env:TEMP ('flashdb-order-' + [guid]::NewGuid().ToString('
 .\target\release\flashdb-db.exe create-btree $instance examples/server-priced-order-schema.json
 .\target\release\flashdb-db.exe atomic $instance examples/server-priced-order-seed.json
 .\target\release\flashdb-db.exe atomic $instance examples/server-priced-order.json
+.\target\release\flashdb-db.exe atomic $instance examples/cancel-priced-order.json
 ```
+`cancel-priced-order.json` 读取库内订单明细，恢复库存（包括重复商品），并在同一次原子调用中
+删除明细和订单。`read_many.max_rows` 要求取得完整集合；超限会整笔拒绝，不会只处理部分明细。
+
 
 ## 历史底层冒烟示例
 

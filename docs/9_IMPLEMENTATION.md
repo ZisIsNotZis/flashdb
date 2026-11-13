@@ -2,12 +2,18 @@
 
 ## Current native delivery evidence (2026-11-13)
 
-- Full current Rust workspace: ticket 95 `workspace-cost-migration.json`, 422 passed,
+- Full current Rust workspace: ticket 95 `workspace-read-many.json`, 426 passed,
   unchanged source/fixtures. Earlier failed compile fixtures are retained, not positive evidence.
 - Native grouping CLI/data/reopen: `grouping-process-check.json` and its referenced result.
   `grouping.rs` observes serviced ready calls/costs; fixed16 remains the default control.
 - Unused constraints: `constraint_pay_for_use.rs` inspects actual redb tables after writes/reopen;
   no unique/reverse table without those constraints, and initial conflict/first use remains correct.
+- Complete stored-set intent: `read-many-stateful.json` passes ten focused tests on both pagers.
+  `read_many` shares schema/read-plan validation over the private overlay, and rejects more than
+  `max_rows` without fallback or publication. `cancel-priced-order.json` restores stored-line stock
+  and deletes children/parent together. The full 426-test native workspace passes; `cancel-order-equivalent.json` also agrees on all eleven native/SQLite/PG calls,
+  returned values and complete final state. `linux-read-many-runtime.json` passes 207 selected
+  tests, both static CLI business flows and Windows-layout reuse/repricing in a real kernel.
 - Full stored-price intent: `priced-order-equivalent.json`, six identical native/SQLite/PG
   calls, successful/fallback/constraint outcomes, returned business values and final state.
   Normal SQL comparator: `harness/flashdb_harness/priced_order_sql.py`; PG uses one function call.
@@ -62,7 +68,14 @@
 
 Full product acceptance remains open; active goal and next decisions live in `0_ROADMAP.md`.
 
-## Current executable boundary (2026-11-12 takeover)
+## Historical implementation inventory
+
+The remaining inventory records earlier versions, their evidence and causal history. Words such
+as current, absent, partial and next below retain their original date; they are not the present
+implementation boundary. The current source/evidence map is above and the current acceptance
+and execution state are `2_GOAL.md` and `0_ROADMAP.md`.
+
+## Executable boundary at takeover (2026-11-12)
 
 The current user goal and active delivery sequence in `docs/0_ROADMAP.md` supersede the old
 M1--M6 order. Historical measurements and their exact conditions below are retained; they do

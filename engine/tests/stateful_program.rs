@@ -30,6 +30,139 @@ fn program() -> Value {
 fn input(value: Value) -> AtomicInput {
     serde_json::from_value(value).unwrap()
 }
+fn cancel() -> Value {
+    serde_json::from_str(include_str!("../../examples/cancel-priced-order.json")).unwrap()
+}
+
+#[test]
+fn cancel_uses_complete_stored_lines_and_restores_repeated_stock_keys_atomically() {
+    for backend in [StorageBackend::Legacy, StorageBackend::Btree] {
+        let (path, mut db) = setup(backend);
+        db.execute_input(&input(program())).unwrap();
+        let revision = db.revision();
+        let result = db.execute_input(&input(cancel())).unwrap();
+        assert!(matches!(result.main, AtomicOutcome::Committed { .. }));
+        assert_eq!(db.revision(), revision + 1);
+        let returned = result.returned.unwrap();
+        assert!(returned["order"].is_empty());
+        assert!(returned["lines"].is_empty());
+        assert_eq!(
+            returned["products"],
+            vec![json!({"sku":"A","stock":10}), json!({"sku":"B","stock":20})]
+        );
+        drop(db);
+        let mut db = Database::open(&path).unwrap();
+        assert!(rows(&db, "Order", json!(["order_no"])).is_empty());
+        assert!(rows(&db, "Line", json!(["sku"])).is_empty());
+        assert_eq!(
+            db.execute_input(&input(cancel())).unwrap().main,
+            AtomicOutcome::ConditionFailed
+        );
+        // Reverse references and unique entries were removed with their rows.
+        db.execute_input(&input(program())).unwrap();
+        db.execute_input(&input(cancel())).unwrap();
+        drop(db);
+        std::fs::remove_dir_all(path).unwrap();
+    }
+}
+
+#[test]
+fn complete_set_bound_failure_discards_earlier_writes_and_never_takes_fallback() {
+    for backend in [StorageBackend::Legacy, StorageBackend::Btree] {
+        let (path, mut db) = setup(backend);
+        db.execute_input(&input(program())).unwrap();
+        let revision = db.revision();
+        let mut request = cancel();
+        request["steps"][1]["max_rows"] = json!(2);
+        request["steps"].as_array_mut().unwrap().insert(0,json!({"op":"adjust_one","entity":"Product","where":{"sku":{"value":"A"}},"field":"stock","delta":{"value":100}}));
+        request["on_condition_miss"] = program()["on_condition_miss"].clone();
+        let error = db.execute_input(&input(request)).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
+        assert!(error.to_string().contains("max_rows"));
+        assert_eq!(db.revision(), revision);
+        assert_eq!(
+            rows(&db, "Product", json!(["stock"])),
+            vec![json!({"stock":7}), json!({"stock":17})]
+        );
+        assert_eq!(rows(&db, "Line", json!(["sku"])).len(), 3);
+        assert!(rows(&db, "Rejected", json!(["order_no"])).is_empty());
+        db.execute_input(&input(cancel())).unwrap();
+        drop(db);
+        std::fs::remove_dir_all(path).unwrap();
+    }
+}
+
+#[test]
+fn stored_set_sees_staged_insert_replace_delete_without_publishing_a_partial_order() {
+    for backend in [StorageBackend::Legacy, StorageBackend::Btree] {
+        let (path, mut db) = setup(backend);
+        let mut combined = program();
+        let cancellation = cancel();
+        combined["steps"]
+            .as_array_mut()
+            .unwrap()
+            .extend(cancellation["steps"].as_array().unwrap().clone());
+        combined["returning"] = cancellation["returning"].clone();
+        let revision = db.revision();
+        let result = db.execute_input(&input(combined)).unwrap();
+        assert!(matches!(result.main, AtomicOutcome::Unchanged { .. }));
+        assert_eq!(db.revision(), revision);
+        assert_eq!(
+            result.returned.unwrap()["products"],
+            vec![json!({"sku":"A","stock":10}), json!({"sku":"B","stock":20})]
+        );
+        // Scan the same overlay after a replacement and a deletion. The old
+        // version must neither survive nor duplicate the replacement.
+        let request = input(json!({"steps":[
+            {"op":"replace_one","entity":"Product","where":{"sku":{"value":"A"}},"row":{"sku":{"value":"A"},"price":{"value":125},"stock":{"value":42}}},
+            {"op":"delete_one","entity":"Product","where":{"sku":{"value":"B"}}},
+            {"op":"read_many","entity":"Product","select":["_ref","stock"],"order_by":["stock"],"max_rows":1,"bind":"products"},
+            {"op":"for_each","source":{"var":"products"},"steps":[{"op":"adjust","entity":"Product","reference":{"item":"/_ref"},"field":"stock","delta":{"item":"/stock"}}]}
+        ]}));
+        db.execute_input(&request).unwrap();
+        assert_eq!(
+            rows(&db, "Product", json!(["sku", "stock"])),
+            vec![json!({"sku":"A","stock":84})]
+        );
+        drop(db);
+        std::fs::remove_dir_all(path).unwrap();
+    }
+}
+
+#[test]
+fn cancellation_missing_product_or_overflow_rolls_back_prior_line_effects() {
+    for backend in [StorageBackend::Legacy, StorageBackend::Btree] {
+        for overflow in [false, true] {
+            let (path, mut db) = setup(backend);
+            db.execute_input(&input(program())).unwrap();
+            let change = if overflow {
+                json!({"op":"replace_one","entity":"Product","where":{"sku":{"value":"B"}},"row":{"sku":{"value":"B"},"price":{"value":240},"stock":{"value":i64::MAX}}})
+            } else {
+                json!({"op":"delete_one","entity":"Product","where":{"sku":{"value":"B"}}})
+            };
+            db.execute_input(&input(json!({"steps":[change]}))).unwrap();
+            let revision = db.revision();
+            let outcome = db.execute_input(&input(cancel()));
+            if overflow {
+                assert!(outcome.unwrap_err().to_string().contains("overflow"));
+            } else {
+                assert_eq!(outcome.unwrap().main, AtomicOutcome::ConditionFailed);
+            }
+            assert_eq!(db.revision(), revision);
+            assert_eq!(
+                rows(&db, "Product", json!(["sku", "stock"]))[0],
+                json!({"sku":"A","stock":7})
+            );
+            assert_eq!(rows(&db, "Line", json!(["sku"])).len(), 3);
+            assert_eq!(
+                rows(&db, "Order", json!(["total"])),
+                vec![json!({"total":1095})]
+            );
+            drop(db);
+            std::fs::remove_dir_all(path).unwrap();
+        }
+    }
+}
 fn rows(db: &Database, entity: &str, select: Value) -> Vec<Value> {
     let request:ReadRequest=serde_json::from_value(json!({"version":1,"blocks":{"q":{"find":{"entity":entity,"select":select,"order_by":["_ref"],"limit":1000}}}})).unwrap();
     db.read(request).unwrap().blocks.remove("q").unwrap()

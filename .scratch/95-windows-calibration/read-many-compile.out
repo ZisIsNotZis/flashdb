@@ -1,0 +1,3 @@
+    Checking flashdb-engine v0.1.0 (D:\vibe\flashdb\engine)
+    Checking nvme-bench v0.1.0 (D:\vibe\flashdb\bench\nvme-bench)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 18.02s

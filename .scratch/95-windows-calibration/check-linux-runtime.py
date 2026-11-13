@@ -24,7 +24,8 @@ for program in programs:
         offset=struct.unpack_from('<Q',header,32)[0];width,count=struct.unpack_from('<HH',header,54)
         for index in range(count):
             source.seek(offset+index*width);assert struct.unpack('<I',source.read(4))[0]!=3,'not a static Linux executable'
-input_paths=[pathlib.Path(__file__),kernel,qemu,here/'linux-cross-probe/src/main.rs',here/'linux-cross-probe/Cargo.toml',here/'linux-cross-probe/Cargo.lock']+programs
+example_names=['server-priced-order-schema.json','server-priced-order-seed.json','server-priced-order.json','cancel-priced-order.json']
+input_paths=[pathlib.Path(__file__),kernel,qemu,here/'linux-cross-probe/src/main.rs',here/'linux-cross-probe/Cargo.toml',here/'linux-cross-probe/Cargo.lock']+programs+[repo/'examples'/name for name in example_names]+[p for p in fixture.rglob('*') if p.is_file()]
 def input_hashes():
     result={}
     for path in input_paths:
@@ -39,6 +40,12 @@ boot_script += r"""/bin/flashdb-db create-btree /tmp/flashdb-order /examples/ser
 /bin/flashdb-db atomic /tmp/flashdb-order /examples/server-priced-order.json > /tmp/order.out || failed=1
 cat /tmp/order.out
 grep -q '"total":1095' /tmp/order.out || failed=1
+/bin/flashdb-db atomic /tmp/flashdb-order /examples/cancel-priced-order.json > /tmp/cancel.out || failed=1
+cat /tmp/cancel.out
+grep -q '"order":\[\]' /tmp/cancel.out || failed=1
+grep -q '"lines":\[\]' /tmp/cancel.out || failed=1
+grep -q '"sku":"A","stock":10' /tmp/cancel.out || failed=1
+grep -q '"sku":"B","stock":20' /tmp/cancel.out || failed=1
 /bin/linux-cross-open || failed=1
 if [ "$failed" -eq 0 ]; then echo FLASHDB_LINUX_RUNTIME_OK; else echo FLASHDB_LINUX_RUNTIME_FAILED; fi
 sync
@@ -80,7 +87,7 @@ with gzip.open(image,'wb',compresslevel=1) as output:
     archive.add('init',stat.S_IFREG|0o755,init)
     for name,path in artifacts:archive.file('tests/'+name,path)
     for name in ['flashdb-db','flashdb-session','linux-cross-open']:archive.file('bin/'+name,repo/'target/x86_64-unknown-linux-musl/release'/name)
-    for name in ['server-priced-order-schema.json','server-priced-order-seed.json','server-priced-order.json']:archive.file('examples/'+name,repo/'examples'/name,0o100644)
+    for name in example_names:archive.file('examples/'+name,repo/'examples'/name,0o100644)
     archive.file('fixtures/commands.jsonl',fixture/'commands.jsonl',0o100644)
     for path in (fixture/'instance').rglob('*'):
         name='fixtures/windows-db/'+path.relative_to(fixture/'instance').as_posix()

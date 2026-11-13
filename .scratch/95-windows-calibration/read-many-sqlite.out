@@ -1,0 +1,2 @@
+error: Failed to spawn: pytest
+  cause: program not found

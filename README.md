@@ -20,7 +20,7 @@ remaining boundaries are explicit in [the interface contract](docs/7_INTERFACE.m
 
 ## Native Windows development (2026-11-13)
 
-The current source-fingerprinted native workspace check passed **422 tests** with one build job
+The current source-fingerprinted native workspace check passed **426 tests** with one build job
 and one test thread. A 256 MiB live-payload instance, eight times its explicit page-cache budget,
 survived growth, deletion/regrowth, hot replacement and termination after acknowledgement.
 Sampled private memory peaked at 47.3 MB; OS file cache was not measured. These establish the
@@ -30,7 +30,7 @@ Rust/Cargo 1.99.1 and native PostgreSQL 18.6 live in user storage under
 [Current evidence](.scratch/95-windows-calibration/issues.md),
 [tooling reproduction](.scratch/94-native-platform/issues.md).
 
-The same source also passed 203 selected tests under an actual Linux kernel, with both static
+The same source also passed 207 selected tests under an actual Linux kernel, with both static
 CLIs running the business example. A Windows-created learned layout opened, changed and reopened
 correctly there; Cost mode discarded foreign pricing and rebuilt from local observations. This
 used a one-CPU, 1 GiB software-emulated guest with RAM-backed files: runtime/data compatibility
@@ -73,8 +73,13 @@ $instance = Join-Path $env:TEMP ('flashdb-order-' + [guid]::NewGuid().ToString('
 .\target\release\flashdb-db.exe create-btree $instance examples/server-priced-order-schema.json
 .\target\release\flashdb-db.exe atomic $instance examples/server-priced-order-seed.json
 .\target\release\flashdb-db.exe atomic $instance examples/server-priced-order.json
+.\target\release\flashdb-db.exe atomic $instance examples/cancel-priced-order.json
 '{"op":"inspect"}' | .\target\release\flashdb-session.exe $instance
 ```
+`cancel-priced-order.json` reads the stored order lines, restores repeated-product stock and
+deletes the children and order in one atomic call. `read_many.max_rows` asserts a complete set;
+an oversized set is rejected without any committed changes.
+
 
 ```powershell
 uv run --project harness --frozen python .scratch/94-native-platform/restore-rust.py

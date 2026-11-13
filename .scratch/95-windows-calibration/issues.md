@@ -253,3 +253,45 @@ quiet interval, rather than treating one brief idle sample as a reservation. No 
 threshold was relaxed. Native/SQLite phase CPU includes this process's engine/client/verification;
 PG phase CPU covers its client/verification, not aggregate server CPU. No CPU-efficiency
 dominance may be inferred from those unlike scopes.
+
+## Stored-set atomic dataflow (2026-11-13)
+
+Whole-intent review found that cancellation could not consume normalized stored children in
+one program. `read_many` now binds the complete ordered private-overlay set with an explicit
+1..1000-row bound. An extra row is an input error, never truncation or condition fallback.
+The existing read schema validator was extracted and reused; staged reads do not publish learning.
+`cancel-priced-order.json` uses the same schema and restores repeated SKU stock before deleting
+all children and parent. `read-many-stateful.json` passes ten tests on both pagers, including
+staged insert/replace/delete, exact bound, overflow, late miss, rollback and reopen.
+`read-many-sqlite-verified` passes seven ordinary SQL fixture tests. Full native/Linux/PG checks
+and a fresh source freeze follow; this closes an API gap, not the persistent delivery goal.
+
+The quiet read pipeline rooted at session-comparison-1794563437590861000 was stopped before
+any scheduler controls or database blocks; its own PG cluster was stopped and helper lock released.
+Its assessment records the interruption. No performance claim comes from that wait.
+`read-many-compile` exited cargo successfully but changed source during its guard and is INVALID;
+`read-many-compile-final` is the unchanged successful check. The first SQLite check lacked the
+pytest tool, so its spawn failure is retained and superseded by the verified explicit-uv-tool run.
+A workspace-wide formatter touched unrelated historical Rust files; those formatting-only changes
+were restored before the stateful check. Future formatting names only changed files with
+`skip_children=true`. No user-owned ticket-92 changes were restored or staged.
+
+`workspace-read-many.json` now passes **426 tests in 43 groups**, unchanged source/fixtures.
+Windows release rebuild, three-engine lifecycle parity, static-musl build/runtime and direct
+read-probe rebuild are running sequentially with the same bounded compilation policy.
+
+`read-many-release.json` builds the current native CLIs with unchanged sources.
+`cancel-order-equivalent.json` passes all eleven native/SQLite/PostgreSQL lifecycle calls and
+complete normalized final-state comparison; data root cancel-order-parity-1794566164498102100.
+SQL uses the same schema and normal durable settings; the PG cancellation is one server-side
+function call. This is functional parity under current load, not performance evidence.
+
+`linux-read-many-build` and `linux-read-many-cross-build` compile unchanged source successfully.
+`linux-read-many-runtime.json` references linux-runtime-1794567061671228500/result.json: **207**
+selected tests, static CLI stored-price/cancellation flows and Windows-layout reuse/update/reopen/
+Cost repricing pass in a real Linux kernel. Examples and fixture files now join the input hashes;
+the guest still uses one CPU, 1 GiB and RAM storage, with no device/performance/power-loss claim.
+`direct-read-many-build.json` refreshes the optimized eight-arm probe with unchanged sources.
+The earlier independent quiet observer finished with a 60-second observation; it is not a live
+reservation. Both stopped/waiting process sessions were closed; only a fresh assessment may
+qualify the next capacity run. No source/strategy/default tuning is justified by these checks.

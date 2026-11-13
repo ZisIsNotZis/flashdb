@@ -1,0 +1,141 @@
+{
+  "params": {
+    "order_no": "O-1"
+  },
+  "steps": [
+    {
+      "op": "read_one",
+      "entity": "Order",
+      "where": {
+        "order_no": {
+          "param": "order_no"
+        }
+      },
+      "select": [
+        "_ref"
+      ],
+      "bind": "order"
+    },
+    {
+      "op": "read_many",
+      "entity": "Line",
+      "where": {
+        "order_ref": {
+          "var": "order",
+          "path": "/_ref"
+        }
+      },
+      "select": [
+        "_ref",
+        "sku",
+        "qty"
+      ],
+      "order_by": [
+        "line_no"
+      ],
+      "max_rows": 499,
+      "bind": "lines"
+    },
+    {
+      "op": "for_each",
+      "source": {
+        "var": "lines"
+      },
+      "steps": [
+        {
+          "op": "adjust_one",
+          "entity": "Product",
+          "where": {
+            "sku": {
+              "item": "/sku"
+            }
+          },
+          "field": "stock",
+          "delta": {
+            "positive": {
+              "item": "/qty"
+            }
+          }
+        },
+        {
+          "op": "delete_one",
+          "entity": "Line",
+          "where": {
+            "_ref": {
+              "item": "/_ref"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "op": "delete_one",
+      "entity": "Order",
+      "where": {
+        "_ref": {
+          "var": "order",
+          "path": "/_ref"
+        }
+      }
+    }
+  ],
+  "returning": {
+    "order": {
+      "find": {
+        "entity": "Order",
+        "where": {
+          "order_no": {
+            "param": "order_no"
+          }
+        },
+        "select": [
+          "_ref",
+          "order_no",
+          "total"
+        ],
+        "order_by": [
+          "order_no"
+        ],
+        "limit": 1
+      }
+    },
+    "lines": {
+      "needs": [
+        "order"
+      ],
+      "find": {
+        "entity": "Line",
+        "join": {
+          "from": "order",
+          "on": {
+            "order_ref": "_ref"
+          }
+        },
+        "select": [
+          "line_no",
+          "sku",
+          "qty",
+          "unit_price",
+          "total"
+        ],
+        "order_by": [
+          "line_no"
+        ],
+        "limit": 1000
+      }
+    },
+    "products": {
+      "find": {
+        "entity": "Product",
+        "select": [
+          "sku",
+          "stock"
+        ],
+        "order_by": [
+          "sku"
+        ],
+        "limit": 1000
+      }
+    }
+  }
+}

@@ -1,0 +1,730 @@
+{
+  "scope": "equivalent stored-price whole business call, normal SQL/constraints and durable transactions",
+  "timing_valid_for_performance_claim": false,
+  "goal_complete": false,
+  "root": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\cancel-order-parity-1794566164498102100",
+  "records": [
+    {
+      "engine": "native",
+      "outcomes": [
+        {
+          "status": "committed",
+          "returned": {
+            "lines": [
+              {
+                "line_no": 0,
+                "qty": 2,
+                "sku": "A",
+                "total": 250,
+                "unit_price": 125
+              },
+              {
+                "line_no": 1,
+                "qty": 3,
+                "sku": "B",
+                "total": 720,
+                "unit_price": 240
+              },
+              {
+                "line_no": 2,
+                "qty": 1,
+                "sku": "A",
+                "total": 125,
+                "unit_price": 125
+              }
+            ],
+            "order": [
+              {
+                "order_no": "O-1",
+                "total": 1095
+              }
+            ]
+          }
+        },
+        {
+          "status": "condition_failed",
+          "returned": {
+            "lines": [],
+            "order": []
+          }
+        },
+        {
+          "status": "condition_failed",
+          "returned": {
+            "lines": [],
+            "order": []
+          }
+        },
+        {
+          "status": "constraint_violation",
+          "returned": null
+        },
+        {
+          "status": "committed",
+          "returned": {
+            "lines": [
+              {
+                "line_no": 0,
+                "qty": 2,
+                "sku": "B",
+                "total": 480,
+                "unit_price": 240
+              },
+              {
+                "line_no": 1,
+                "qty": 1,
+                "sku": "A",
+                "total": 125,
+                "unit_price": 125
+              }
+            ],
+            "order": [
+              {
+                "order_no": "O-4",
+                "total": 605
+              }
+            ]
+          }
+        },
+        {
+          "status": "committed",
+          "returned": {
+            "lines": [],
+            "order": [
+              {
+                "order_no": "O-5",
+                "total": 0
+              }
+            ]
+          }
+        },
+        {
+          "status": "committed",
+          "returned": {
+            "lines": [],
+            "order": [],
+            "products": [
+              {
+                "sku": "A",
+                "stock": 9
+              },
+              {
+                "sku": "B",
+                "stock": 18
+              }
+            ]
+          }
+        },
+        {
+          "status": "condition_failed",
+          "returned": null
+        },
+        {
+          "status": "committed",
+          "returned": {
+            "lines": [],
+            "order": [],
+            "products": [
+              {
+                "sku": "A",
+                "stock": 10
+              },
+              {
+                "sku": "B",
+                "stock": 20
+              }
+            ]
+          }
+        },
+        {
+          "status": "condition_failed",
+          "returned": null
+        },
+        {
+          "status": "committed",
+          "returned": {
+            "lines": [],
+            "order": [],
+            "products": [
+              {
+                "sku": "A",
+                "stock": 10
+              },
+              {
+                "sku": "B",
+                "stock": 20
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "Line": [],
+        "Order": [],
+        "Product": [
+          {
+            "price": 125,
+            "sku": "A",
+            "stock": 10
+          },
+          {
+            "price": 240,
+            "sku": "B",
+            "stock": 20
+          }
+        ],
+        "Rejected": [
+          {
+            "order_no": "O-2",
+            "stock_seen": 7
+          },
+          {
+            "order_no": "O-3",
+            "stock_seen": 7
+          }
+        ]
+      },
+      "diagnostics": {
+        "adaptation": {
+          "budget_bytes": 8388608,
+          "charged_bytes": 0,
+          "enabled": true,
+          "evictions": 0,
+          "indexed_reads": 0,
+          "maintenance_entries_changed": 0,
+          "maintenance_rows_considered": 0,
+          "observed_patterns": 1,
+          "rejected_builds": 0,
+          "representations": 0,
+          "rows_collected": 0,
+          "successful_builds": 0
+        },
+        "grouping": {
+          "estimated_ready_mean": 1.0,
+          "idle_resets": 0,
+          "last_group_limit": null,
+          "observed_call_gap_ns": null,
+          "observed_calls": 0,
+          "observed_group_end_ns": null,
+          "observed_requests": 0,
+          "observed_stage_ns": null,
+          "policy": "fixed16"
+        },
+        "maintenance": {
+          "backend": "btree",
+          "checkpoint_trigger_bytes": 67108864,
+          "checkpoints": 0,
+          "retained_wal_bytes": 0,
+          "rotations": 0,
+          "serving_entries": 0
+        },
+        "physical": {
+          "authoritative_commit_ns": 14175000,
+          "budget_bytes": 67108864,
+          "budget_refusals": 0,
+          "build_commit_ns": 0,
+          "build_ns": 0,
+          "building": 0,
+          "charged_bytes": 0,
+          "cleanup_ns": 0,
+          "cleanup_rows": 0,
+          "cost_admissions": 0,
+          "cost_evictions": 0,
+          "cost_probes": 0,
+          "cost_samples": 0,
+          "covering_reads": 0,
+          "enabled": true,
+          "entries_changed": 0,
+          "estimated_entry_ns": null,
+          "evictions": 0,
+          "maintenance_ns": 0,
+          "observed_commit_ns": null,
+          "ordered_reads": 0,
+          "policy": "work",
+          "ready": 0,
+          "retiring": 0,
+          "retry_holds": 0,
+          "rows_built": 0,
+          "rows_maintained": 0,
+          "secondary_reads": 0
+        },
+        "revision": 10,
+        "schema": {
+          "entities": {
+            "Line": {
+              "fields": {
+                "line_no": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "order_ref": {
+                  "nullable": false,
+                  "target": "Order",
+                  "type": "reference"
+                },
+                "qty": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "sku": {
+                  "nullable": false,
+                  "type": "text"
+                },
+                "total": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "unit_price": {
+                  "nullable": false,
+                  "type": "integer"
+                }
+              },
+              "unique": {
+                "order_line": [
+                  "order_ref",
+                  "line_no"
+                ]
+              }
+            },
+            "Order": {
+              "fields": {
+                "order_no": {
+                  "nullable": false,
+                  "type": "text"
+                },
+                "total": {
+                  "nullable": false,
+                  "type": "integer"
+                }
+              },
+              "unique": {
+                "order_no": [
+                  "order_no"
+                ]
+              }
+            },
+            "Product": {
+              "fields": {
+                "price": {
+                  "nullable": false,
+                  "type": "integer"
+                },
+                "sku": {
+                  "nullable": false,
+                  "type": "text"
+                },
+                "stock": {
+                  "nullable": false,
+                  "type": "integer"
+                }
+              },
+              "unique": {
+                "sku": [
+                  "sku"
+                ]
+              }
+            },
+            "Rejected": {
+              "fields": {
+                "order_no": {
+                  "nullable": false,
+                  "type": "text"
+                },
+                "stock_seen": {
+                  "nullable": false,
+                  "type": "integer"
+                }
+              },
+              "unique": {}
+            }
+          },
+          "version": 1
+        }
+      }
+    },
+    {
+      "engine": "sqlite",
+      "version": "3.53.1",
+      "settings": {
+        "journal_mode": "wal",
+        "synchronous": 2,
+        "foreign_keys": 1,
+        "wal_autocheckpoint": 1000
+      },
+      "outcomes": [
+        {
+          "status": "committed",
+          "returned": {
+            "order": [
+              {
+                "order_no": "O-1",
+                "total": 1095
+              }
+            ],
+            "lines": [
+              {
+                "line_no": 0,
+                "sku": "A",
+                "qty": 2,
+                "unit_price": 125,
+                "total": 250
+              },
+              {
+                "line_no": 1,
+                "sku": "B",
+                "qty": 3,
+                "unit_price": 240,
+                "total": 720
+              },
+              {
+                "line_no": 2,
+                "sku": "A",
+                "qty": 1,
+                "unit_price": 125,
+                "total": 125
+              }
+            ]
+          }
+        },
+        {
+          "status": "condition_failed",
+          "returned": {
+            "order": [],
+            "lines": []
+          }
+        },
+        {
+          "status": "condition_failed",
+          "returned": {
+            "order": [],
+            "lines": []
+          }
+        },
+        {
+          "status": "constraint_violation",
+          "returned": null
+        },
+        {
+          "status": "committed",
+          "returned": {
+            "order": [
+              {
+                "order_no": "O-4",
+                "total": 605
+              }
+            ],
+            "lines": [
+              {
+                "line_no": 0,
+                "sku": "B",
+                "qty": 2,
+                "unit_price": 240,
+                "total": 480
+              },
+              {
+                "line_no": 1,
+                "sku": "A",
+                "qty": 1,
+                "unit_price": 125,
+                "total": 125
+              }
+            ]
+          }
+        },
+        {
+          "status": "committed",
+          "returned": {
+            "order": [
+              {
+                "order_no": "O-5",
+                "total": 0
+              }
+            ],
+            "lines": []
+          }
+        },
+        {
+          "status": "committed",
+          "returned": {
+            "order": [],
+            "lines": [],
+            "products": [
+              {
+                "sku": "A",
+                "stock": 9
+              },
+              {
+                "sku": "B",
+                "stock": 18
+              }
+            ]
+          }
+        },
+        {
+          "status": "condition_failed",
+          "returned": null
+        },
+        {
+          "status": "committed",
+          "returned": {
+            "order": [],
+            "lines": [],
+            "products": [
+              {
+                "sku": "A",
+                "stock": 10
+              },
+              {
+                "sku": "B",
+                "stock": 20
+              }
+            ]
+          }
+        },
+        {
+          "status": "condition_failed",
+          "returned": null
+        },
+        {
+          "status": "committed",
+          "returned": {
+            "order": [],
+            "lines": [],
+            "products": [
+              {
+                "sku": "A",
+                "stock": 10
+              },
+              {
+                "sku": "B",
+                "stock": 20
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "Product": [
+          {
+            "sku": "A",
+            "price": 125,
+            "stock": 10
+          },
+          {
+            "sku": "B",
+            "price": 240,
+            "stock": 20
+          }
+        ],
+        "Order": [],
+        "Line": [],
+        "Rejected": [
+          {
+            "order_no": "O-2",
+            "stock_seen": 7
+          },
+          {
+            "order_no": "O-3",
+            "stock_seen": 7
+          }
+        ]
+      }
+    },
+    {
+      "engine": "postgres",
+      "settings": {
+        "server_version": "18.6",
+        "fsync": "on",
+        "synchronous_commit": "on",
+        "shared_buffers": "128MB",
+        "work_mem": "4MB"
+      },
+      "outcomes": [
+        {
+          "status": "committed",
+          "returned": {
+            "lines": [
+              {
+                "qty": 2,
+                "sku": "A",
+                "total": 250,
+                "line_no": 0,
+                "unit_price": 125
+              },
+              {
+                "qty": 3,
+                "sku": "B",
+                "total": 720,
+                "line_no": 1,
+                "unit_price": 240
+              },
+              {
+                "qty": 1,
+                "sku": "A",
+                "total": 125,
+                "line_no": 2,
+                "unit_price": 125
+              }
+            ],
+            "order": [
+              {
+                "total": 1095,
+                "order_no": "O-1"
+              }
+            ]
+          }
+        },
+        {
+          "status": "condition_failed",
+          "returned": {
+            "lines": [],
+            "order": []
+          }
+        },
+        {
+          "status": "condition_failed",
+          "returned": {
+            "lines": [],
+            "order": []
+          }
+        },
+        {
+          "status": "constraint_violation",
+          "returned": null
+        },
+        {
+          "status": "committed",
+          "returned": {
+            "lines": [
+              {
+                "qty": 2,
+                "sku": "B",
+                "total": 480,
+                "line_no": 0,
+                "unit_price": 240
+              },
+              {
+                "qty": 1,
+                "sku": "A",
+                "total": 125,
+                "line_no": 1,
+                "unit_price": 125
+              }
+            ],
+            "order": [
+              {
+                "total": 605,
+                "order_no": "O-4"
+              }
+            ]
+          }
+        },
+        {
+          "status": "committed",
+          "returned": {
+            "lines": [],
+            "order": [
+              {
+                "total": 0,
+                "order_no": "O-5"
+              }
+            ]
+          }
+        },
+        {
+          "status": "committed",
+          "returned": {
+            "lines": [],
+            "order": [],
+            "products": [
+              {
+                "sku": "A",
+                "stock": 9
+              },
+              {
+                "sku": "B",
+                "stock": 18
+              }
+            ]
+          }
+        },
+        {
+          "status": "condition_failed",
+          "returned": null
+        },
+        {
+          "status": "committed",
+          "returned": {
+            "lines": [],
+            "order": [],
+            "products": [
+              {
+                "sku": "A",
+                "stock": 10
+              },
+              {
+                "sku": "B",
+                "stock": 20
+              }
+            ]
+          }
+        },
+        {
+          "status": "condition_failed",
+          "returned": null
+        },
+        {
+          "status": "committed",
+          "returned": {
+            "lines": [],
+            "order": [],
+            "products": [
+              {
+                "sku": "A",
+                "stock": 10
+              },
+              {
+                "sku": "B",
+                "stock": 20
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "Product": [
+          {
+            "sku": "A",
+            "price": 125,
+            "stock": 10
+          },
+          {
+            "sku": "B",
+            "price": 240,
+            "stock": 20
+          }
+        ],
+        "Order": [],
+        "Line": [],
+        "Rejected": [
+          {
+            "order_no": "O-2",
+            "stock_seen": 7
+          },
+          {
+            "order_no": "O-3",
+            "stock_seen": 7
+          }
+        ]
+      }
+    }
+  ],
+  "sha256": {
+    "examples\\cancel-priced-order.json": "438ee5a366cb1facf2760ebe1bd3553f2dc522a30a8de011712b10d3e6dad927",
+    ".scratch\\95-windows-calibration\\check-cancel-order-parity.py": "efd9110ed79721446a66902660272ee860a06642decc0e90bb96bd421ce467b0",
+    "harness\\flashdb_harness\\priced_order_sql.py": "b34ed42c7b241dabe10fb4b2fda37427cc1e6bc8bcd4fcbd33161105c65d294c",
+    "target\\release\\flashdb-db.exe": "6115f4cb4cfb46fe184e741d67cfa091ba13ea858cf544b6f76666db3ec65f7f",
+    "target\\release\\flashdb-session.exe": "9e2c49927eac1d53a41ee08f6cb7af68780d4b47e122f836c4640db09a8ffdcb",
+    ".scratch\\95-windows-calibration\\cancel-order-parity-1794566164498102100\\trace.json": "692b4c7ffeca24be5be8a6319a14789009efcfb1fb4d99678907f4504d3b84e0"
+  }
+}

@@ -22,7 +22,9 @@ def create(connection,dialect):
         if entity=='Line':columns+=['UNIQUE(order_ref,line_no)','FOREIGN KEY(order_ref) REFERENCES "Order"(_handle) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED']
         connection.execute('CREATE TABLE "'+entity+'" ('+','.join(columns)+')')
     # The line candidate key already starts with order_ref; no redundant index.
-    if dialect=='postgres':connection.execute(POSTGRES_FUNCTION)
+    if dialect=='postgres':
+        connection.execute(POSTGRES_FUNCTION)
+        connection.execute(POSTGRES_CANCEL_FUNCTION)
 
 def checked(n):
     if not isinstance(n,int) or isinstance(n,bool) or not -(1<<63)<=n<(1<<63):raise ValueError('signed integer overflow/type')
@@ -119,3 +121,57 @@ def normalize_native(result):
     if rows is not None:
         rows={name:[{key:value for key,value in row.items() if key!='_ref'} for row in values] for name,values in rows.items()}
     return {'status':result['main']['status'],'returned':rows}
+
+
+def cancel_sqlite(connection,order_no):
+    """Same stored-line cancel intent; caller owns the durable outer transaction."""
+    if not isinstance(order_no,str):raise ValueError('order number must be text')
+    connection.execute('SAVEPOINT cancel_order')
+    try:
+        order=connection.execute('SELECT _handle FROM "Order" WHERE order_no=?',(order_no,)).fetchone()
+        if order is None:raise ConditionMiss()
+        lines=connection.execute('SELECT _handle,sku,qty FROM "Line" WHERE order_ref=? ORDER BY line_no,_handle LIMIT 500',order).fetchall()
+        if len(lines)>499:raise ValueError('read_many complete set exceeds max_rows')
+        for identity,sku,quantity in lines:
+            if checked(quantity)<=0:raise ValueError('positive quantity required')
+            product=connection.execute('SELECT stock FROM "Product" WHERE sku=?',(sku,)).fetchone()
+            if product is None:raise ConditionMiss()
+            connection.execute('UPDATE "Product" SET stock=? WHERE sku=?',(checked(product[0]+quantity),sku))
+            connection.execute('DELETE FROM "Line" WHERE _handle=?',(identity,))
+        connection.execute('DELETE FROM "Order" WHERE _handle=?',order)
+    except ConditionMiss:
+        connection.execute('ROLLBACK TO cancel_order');connection.execute('RELEASE cancel_order')
+        return {'status':'condition_failed','returned':None}
+    except BaseException:
+        connection.execute('ROLLBACK TO cancel_order');connection.execute('RELEASE cancel_order');raise
+    connection.execute('RELEASE cancel_order')
+    result=returned(connection,order_no)
+    result['products']=[dict(zip(('sku','stock'),row)) for row in connection.execute('SELECT sku,stock FROM "Product" ORDER BY sku,_handle LIMIT 1000')]
+    return {'status':'committed','returned':result}
+
+POSTGRES_CANCEL_FUNCTION=r'''
+CREATE FUNCTION flashdb_cancel_order(p_order TEXT) RETURNS JSONB LANGUAGE plpgsql AS $body$
+DECLARE identity BIGINT; line RECORD; stock_before BIGINT; number_of_lines BIGINT; products JSONB;
+BEGIN
+  BEGIN
+    SELECT _handle INTO STRICT identity FROM "Order" WHERE order_no=p_order FOR UPDATE;
+    SELECT count(*) INTO number_of_lines FROM (SELECT 1 FROM "Line" WHERE order_ref=identity LIMIT 500) bounded;
+    IF number_of_lines>499 THEN RAISE EXCEPTION 'read_many complete set exceeds max_rows'; END IF;
+    FOR line IN SELECT _handle,sku,qty FROM "Line" WHERE order_ref=identity ORDER BY line_no,_handle LOOP
+      IF line.qty<=0 THEN RAISE EXCEPTION 'positive quantity required'; END IF;
+      SELECT stock INTO STRICT stock_before FROM "Product" WHERE sku=line.sku FOR UPDATE;
+      UPDATE "Product" SET stock=stock_before+line.qty WHERE sku=line.sku;
+      DELETE FROM "Line" WHERE _handle=line._handle;
+    END LOOP;
+    DELETE FROM "Order" WHERE _handle=identity;
+  EXCEPTION WHEN no_data_found THEN
+    RETURN jsonb_build_object('status','condition_failed','returned',NULL);
+  END;
+  SELECT coalesce(jsonb_agg(jsonb_build_object('sku',sku,'stock',stock) ORDER BY sku,_handle),'[]'::JSONB) INTO products FROM (SELECT sku,stock,_handle FROM "Product" ORDER BY sku,_handle LIMIT 1000) bounded;
+  RETURN jsonb_build_object('status','committed','returned',jsonb_build_object('order','[]'::JSONB,'lines','[]'::JSONB,'products',products));
+END $body$;
+'''
+
+def cancel_postgres(connection,order_no):
+    if not isinstance(order_no,str):raise ValueError('order number must be text')
+    return connection.execute('SELECT flashdb_cancel_order(%s)',(order_no,),prepare=True).fetchone()[0]

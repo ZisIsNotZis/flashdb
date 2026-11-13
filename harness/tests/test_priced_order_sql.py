@@ -1,6 +1,6 @@
 import sqlite3
 import pytest
-from flashdb_harness.priced_order_sql import create,execute_sqlite
+from flashdb_harness.priced_order_sql import create,execute_sqlite,cancel_sqlite
 
 @pytest.fixture
 def db():
@@ -45,3 +45,24 @@ def test_checked_amount_overflow_does_not_fall_back_or_leave_partial_order(db):
     assert db.execute('SELECT count(*) FROM "Order"').fetchone()==(0,)
     assert db.execute('SELECT stock FROM "Product" WHERE sku=?',('B',)).fetchone()==(20,)
     assert db.execute('SELECT count(*) FROM "Rejected"').fetchone()==(0,)
+
+def test_cancel_uses_stored_lines_and_restores_repeated_skus(db):
+    with db:
+        execute_sqlite(db,{'order_no':'one','lines':[{'sku':'A','qty':2},{'sku':'B','qty':3},{'sku':'A','qty':1}]})
+        result=cancel_sqlite(db,'one')
+    assert result=={'status':'committed','returned':{'order':[],'lines':[],'products':[{'sku':'A','stock':10},{'sku':'B','stock':20}]}}
+    assert db.execute('SELECT count(*) FROM "Line"').fetchone()==(0,)
+    assert cancel_sqlite(db,'one')=={'status':'condition_failed','returned':None}
+
+@pytest.mark.parametrize('overflow',[False,True])
+def test_cancel_late_failure_reverts_earlier_stock_and_line_changes(db,overflow):
+    with db:
+        execute_sqlite(db,{'order_no':'one','lines':[{'sku':'A','qty':2},{'sku':'B','qty':3}]})
+        if overflow:db.execute('UPDATE "Product" SET stock=? WHERE sku=?',((1<<63)-1,'B'))
+        else:db.execute('DELETE FROM "Product" WHERE sku=?',('B',))
+    if overflow:
+        with pytest.raises(ValueError):cancel_sqlite(db,'one')
+    else:assert cancel_sqlite(db,'one')['status']=='condition_failed'
+    assert db.execute('SELECT stock FROM "Product" WHERE sku=?',('A',)).fetchone()==(8,)
+    assert db.execute('SELECT count(*) FROM "Line"').fetchone()==(2,)
+    assert db.execute('SELECT count(*) FROM "Order"').fetchone()==(1,)
