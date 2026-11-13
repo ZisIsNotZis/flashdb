@@ -2,81 +2,77 @@
 
 ## Persistent delivery goal (2026-11-13)
 
-The user explicitly requested a persistent goal through actual product completion, without
-intermediate slice reports. That goal is active in the current chat. Acceptance is the useful
-database described in `2_GOAL.md`, not a test count, completed plan, or the old parameter pilot.
-Continue implementation and discriminating experiments autonomously; report completion or a
-genuine boundary requiring user action. Resource priority for the other project remains in force.
+The user explicitly requested an active goal through actual completion, without intermediate
+slice reports. The goal remains active in the current chat. Deliver the useful database in
+`2_GOAL.md`: one clear whole-intent call, safe learned physical alternatives and demand-shaped
+execution, bounded operation, and honest normal-setup SQLite/PostgreSQL assessment. A test count,
+completed roadmap or the historical inventory pilot is not completion. Other projects retain
+resource priority; no GPU use, WSL, reboot or global tool installation is authorized by this work.
 
-Ticket 95 host calibration completed in a measured quiet window: `host-probe.json` contains
-validated native cached/unbuffered reads and append+flush groups; `status.json` reports completion.
-This is Windows host-cost evidence, not a database capacity result or Linux performance evidence.
-No calibration worker remains active. The prior checkpoint's worker-only continuation statement
-below is historical and superseded by this persistent goal.
+## Current verified state
 
-Current storage decision under test: reuse a mature pure-Rust transactional B-tree component
-for bounded page caching, page reuse and fast crash repair, while retaining the existing engine
-as compatibility/reference substrate. First require native exclusive-writer and kill/reopen proof
-with a small explicit cache (`.scratch/95-windows-calibration/storage-probe/`). Do not switch the
-product default before logical request, constraints, grouped acknowledgement, learned physical
-maintenance, resource and equivalent-baseline validation. Existing tile construction metadata
-now spills bounded fences without changing its persistent format (37 tile tests pass).
+- The typed API executes dependent reads, logical keyset pages, private stored-value
+  read/compute/write programs, final-net uniqueness/references/reverse uniqueness, condition-only
+  fallback and poststate returning. The server-priced order binds fresh identities, uses stored
+  prices, handles repeated stock keys and commits its whole effect or its separate fallback.
+  Six ordinary SQLite/PG calls match outcomes, business results and complete final state.
+- `workspace-cost-migration.json` passed the full **422-test native workspace** with unchanged
+  source/fixtures. The Python broad check passed 237 with one skip, followed by four focused
+  comparator checks after correcting rejected-write returning behavior. Historical global Temp
+  cleanup warnings were retained; unrelated files were not removed.
+- The optional redb 4.5 pager has a 32 MiB cache, page reuse, fast repair and transactional
+  learned sorted/covering representations. Legacy WAL/tile remains a compatibility/control path.
+  Native 256 MiB live-payload growth, delete/regrow, 4,096 hot updates and kill-after-ack/reopen
+  recovered all 65,536 live identities exactly. Sampled private peak 47.3 MB; file size stayed
+  939,528,192 bytes through churn. This is not an OS-cache cap or a space/speed win.
+- Work and Cost physical policies, fixed16 and adaptive ready grouping are implemented as
+  separate controls. Cost observes local source/entry/commit work and charges bounded investment;
+  unknown values are null. Singleton calls never wait to fill groups. Unused constraints create
+  neither unique nor reverse storage. Ordinary point/primary reads do not probe commit cost.
+- A real Linux kernel in a one-CPU, 1 GiB user-local TCG guest passed **203 selected tests**, both
+  static CLIs and Windows-created layout reuse/update/reopen. The first guest reproduced an
+  unpriced-migration defect. Cost now retires layouts without compatible investment evidence,
+  then relearns from local observations; the successful guest rebuilt after 45 reads (an
+  observation, not a threshold). Work can retain valid physical data. Input hashes and static
+  ELF checks bind the result. Guest files were RAM-backed: no ext4/device, power-loss or Linux
+  performance claim follows. No installer or Windows feature was enabled.
 
-The opt-in integrated pager now uses redb 4.5 with a 32 MiB page cache and transactional learned
-covering projections. Ticket 95 has positive native process proof on 64 MiB payload: interrupted
-build recovery, coupled source/projection updates through kill/reopen, peak sampled private memory
-44.8 MB. Six functional business cases also match ordinary file SQLite and native PG 18.6 on this
-backend. These are correctness/resource observations, not external timing results. A full native
-workspace run passed 384 tests; later focused source-fingerprinted validation passed 149 tests after
-fixing old PID-only temporary-directory reuse exposed by Windows PID recycling. Raw failed and
-successful records are both retained in ticket 95. Backend selection remains opt-in pending fair
-performance/net-cost and sustained-growth assessment. The current controller is still a bounded
-observed-work heuristic; asynchronous arrival/batch learning and measured representation selection
-remain the next implementation decisions, alongside the fair common-queue baseline driver.
+Evidence and reproduction: `9_IMPLEMENTATION.md`, `7_INTERFACE.md` and ticket 95
+`issues.md`; raw failed and positive records are retained. Windows results remain Windows
+results. The old M1--M6 ladder and Linux/container environment below are historical.
 
-The shared Python client now has bounded outstanding count/bytes and explicit overload/failure
-accounting; six scheduling tests and a six-arm functional read comparison passed. Its initial
-Windows Event.wait path produced ~15 ms arrival quantisation, so it was replaced by high-resolution
-sleep and a separate scheduling probe. The recorded client wakeup distribution still needs to be
-disclosed; it is not engine service time. A direct Rust API probe (same frozen relational read,
-normal prepared SQLite/PostgreSQL statements) now builds with verified sources. It is a service
-experiment, not an offered-load capacity verdict. Native GNU raw-dylib dependencies also require
-the newly verified user-local dlltool; `windows-dev-env.ps1` adds it only to the current process.
+## Current execution and next acceptance checkpoint
 
-The atomic staged context now executes bounded read/compute/write programs. The server-priced
-order example reads stored prices, binds newly inserted identities, accumulates checked integer
-totals, handles repeated stock keys and commits only the final net effect. Condition fallback
-starts from the original state and a fresh variable scope. `stateful-budget-fixed.json` records
-38 focused passing tests across both backends, including JSON allocation amplification, retained
-read-block and batch-output budgets. This is capability evidence, not product completion.
+Implementation is frozen while the normal-setup assessments run. The current supported local
+pipeline runs `paired-read-assessment.py`, then `ready-business-assessment.py`; it waits for
+fresh observed resource conditions and does not control other projects. The independent bounded
+quiet observer is only a notifier, not a reservation or automatic benchmark launcher.
 
-Optional typed references and reverse uniqueness now validate that same final staged state.
-Reverse traversal streams to the first useful witness; undeclared references create no checks
-or reverse entries, and the B-tree reverse table is lazy. `references-current.json` passed 187
-source/fixture-fingerprinted tests, including parent deletion, identity domains, atomic reverse
-swaps, rollback and recovery. Logical keyset paging now returns typed continuations independent of physical layout, with
-shared row/metadata budgets. `pagination-bounded.json` passed 193 source/fixture-fingerprinted
-tests. Broad ordered covering projections and ordinary primary-order planning are now implemented.
-`ordered-checked.json` passed 197 focused tests; `ordered-registry.json` additionally passed the
-four-wide-layout reopen boundary. An opt-in measured-cost policy now has 201 focused passing tests plus native lifecycle proof
-(`cost-process.json`): actual admission/covering, coupled maintenance, write-pressure retirement,
-retry suppression and exact reopen. It learns source/entry/commit observations without importing
-Linux constants; unknown observations are null, not zero. This is not a net-benefit verdict.
-Keep the fixed work rule as default until paired cost/control experiments justify a switch.
-Observed ready-call/grouping adaptation and lazy unique-table allocation are now implemented.
-`workspace-grouping-constraints.json` passed the full 420-test native workspace with unchanged
-source/fixtures; `python-delivery.out` passed 237 tests (one skipped). Windows temporary-directory
-cleanup warnings refer to older global test remnants; they were not removed by this work.
-The grouping policy remains opt-in with fixed16 as control; no fill waiting or weaker acknowledgements.
-Freeze implementation and complete the sustained-growth, fair ordinary-baseline and net-benefit
-assessments. The ordinary SQLite/PG full-business comparator now has positive three-engine process proof
-(`priced-order-equivalent.json`): stored-price orders, repeated keys, late rollback and exact
-final state. `endurance-process-check.json` proves 256 MiB live payload with 47.3 MB sampled
-private memory, page reuse through deletion/regrowth/hot updates, and exact kill-after-ack recovery.
-These strengthen the pager decision; compare normal read service/capacity and controller net cost
-before selecting the product defaults. The frozen prospective assessment protocol is in ticket 95. Do not let benchmark scaffolding replace the product again: ordinary SQL joins
-now use an indexable composite semijoin; verify real three-engine results before any timing claim.
-Fresh PostgreSQL comparison clusters must share the other arms' D: volume.
+The read protocol has eight controls (disabled, RAM, disk, combined Work, disk Cost, combined
+Cost, ordinary indexed SQLite and native PG) and prospective paired rate levels/repetitions.
+Its eight-arm functional check agrees. The complete-business ready protocol compares fixed16,
+adaptive, SQLite explicit ready-batch transactions and PG prepared server functions in a pipeline;
+its functional phases and independent final-state oracle agree on all four arms. SQL uses typed
+ordinary tables/indexes, SQLite WAL/FULL/default autocheckpoint and PG fsync/synchronous_commit.
+Fresh PG clusters share D: with the other arms. Initial no-op controls were host-rejected; no
+measured database capacity arm has yet been accepted.
+
+A timing attribution concern was corrected before database measurement: whole-process kernel
+CPU was mistakenly attributed to pacing. Closed/paced diagnostics and phase-local process/thread
+CPU separated startup/shutdown from the actual service phase. The unnecessary private-timer
+experiment was removed. Standard sleep stays; no global timer setting changes. Full lifecycle
+observations remain available, while host qualification uses phase-overlapping samples. All
+host/latency thresholds stay unchanged. Every unqualified scheduler control is retained and
+retried only after another fresh quiet interval within the bounded deadline.
+
+Finish the paired read/net-investment and ready-business assessments; attribute material gaps
+before tuning. Then choose the normal pager/grouping/cost defaults using correctness, bounded
+operation and measured tradeoffs, run checks affected by those choices, and build the verified
+Windows/Linux bundles with `scripts/package-verified.py`. Its clean-PATH smoke checks the
+stored-price example; Linux executable permissions and artifact hashes are explicit. Do not
+substitute more benchmark infrastructure or unrelated features for this delivery chain. Report
+only actual completion or a genuine boundary; do not mark the persistent goal complete for a
+checkpoint.
 
 ## User realignment (2026-11-12, current conversation)
 
@@ -102,7 +98,7 @@ the M3--M6 sequence below is historical planning pending that decision, not mand
 Historical decisions below are retained with their evidence; the 2026-11-12 user realignment
 governs current scope and supersedes the old milestone ordering.
 
-## Active delivery sequence (2026-11-12 takeover)
+## Historical takeover sequence (2026-11-12)
 
 Owner: the assistant in the current project chat. User authorizes implementation through a useful
 result, without recurring approval. Existing training elsewhere has priority: no GPU work,

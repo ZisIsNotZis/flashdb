@@ -1,0 +1,13 @@
+     Locking 23 packages to highest compatible versions
+      Adding serde_json v1.0.151 (available: v1.0.154)
+   Compiling unicode-ident v1.0.27
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.229
+   Compiling itoa v1.0.19
+   Compiling serde_json v1.0.151
+   Compiling serde v1.0.229
+   Compiling flashdb-engine v0.1.0 (D:\vibe\flashdb\engine)
+   Compiling flashdb-linux-cross-probe v0.0.0 (D:\vibe\flashdb\.scratch\95-windows-calibration\linux-cross-probe)
+    Finished `release` profile [optimized] target(s) in 1m 55s

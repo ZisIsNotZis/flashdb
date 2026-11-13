@@ -1,0 +1,2208 @@
+{
+  "scope": "Prospective Windows direct-API read assessment; no Linux or universal-efficiency claim",
+  "goal_complete": false,
+  "functional_only": true,
+  "root": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800",
+  "protocol": {
+    "scope": "Prospective Windows direct-API read assessment; no Linux or universal-efficiency claim",
+    "version": 2,
+    "case": {
+      "rows": 16384,
+      "payload_bytes": 4096,
+      "tenants": 64,
+      "groups": 256,
+      "read": "frozen typed dependent association/order/projection request from compare-session-reads.py"
+    },
+    "arms": [
+      "disabled",
+      "ram",
+      "disk",
+      "adaptive",
+      "cost",
+      "adaptive-cost",
+      "sqlite",
+      "postgres"
+    ],
+    "repetitions": 3,
+    "random_seed": 951113,
+    "levels": [
+      {
+        "rps": 100,
+        "count": 2048
+      },
+      {
+        "rps": 500,
+        "count": 5000
+      },
+      {
+        "rps": 2000,
+        "count": 20000
+      }
+    ],
+    "queue_capacity": 256,
+    "worker_count": 1,
+    "latency": {
+      "schedule_lag_p99_limit_ns": 10000000,
+      "report": [
+        "dispatch",
+        "service",
+        "schedule_lag",
+        "turnaround",
+        "last_half_service"
+      ],
+      "sustained": "all offered requests accepted and completed with correct results, no errors, schedule lag p99 within limit, in every eligible repetition; highest tested level only"
+    },
+    "learning": "Native copies start without learned representations for each arm/level/repetition; whole phase includes construction/maintenance/reclamation. Last-half numbers supplement and never replace full-phase cost.",
+    "sql": "Ordinary typed tables, normal tenant/group and group/n indexes, prepared whole-statement CTE semijoin, SQLite WAL FULL autocheckpoint1000/cache32MiB; PG ordinary native defaults with fsync and synchronous_commit on, actual values recorded. All data/PG clusters on D:.",
+    "cache": "Warm OS file cache, no cache eviction or cgroup/RSS equivalence claim. Engine caches/configuration disclosed; SQL ordinary indexes preexist as normal setup.",
+    "host": "Require a freshly observed quiet interval before a paired block and pre/post-arm samples. Record during-arm CPU/memory/device traffic; exclude compilation, VM tests and other project work from owned concurrent work. Background activity can invalidate a block; no Windows measurement is promoted to Linux. During-run physical disk traffic remains unattributed and is reported, so eligibility is conditional observed-host evidence rather than proof of zero foreign device contention.",
+    "resources": "Report setup/file sizes and process observations where available. OS-cache and PostgreSQL aggregate CPU/physical I/O may remain unmeasured; absent instruments are null, not zero. Do not claim full efficiency dominance.",
+    "scheduler": "Run noop control before the matrix; producer-dispatch jitter is reported separately from engine service. No global timer or CPU affinity changes.",
+    "timeouts": "Each process bounded by offered duration plus 60 seconds (minimum 90 seconds); retain failed raw output and no positive result for incomplete arms.",
+    "invalid_blocks": "Keep every raw block. Retry the whole paired block, at most three attempts per rate/repetition; never selectively rerun a winning arm. Immediate post-arm samples cannot wait away foreign load.",
+    "note": "Version 2 adds the combined RAM+cost policy needed for the product-default decision; no measured arm ran under version 1 (only the functional framework check)."
+  },
+  "blocks": [
+    {
+      "level": {
+        "count": 64
+      },
+      "repetition": 0,
+      "attempt": 0,
+      "order": [
+        "disabled",
+        "adaptive-cost",
+        "disk",
+        "ram",
+        "cost",
+        "sqlite",
+        "postgres",
+        "adaptive"
+      ],
+      "quiet_start": [],
+      "arms": [
+        {
+          "name": "disabled",
+          "config": {
+            "backend": "native",
+            "mode": "disabled",
+            "database": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\native-block-0-disabled",
+            "count": 64,
+            "case": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\case.json"
+          },
+          "exit_code": 0,
+          "pre": [],
+          "post": [],
+          "during": [
+            {
+              "cpu_percent": 28.5,
+              "available_bytes": 11739848704,
+              "all_disk_bytes_per_second": 2756608.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 1.0,
+              "owned_cpu_percent_lower_bound": 4.10834096095422,
+              "working_set_sum_shared_pages_may_repeat": 20770816,
+              "private_sum": 2719744,
+              "process_io_transfer_not_device_io": [
+                {
+                  "pid": 34224,
+                  "created": 1794560162.113727,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 20128,
+                  "created": 1794560162.1430943,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                }
+              ],
+              "foreign_cpu_estimate_upper_bound": 24.39165903904578
+            },
+            {
+              "cpu_percent": 25.1,
+              "available_bytes": 11801710592,
+              "all_disk_bytes_per_second": 700416.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 1.046875,
+              "owned_cpu_percent_lower_bound": 4.297370775420632,
+              "working_set_sum_shared_pages_may_repeat": 29798400,
+              "private_sum": 4718592,
+              "process_io_transfer_not_device_io": [
+                {
+                  "pid": 34224,
+                  "created": 1794560162.113727,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 20128,
+                  "created": 1794560162.1430943,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                }
+              ],
+              "foreign_cpu_estimate_upper_bound": 20.80262922457937
+            },
+            {
+              "cpu_percent": 21.6,
+              "available_bytes": 11816275968,
+              "all_disk_bytes_per_second": 491520.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 0.0,
+              "owned_cpu_percent_lower_bound": 0.0,
+              "working_set_sum_shared_pages_may_repeat": 0,
+              "private_sum": 0,
+              "process_io_transfer_not_device_io": [],
+              "foreign_cpu_estimate_upper_bound": 21.6
+            }
+          ],
+          "stdout": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\disabled-1794560162111013000.stdout",
+          "stderr": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\disabled-1794560162111013000.stderr",
+          "stdout_sha256": "743f0fdfd9e11c9de1fdcf2240a729dac62639861ea79d700182332fbd0bbab0",
+          "os_file_cache_bytes": null,
+          "physical_io_attribution": null,
+          "measurement": {
+            "backend": "native",
+            "count": 64,
+            "elapsed_including_verification_ns": 10596900,
+            "final": {
+              "physical": {
+                "authoritative_commit_ns": 0,
+                "budget_bytes": 67108864,
+                "budget_refusals": 0,
+                "build_commit_ns": 0,
+                "build_ns": 0,
+                "building": 0,
+                "charged_bytes": 0,
+                "cleanup_ns": 0,
+                "cleanup_rows": 0,
+                "cost_admissions": 0,
+                "cost_evictions": 0,
+                "cost_probes": 0,
+                "cost_samples": 0,
+                "covering_reads": 0,
+                "enabled": false,
+                "entries_changed": 0,
+                "estimated_entry_ns": null,
+                "evictions": 0,
+                "maintenance_ns": 0,
+                "observed_commit_ns": null,
+                "ordered_reads": 0,
+                "policy": "work",
+                "ready": 0,
+                "retiring": 0,
+                "retry_holds": 0,
+                "rows_built": 0,
+                "rows_maintained": 0,
+                "secondary_reads": 0
+              },
+              "ram": {
+                "budget_bytes": 0,
+                "charged_bytes": 0,
+                "enabled": false,
+                "evictions": 0,
+                "indexed_reads": 0,
+                "maintenance_entries_changed": 0,
+                "maintenance_rows_considered": 0,
+                "observed_patterns": 0,
+                "rejected_builds": 0,
+                "representations": 0,
+                "rows_collected": 0,
+                "successful_builds": 0
+              }
+            },
+            "first_service_ns": 336600,
+            "goal_complete": false,
+            "initial": {
+              "physical": {
+                "authoritative_commit_ns": 0,
+                "budget_bytes": 67108864,
+                "budget_refusals": 0,
+                "build_commit_ns": 0,
+                "build_ns": 0,
+                "building": 0,
+                "charged_bytes": 0,
+                "cleanup_ns": 0,
+                "cleanup_rows": 0,
+                "cost_admissions": 0,
+                "cost_evictions": 0,
+                "cost_probes": 0,
+                "cost_samples": 0,
+                "covering_reads": 0,
+                "enabled": false,
+                "entries_changed": 0,
+                "estimated_entry_ns": null,
+                "evictions": 0,
+                "maintenance_ns": 0,
+                "observed_commit_ns": null,
+                "ordered_reads": 0,
+                "policy": "work",
+                "ready": 0,
+                "retiring": 0,
+                "retry_holds": 0,
+                "rows_built": 0,
+                "rows_maintained": 0,
+                "secondary_reads": 0
+              },
+              "ram": {
+                "budget_bytes": 0,
+                "charged_bytes": 0,
+                "enabled": false,
+                "evictions": 0,
+                "indexed_reads": 0,
+                "maintenance_entries_changed": 0,
+                "maintenance_rows_considered": 0,
+                "observed_patterns": 0,
+                "rejected_builds": 0,
+                "representations": 0,
+                "rows_collected": 0,
+                "successful_builds": 0
+              }
+            },
+            "last_half_service_ns": {
+              "count": 32,
+              "max": 228200,
+              "p50": 159000,
+              "p95": 212500,
+              "p99": 228200
+            },
+            "mode": "disabled",
+            "result_sha256": "87d8ce8aaf5c8fc49427594a8ae15f606b74cf3232beaab8a7183e62912bec63",
+            "scope": "single-caller direct API service probe; not offered-load capacity",
+            "service_ns": {
+              "count": 64,
+              "max": 336600,
+              "p50": 159100,
+              "p95": 167400,
+              "p99": 336600
+            },
+            "sum_service_ns": 10518100,
+            "timing_valid_for_performance_claim": false
+          },
+          "eligible": false
+        },
+        {
+          "name": "adaptive-cost",
+          "config": {
+            "backend": "native",
+            "mode": "adaptive-cost",
+            "database": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\native-block-0-adaptive-cost",
+            "count": 64,
+            "case": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\case.json"
+          },
+          "exit_code": 0,
+          "pre": [],
+          "post": [],
+          "during": [
+            {
+              "cpu_percent": 17.7,
+              "available_bytes": 11815968768,
+              "all_disk_bytes_per_second": 917504.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 0.984375,
+              "owned_cpu_percent_lower_bound": 4.031436468906406,
+              "working_set_sum_shared_pages_may_repeat": 28295168,
+              "private_sum": 4648960,
+              "process_io_transfer_not_device_io": [
+                {
+                  "pid": 11652,
+                  "created": 1794560165.1807048,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 23700,
+                  "created": 1794560165.2058053,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                }
+              ],
+              "foreign_cpu_estimate_upper_bound": 13.668563531093593
+            },
+            {
+              "cpu_percent": 17.1,
+              "available_bytes": 11828043776,
+              "all_disk_bytes_per_second": 376832.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 1.0,
+              "owned_cpu_percent_lower_bound": 4.105832193331597,
+              "working_set_sum_shared_pages_may_repeat": 30949376,
+              "private_sum": 5935104,
+              "process_io_transfer_not_device_io": [
+                {
+                  "pid": 11652,
+                  "created": 1794560165.1807048,
+                  "read_transfer_bytes": 154440,
+                  "write_transfer_bytes": 57312
+                },
+                {
+                  "pid": 23700,
+                  "created": 1794560165.2058053,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                }
+              ],
+              "foreign_cpu_estimate_upper_bound": 12.994167806668404
+            },
+            {
+              "cpu_percent": 13.4,
+              "available_bytes": 11832958976,
+              "all_disk_bytes_per_second": 212992.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 0.0,
+              "owned_cpu_percent_lower_bound": 0.0,
+              "working_set_sum_shared_pages_may_repeat": 0,
+              "private_sum": 0,
+              "process_io_transfer_not_device_io": [],
+              "foreign_cpu_estimate_upper_bound": 13.4
+            }
+          ],
+          "stdout": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\adaptive-cost-1794560165178949600.stdout",
+          "stderr": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\adaptive-cost-1794560165178949600.stderr",
+          "stdout_sha256": "2a613c5d0b360cc63ef1b7b4526315fdced00dff026bca604ef9eb8d029f7a55",
+          "os_file_cache_bytes": null,
+          "physical_io_attribution": null,
+          "measurement": {
+            "backend": "native",
+            "count": 64,
+            "elapsed_including_verification_ns": 6344500,
+            "final": {
+              "physical": {
+                "authoritative_commit_ns": 0,
+                "budget_bytes": 67108864,
+                "budget_refusals": 0,
+                "build_commit_ns": 2713900,
+                "build_ns": 0,
+                "building": 0,
+                "charged_bytes": 0,
+                "cleanup_ns": 0,
+                "cleanup_rows": 0,
+                "cost_admissions": 0,
+                "cost_evictions": 0,
+                "cost_probes": 1,
+                "cost_samples": 1,
+                "covering_reads": 0,
+                "enabled": true,
+                "entries_changed": 0,
+                "estimated_entry_ns": null,
+                "evictions": 0,
+                "maintenance_ns": 0,
+                "observed_commit_ns": 2713900,
+                "ordered_reads": 0,
+                "policy": "cost",
+                "ready": 0,
+                "retiring": 0,
+                "retry_holds": 0,
+                "rows_built": 0,
+                "rows_maintained": 0,
+                "secondary_reads": 0
+              },
+              "ram": {
+                "budget_bytes": 8388608,
+                "charged_bytes": 84842,
+                "enabled": true,
+                "evictions": 0,
+                "indexed_reads": 120,
+                "maintenance_entries_changed": 0,
+                "maintenance_rows_considered": 0,
+                "observed_patterns": 2,
+                "rejected_builds": 0,
+                "representations": 2,
+                "rows_collected": 512,
+                "successful_builds": 2
+              }
+            },
+            "first_service_ns": 352800,
+            "goal_complete": false,
+            "initial": {
+              "physical": {
+                "authoritative_commit_ns": 0,
+                "budget_bytes": 67108864,
+                "budget_refusals": 0,
+                "build_commit_ns": 0,
+                "build_ns": 0,
+                "building": 0,
+                "charged_bytes": 0,
+                "cleanup_ns": 0,
+                "cleanup_rows": 0,
+                "cost_admissions": 0,
+                "cost_evictions": 0,
+                "cost_probes": 0,
+                "cost_samples": 0,
+                "covering_reads": 0,
+                "enabled": true,
+                "entries_changed": 0,
+                "estimated_entry_ns": null,
+                "evictions": 0,
+                "maintenance_ns": 0,
+                "observed_commit_ns": null,
+                "ordered_reads": 0,
+                "policy": "cost",
+                "ready": 0,
+                "retiring": 0,
+                "retry_holds": 0,
+                "rows_built": 0,
+                "rows_maintained": 0,
+                "secondary_reads": 0
+              },
+              "ram": {
+                "budget_bytes": 8388608,
+                "charged_bytes": 0,
+                "enabled": true,
+                "evictions": 0,
+                "indexed_reads": 0,
+                "maintenance_entries_changed": 0,
+                "maintenance_rows_considered": 0,
+                "observed_patterns": 0,
+                "rejected_builds": 0,
+                "representations": 0,
+                "rows_collected": 0,
+                "successful_builds": 0
+              }
+            },
+            "last_half_service_ns": {
+              "count": 32,
+              "max": 789900,
+              "p50": 24100,
+              "p95": 93800,
+              "p99": 789900
+            },
+            "mode": "adaptive-cost",
+            "result_sha256": "87d8ce8aaf5c8fc49427594a8ae15f606b74cf3232beaab8a7183e62912bec63",
+            "scope": "single-caller direct API service probe; not offered-load capacity",
+            "service_ns": {
+              "count": 64,
+              "max": 2909600,
+              "p50": 24300,
+              "p95": 352800,
+              "p99": 2909600
+            },
+            "sum_service_ns": 6251200,
+            "timing_valid_for_performance_claim": false
+          },
+          "eligible": false
+        },
+        {
+          "name": "disk",
+          "config": {
+            "backend": "native",
+            "mode": "disk",
+            "database": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\native-block-0-disk",
+            "count": 64,
+            "case": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\case.json"
+          },
+          "exit_code": 0,
+          "pre": [],
+          "post": [],
+          "during": [
+            {
+              "cpu_percent": 15.8,
+              "available_bytes": 11828084736,
+              "all_disk_bytes_per_second": 643072.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 0.984375,
+              "owned_cpu_percent_lower_bound": 4.026936125172729,
+              "working_set_sum_shared_pages_may_repeat": 28311552,
+              "private_sum": 4661248,
+              "process_io_transfer_not_device_io": [
+                {
+                  "pid": 13472,
+                  "created": 1794560168.2502832,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 41448,
+                  "created": 1794560168.2811918,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                }
+              ],
+              "foreign_cpu_estimate_upper_bound": 11.773063874827272
+            },
+            {
+              "cpu_percent": 17.0,
+              "available_bytes": 11807649792,
+              "all_disk_bytes_per_second": 1814528.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 0.984375,
+              "owned_cpu_percent_lower_bound": 4.052402401127429,
+              "working_set_sum_shared_pages_may_repeat": 31043584,
+              "private_sum": 6119424,
+              "process_io_transfer_not_device_io": [
+                {
+                  "pid": 13472,
+                  "created": 1794560168.2502832,
+                  "read_transfer_bytes": 154422,
+                  "write_transfer_bytes": 359508
+                },
+                {
+                  "pid": 41448,
+                  "created": 1794560168.2811918,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                }
+              ],
+              "foreign_cpu_estimate_upper_bound": 12.947597598872571
+            },
+            {
+              "cpu_percent": 22.5,
+              "available_bytes": 11817320448,
+              "all_disk_bytes_per_second": 417792.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 0.0,
+              "owned_cpu_percent_lower_bound": 0.0,
+              "working_set_sum_shared_pages_may_repeat": 0,
+              "private_sum": 0,
+              "process_io_transfer_not_device_io": [],
+              "foreign_cpu_estimate_upper_bound": 22.5
+            }
+          ],
+          "stdout": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\disk-1794560168247826200.stdout",
+          "stderr": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\disk-1794560168247826200.stderr",
+          "stdout_sha256": "255cdce5f6aad8c837825f61ec4442722dab3a34ee7a781a1be26fc7f2dd3dce",
+          "os_file_cache_bytes": null,
+          "physical_io_attribution": null,
+          "measurement": {
+            "backend": "native",
+            "count": 64,
+            "elapsed_including_verification_ns": 14421200,
+            "final": {
+              "physical": {
+                "authoritative_commit_ns": 0,
+                "budget_bytes": 67108864,
+                "budget_refusals": 0,
+                "build_commit_ns": 9335100,
+                "build_ns": 1594000,
+                "building": 0,
+                "charged_bytes": 110990,
+                "cleanup_ns": 0,
+                "cleanup_rows": 0,
+                "cost_admissions": 0,
+                "cost_evictions": 0,
+                "cost_probes": 0,
+                "cost_samples": 0,
+                "covering_reads": 115,
+                "enabled": true,
+                "entries_changed": 0,
+                "estimated_entry_ns": null,
+                "evictions": 0,
+                "maintenance_ns": 0,
+                "observed_commit_ns": null,
+                "ordered_reads": 115,
+                "policy": "work",
+                "ready": 2,
+                "retiring": 0,
+                "retry_holds": 0,
+                "rows_built": 512,
+                "rows_maintained": 0,
+                "secondary_reads": 0
+              },
+              "ram": {
+                "budget_bytes": 0,
+                "charged_bytes": 0,
+                "enabled": true,
+                "evictions": 0,
+                "indexed_reads": 0,
+                "maintenance_entries_changed": 0,
+                "maintenance_rows_considered": 0,
+                "observed_patterns": 2,
+                "rejected_builds": 0,
+                "representations": 0,
+                "rows_collected": 0,
+                "successful_builds": 0
+              }
+            },
+            "first_service_ns": 476400,
+            "goal_complete": false,
+            "initial": {
+              "physical": {
+                "authoritative_commit_ns": 0,
+                "budget_bytes": 67108864,
+                "budget_refusals": 0,
+                "build_commit_ns": 0,
+                "build_ns": 0,
+                "building": 0,
+                "charged_bytes": 0,
+                "cleanup_ns": 0,
+                "cleanup_rows": 0,
+                "cost_admissions": 0,
+                "cost_evictions": 0,
+                "cost_probes": 0,
+                "cost_samples": 0,
+                "covering_reads": 0,
+                "enabled": true,
+                "entries_changed": 0,
+                "estimated_entry_ns": null,
+                "evictions": 0,
+                "maintenance_ns": 0,
+                "observed_commit_ns": null,
+                "ordered_reads": 0,
+                "policy": "work",
+                "ready": 0,
+                "retiring": 0,
+                "retry_holds": 0,
+                "rows_built": 0,
+                "rows_maintained": 0,
+                "secondary_reads": 0
+              },
+              "ram": {
+                "budget_bytes": 0,
+                "charged_bytes": 0,
+                "enabled": true,
+                "evictions": 0,
+                "indexed_reads": 0,
+                "maintenance_entries_changed": 0,
+                "maintenance_rows_considered": 0,
+                "observed_patterns": 0,
+                "rejected_builds": 0,
+                "representations": 0,
+                "rows_collected": 0,
+                "successful_builds": 0
+              }
+            },
+            "last_half_service_ns": {
+              "count": 32,
+              "max": 127500,
+              "p50": 23500,
+              "p95": 93600,
+              "p99": 127500
+            },
+            "mode": "disk",
+            "result_sha256": "87d8ce8aaf5c8fc49427594a8ae15f606b74cf3232beaab8a7183e62912bec63",
+            "scope": "single-caller direct API service probe; not offered-load capacity",
+            "service_ns": {
+              "count": 64,
+              "max": 2823400,
+              "p50": 23400,
+              "p95": 1843100,
+              "p99": 2823400
+            },
+            "sum_service_ns": 14309500,
+            "timing_valid_for_performance_claim": false
+          },
+          "eligible": false
+        },
+        {
+          "name": "ram",
+          "config": {
+            "backend": "native",
+            "mode": "ram",
+            "database": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\native-block-0-ram",
+            "count": 64,
+            "case": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\case.json"
+          },
+          "exit_code": 0,
+          "pre": [],
+          "post": [],
+          "during": [
+            {
+              "cpu_percent": 32.6,
+              "available_bytes": 11798433792,
+              "all_disk_bytes_per_second": 11161600.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 1.0,
+              "owned_cpu_percent_lower_bound": 4.118498764377828,
+              "working_set_sum_shared_pages_may_repeat": 20733952,
+              "private_sum": 2682880,
+              "process_io_transfer_not_device_io": [
+                {
+                  "pid": 36448,
+                  "created": 1794560171.3234508,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 8196,
+                  "created": 1794560171.350336,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                }
+              ],
+              "foreign_cpu_estimate_upper_bound": 28.481501235622172
+            },
+            {
+              "cpu_percent": 22.5,
+              "available_bytes": 11794833408,
+              "all_disk_bytes_per_second": 1159168.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 1.0,
+              "owned_cpu_percent_lower_bound": 4.119954621126338,
+              "working_set_sum_shared_pages_may_repeat": 29794304,
+              "private_sum": 4698112,
+              "process_io_transfer_not_device_io": [
+                {
+                  "pid": 36448,
+                  "created": 1794560171.3234508,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 8196,
+                  "created": 1794560171.350336,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                }
+              ],
+              "foreign_cpu_estimate_upper_bound": 18.38004537887366
+            },
+            {
+              "cpu_percent": 18.5,
+              "available_bytes": 11813920768,
+              "all_disk_bytes_per_second": 2007040.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 0.0,
+              "owned_cpu_percent_lower_bound": 0.0,
+              "working_set_sum_shared_pages_may_repeat": 0,
+              "private_sum": 0,
+              "process_io_transfer_not_device_io": [],
+              "foreign_cpu_estimate_upper_bound": 18.5
+            }
+          ],
+          "stdout": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\ram-1794560171321573300.stdout",
+          "stderr": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\ram-1794560171321573300.stderr",
+          "stdout_sha256": "f50424202dd738586efb226e8b6bfda63bf0f2ff100e62126008fb6ffe88ed99",
+          "os_file_cache_bytes": null,
+          "physical_io_attribution": null,
+          "measurement": {
+            "backend": "native",
+            "count": 64,
+            "elapsed_including_verification_ns": 2666600,
+            "final": {
+              "physical": {
+                "authoritative_commit_ns": 0,
+                "budget_bytes": 67108864,
+                "budget_refusals": 0,
+                "build_commit_ns": 0,
+                "build_ns": 0,
+                "building": 0,
+                "charged_bytes": 0,
+                "cleanup_ns": 0,
+                "cleanup_rows": 0,
+                "cost_admissions": 0,
+                "cost_evictions": 0,
+                "cost_probes": 0,
+                "cost_samples": 0,
+                "covering_reads": 0,
+                "enabled": false,
+                "entries_changed": 0,
+                "estimated_entry_ns": null,
+                "evictions": 0,
+                "maintenance_ns": 0,
+                "observed_commit_ns": null,
+                "ordered_reads": 0,
+                "policy": "work",
+                "ready": 0,
+                "retiring": 0,
+                "retry_holds": 0,
+                "rows_built": 0,
+                "rows_maintained": 0,
+                "secondary_reads": 0
+              },
+              "ram": {
+                "budget_bytes": 8388608,
+                "charged_bytes": 84842,
+                "enabled": true,
+                "evictions": 0,
+                "indexed_reads": 120,
+                "maintenance_entries_changed": 0,
+                "maintenance_rows_considered": 0,
+                "observed_patterns": 2,
+                "rejected_builds": 0,
+                "representations": 2,
+                "rows_collected": 512,
+                "successful_builds": 2
+              }
+            },
+            "first_service_ns": 949100,
+            "goal_complete": false,
+            "initial": {
+              "physical": {
+                "authoritative_commit_ns": 0,
+                "budget_bytes": 67108864,
+                "budget_refusals": 0,
+                "build_commit_ns": 0,
+                "build_ns": 0,
+                "building": 0,
+                "charged_bytes": 0,
+                "cleanup_ns": 0,
+                "cleanup_rows": 0,
+                "cost_admissions": 0,
+                "cost_evictions": 0,
+                "cost_probes": 0,
+                "cost_samples": 0,
+                "covering_reads": 0,
+                "enabled": false,
+                "entries_changed": 0,
+                "estimated_entry_ns": null,
+                "evictions": 0,
+                "maintenance_ns": 0,
+                "observed_commit_ns": null,
+                "ordered_reads": 0,
+                "policy": "work",
+                "ready": 0,
+                "retiring": 0,
+                "retry_holds": 0,
+                "rows_built": 0,
+                "rows_maintained": 0,
+                "secondary_reads": 0
+              },
+              "ram": {
+                "budget_bytes": 8388608,
+                "charged_bytes": 0,
+                "enabled": true,
+                "evictions": 0,
+                "indexed_reads": 0,
+                "maintenance_entries_changed": 0,
+                "maintenance_rows_considered": 0,
+                "observed_patterns": 0,
+                "rejected_builds": 0,
+                "representations": 0,
+                "rows_collected": 0,
+                "successful_builds": 0
+              }
+            },
+            "last_half_service_ns": {
+              "count": 32,
+              "max": 22600,
+              "p50": 16500,
+              "p95": 17600,
+              "p99": 22600
+            },
+            "mode": "ram",
+            "result_sha256": "87d8ce8aaf5c8fc49427594a8ae15f606b74cf3232beaab8a7183e62912bec63",
+            "scope": "single-caller direct API service probe; not offered-load capacity",
+            "service_ns": {
+              "count": 64,
+              "max": 949100,
+              "p50": 16700,
+              "p95": 169200,
+              "p99": 949100
+            },
+            "sum_service_ns": 2599500,
+            "timing_valid_for_performance_claim": false
+          },
+          "eligible": false
+        },
+        {
+          "name": "cost",
+          "config": {
+            "backend": "native",
+            "mode": "cost",
+            "database": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\native-block-0-cost",
+            "count": 64,
+            "case": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\case.json"
+          },
+          "exit_code": 0,
+          "pre": [],
+          "post": [],
+          "during": [
+            {
+              "cpu_percent": 9.7,
+              "available_bytes": 11809648640,
+              "all_disk_bytes_per_second": 1232896.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 0.953125,
+              "owned_cpu_percent_lower_bound": 3.906147287589717,
+              "working_set_sum_shared_pages_may_repeat": 28315648,
+              "private_sum": 4669440,
+              "process_io_transfer_not_device_io": [
+                {
+                  "pid": 5696,
+                  "created": 1794560174.385461,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 38736,
+                  "created": 1794560174.4208503,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                }
+              ],
+              "foreign_cpu_estimate_upper_bound": 5.793852712410282
+            },
+            {
+              "cpu_percent": 9.2,
+              "available_bytes": 11812675584,
+              "all_disk_bytes_per_second": 6583808.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 0.0,
+              "owned_cpu_percent_lower_bound": 0.0,
+              "working_set_sum_shared_pages_may_repeat": 0,
+              "private_sum": 0,
+              "process_io_transfer_not_device_io": [],
+              "foreign_cpu_estimate_upper_bound": 9.2
+            }
+          ],
+          "stdout": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\cost-1794560174380832900.stdout",
+          "stderr": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\cost-1794560174380832900.stderr",
+          "stdout_sha256": "304d3938dfd7bb3dddbeea7773df7e93aeca1dcda05bcf4fd909bc82a42d130c",
+          "os_file_cache_bytes": null,
+          "physical_io_attribution": null,
+          "measurement": {
+            "backend": "native",
+            "count": 64,
+            "elapsed_including_verification_ns": 12319600,
+            "final": {
+              "physical": {
+                "authoritative_commit_ns": 0,
+                "budget_bytes": 67108864,
+                "budget_refusals": 0,
+                "build_commit_ns": 1451500,
+                "build_ns": 0,
+                "building": 0,
+                "charged_bytes": 0,
+                "cleanup_ns": 0,
+                "cleanup_rows": 0,
+                "cost_admissions": 0,
+                "cost_evictions": 0,
+                "cost_probes": 1,
+                "cost_samples": 1,
+                "covering_reads": 0,
+                "enabled": true,
+                "entries_changed": 0,
+                "estimated_entry_ns": null,
+                "evictions": 0,
+                "maintenance_ns": 0,
+                "observed_commit_ns": 1451500,
+                "ordered_reads": 0,
+                "policy": "cost",
+                "ready": 0,
+                "retiring": 0,
+                "retry_holds": 0,
+                "rows_built": 0,
+                "rows_maintained": 0,
+                "secondary_reads": 0
+              },
+              "ram": {
+                "budget_bytes": 0,
+                "charged_bytes": 0,
+                "enabled": true,
+                "evictions": 0,
+                "indexed_reads": 0,
+                "maintenance_entries_changed": 0,
+                "maintenance_rows_considered": 0,
+                "observed_patterns": 2,
+                "rejected_builds": 0,
+                "representations": 0,
+                "rows_collected": 0,
+                "successful_builds": 0
+              }
+            },
+            "first_service_ns": 348000,
+            "goal_complete": false,
+            "initial": {
+              "physical": {
+                "authoritative_commit_ns": 0,
+                "budget_bytes": 67108864,
+                "budget_refusals": 0,
+                "build_commit_ns": 0,
+                "build_ns": 0,
+                "building": 0,
+                "charged_bytes": 0,
+                "cleanup_ns": 0,
+                "cleanup_rows": 0,
+                "cost_admissions": 0,
+                "cost_evictions": 0,
+                "cost_probes": 0,
+                "cost_samples": 0,
+                "covering_reads": 0,
+                "enabled": true,
+                "entries_changed": 0,
+                "estimated_entry_ns": null,
+                "evictions": 0,
+                "maintenance_ns": 0,
+                "observed_commit_ns": null,
+                "ordered_reads": 0,
+                "policy": "cost",
+                "ready": 0,
+                "retiring": 0,
+                "retry_holds": 0,
+                "rows_built": 0,
+                "rows_maintained": 0,
+                "secondary_reads": 0
+              },
+              "ram": {
+                "budget_bytes": 0,
+                "charged_bytes": 0,
+                "enabled": true,
+                "evictions": 0,
+                "indexed_reads": 0,
+                "maintenance_entries_changed": 0,
+                "maintenance_rows_considered": 0,
+                "observed_patterns": 0,
+                "rejected_builds": 0,
+                "representations": 0,
+                "rows_collected": 0,
+                "successful_builds": 0
+              }
+            },
+            "last_half_service_ns": {
+              "count": 32,
+              "max": 342500,
+              "p50": 158900,
+              "p95": 260400,
+              "p99": 342500
+            },
+            "mode": "cost",
+            "result_sha256": "87d8ce8aaf5c8fc49427594a8ae15f606b74cf3232beaab8a7183e62912bec63",
+            "scope": "single-caller direct API service probe; not offered-load capacity",
+            "service_ns": {
+              "count": 64,
+              "max": 1641000,
+              "p50": 159300,
+              "p95": 260400,
+              "p99": 1641000
+            },
+            "sum_service_ns": 12247300,
+            "timing_valid_for_performance_claim": false
+          },
+          "eligible": false
+        },
+        {
+          "name": "sqlite",
+          "config": {
+            "backend": "sqlite",
+            "database": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\sqlite.db",
+            "library": "C:\\Users\\Administrator\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\DLLs\\sqlite3.dll",
+            "count": 64,
+            "case": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\case.json"
+          },
+          "exit_code": 0,
+          "pre": [],
+          "post": [],
+          "during": [
+            {
+              "cpu_percent": 17.5,
+              "available_bytes": 11801935872,
+              "all_disk_bytes_per_second": 1165312.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 0.921875,
+              "owned_cpu_percent_lower_bound": 3.7704698835339028,
+              "working_set_sum_shared_pages_may_repeat": 20762624,
+              "private_sum": 2703360,
+              "process_io_transfer_not_device_io": [
+                {
+                  "pid": 36564,
+                  "created": 1794560176.441219,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 27152,
+                  "created": 1794560176.4727376,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                }
+              ],
+              "foreign_cpu_estimate_upper_bound": 13.729530116466098
+            },
+            {
+              "cpu_percent": 20.6,
+              "available_bytes": 11778314240,
+              "all_disk_bytes_per_second": 1751552.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 1.0,
+              "owned_cpu_percent_lower_bound": 4.091500483884246,
+              "working_set_sum_shared_pages_may_repeat": 30760960,
+              "private_sum": 5353472,
+              "process_io_transfer_not_device_io": [
+                {
+                  "pid": 36564,
+                  "created": 1794560176.441219,
+                  "read_transfer_bytes": 27313,
+                  "write_transfer_bytes": 668
+                },
+                {
+                  "pid": 27152,
+                  "created": 1794560176.4727376,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                }
+              ],
+              "foreign_cpu_estimate_upper_bound": 16.508499516115755
+            },
+            {
+              "cpu_percent": 21.0,
+              "available_bytes": 11768270848,
+              "all_disk_bytes_per_second": 8624128.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 0.0,
+              "owned_cpu_percent_lower_bound": 0.0,
+              "working_set_sum_shared_pages_may_repeat": 0,
+              "private_sum": 0,
+              "process_io_transfer_not_device_io": [],
+              "foreign_cpu_estimate_upper_bound": 21.0
+            }
+          ],
+          "stdout": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\sqlite-1794560176439707900.stdout",
+          "stderr": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\sqlite-1794560176439707900.stderr",
+          "stdout_sha256": "9efa6179e6e3fff5aa7839428251688aa98306c6d3bc709a1a2bebf322d8e1d0",
+          "os_file_cache_bytes": null,
+          "physical_io_attribution": null,
+          "measurement": {
+            "backend": "sqlite",
+            "count": 64,
+            "elapsed_including_verification_ns": 6633700,
+            "first_service_ns": 163900,
+            "goal_complete": false,
+            "last_half_service_ns": {
+              "count": 32,
+              "max": 106300,
+              "p50": 99500,
+              "p95": 104600,
+              "p99": 106300
+            },
+            "library_version": "3.53.1",
+            "mode": "",
+            "result_sha256": "87d8ce8aaf5c8fc49427594a8ae15f606b74cf3232beaab8a7183e62912bec63",
+            "scope": "single-caller direct API service probe; not offered-load capacity",
+            "service_ns": {
+              "count": 64,
+              "max": 163900,
+              "p50": 100000,
+              "p95": 113700,
+              "p99": 163900
+            },
+            "settings": {
+              "cache_size": -32768,
+              "journal_mode": "wal",
+              "synchronous": 2,
+              "version": "3.53.1",
+              "wal_autocheckpoint": 1000
+            },
+            "sum_service_ns": 6550500,
+            "timing_valid_for_performance_claim": false
+          },
+          "eligible": false
+        },
+        {
+          "name": "postgres",
+          "config": {
+            "backend": "postgres",
+            "database": "host=127.0.0.1 port=55439 user=flashdb_dev connect_timeout=30 dbname=postgres",
+            "count": 64,
+            "case": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\case.json"
+          },
+          "exit_code": 0,
+          "pre": [],
+          "post": [],
+          "during": [
+            {
+              "cpu_percent": 18.7,
+              "available_bytes": 11801825280,
+              "all_disk_bytes_per_second": 1267712.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 1.0,
+              "owned_cpu_percent_lower_bound": 4.03600894898323,
+              "working_set_sum_shared_pages_may_repeat": 293421056,
+              "private_sum": 47628288,
+              "process_io_transfer_not_device_io": [
+                {
+                  "pid": 47272,
+                  "created": 1794560179.5201335,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 44164,
+                  "created": 1794560179.5516803,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 9672,
+                  "created": 1794560149.1189797,
+                  "read_transfer_bytes": 104091,
+                  "write_transfer_bytes": 4472
+                },
+                {
+                  "pid": 50652,
+                  "created": 1794560153.2317011,
+                  "read_transfer_bytes": 236151,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 48716,
+                  "created": 1794560153.2609303,
+                  "read_transfer_bytes": 2800247,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 41452,
+                  "created": 1794560153.289365,
+                  "read_transfer_bytes": 162423,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 42680,
+                  "created": 1794560153.3122275,
+                  "read_transfer_bytes": 31351,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 28612,
+                  "created": 1794560153.3388033,
+                  "read_transfer_bytes": 31351,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 38924,
+                  "created": 1794560155.714058,
+                  "read_transfer_bytes": 31351,
+                  "write_transfer_bytes": 16384
+                },
+                {
+                  "pid": 41616,
+                  "created": 1794560155.7472668,
+                  "read_transfer_bytes": 31875,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 24528,
+                  "created": 1794560155.7729304,
+                  "read_transfer_bytes": 31875,
+                  "write_transfer_bytes": 0
+                }
+              ],
+              "foreign_cpu_estimate_upper_bound": 14.663991051016769
+            },
+            {
+              "cpu_percent": 14.0,
+              "available_bytes": 11805356032,
+              "all_disk_bytes_per_second": 110592.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 0.921875,
+              "owned_cpu_percent_lower_bound": 3.730140579828351,
+              "working_set_sum_shared_pages_may_repeat": 317636608,
+              "private_sum": 51757056,
+              "process_io_transfer_not_device_io": [
+                {
+                  "pid": 47272,
+                  "created": 1794560179.5201335,
+                  "read_transfer_bytes": 10684,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 44164,
+                  "created": 1794560179.5516803,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 9672,
+                  "created": 1794560149.1189797,
+                  "read_transfer_bytes": 104091,
+                  "write_transfer_bytes": 4472
+                },
+                {
+                  "pid": 50652,
+                  "created": 1794560153.2317011,
+                  "read_transfer_bytes": 236151,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 48716,
+                  "created": 1794560153.2609303,
+                  "read_transfer_bytes": 2800247,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 41452,
+                  "created": 1794560153.289365,
+                  "read_transfer_bytes": 162423,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 42680,
+                  "created": 1794560153.3122275,
+                  "read_transfer_bytes": 31351,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 28612,
+                  "created": 1794560153.3388033,
+                  "read_transfer_bytes": 31351,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 38924,
+                  "created": 1794560155.714058,
+                  "read_transfer_bytes": 31351,
+                  "write_transfer_bytes": 16384
+                },
+                {
+                  "pid": 41616,
+                  "created": 1794560155.7472668,
+                  "read_transfer_bytes": 31875,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 24528,
+                  "created": 1794560155.7729304,
+                  "read_transfer_bytes": 31875,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 19460,
+                  "created": 1794560181.3867502,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                }
+              ],
+              "foreign_cpu_estimate_upper_bound": 10.269859420171649
+            },
+            {
+              "cpu_percent": 13.1,
+              "available_bytes": 11800535040,
+              "all_disk_bytes_per_second": 602112.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 1.421875,
+              "owned_cpu_percent_lower_bound": 5.810141963867391,
+              "working_set_sum_shared_pages_may_repeat": 327151616,
+              "private_sum": 55513088,
+              "process_io_transfer_not_device_io": [
+                {
+                  "pid": 47272,
+                  "created": 1794560179.5201335,
+                  "read_transfer_bytes": 10684,
+                  "write_transfer_bytes": 648
+                },
+                {
+                  "pid": 44164,
+                  "created": 1794560179.5516803,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 9672,
+                  "created": 1794560149.1189797,
+                  "read_transfer_bytes": 104091,
+                  "write_transfer_bytes": 4472
+                },
+                {
+                  "pid": 50652,
+                  "created": 1794560153.2317011,
+                  "read_transfer_bytes": 236151,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 48716,
+                  "created": 1794560153.2609303,
+                  "read_transfer_bytes": 2800247,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 41452,
+                  "created": 1794560153.289365,
+                  "read_transfer_bytes": 162423,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 42680,
+                  "created": 1794560153.3122275,
+                  "read_transfer_bytes": 31351,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 28612,
+                  "created": 1794560153.3388033,
+                  "read_transfer_bytes": 31351,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 38924,
+                  "created": 1794560155.714058,
+                  "read_transfer_bytes": 31351,
+                  "write_transfer_bytes": 16384
+                },
+                {
+                  "pid": 41616,
+                  "created": 1794560155.7472668,
+                  "read_transfer_bytes": 31875,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 24528,
+                  "created": 1794560155.7729304,
+                  "read_transfer_bytes": 31875,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 19460,
+                  "created": 1794560181.3867502,
+                  "read_transfer_bytes": 41002,
+                  "write_transfer_bytes": 189480
+                }
+              ],
+              "foreign_cpu_estimate_upper_bound": 7.289858036132609
+            },
+            {
+              "cpu_percent": 15.4,
+              "available_bytes": 11813330944,
+              "all_disk_bytes_per_second": 446464.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 0.015625,
+              "owned_cpu_percent_lower_bound": 0.06322627670021098,
+              "working_set_sum_shared_pages_may_repeat": 265445376,
+              "private_sum": 43446272,
+              "process_io_transfer_not_device_io": [
+                {
+                  "pid": 9672,
+                  "created": 1794560149.1189797,
+                  "read_transfer_bytes": 104091,
+                  "write_transfer_bytes": 4472
+                },
+                {
+                  "pid": 50652,
+                  "created": 1794560153.2317011,
+                  "read_transfer_bytes": 236151,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 48716,
+                  "created": 1794560153.2609303,
+                  "read_transfer_bytes": 2800247,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 41452,
+                  "created": 1794560153.289365,
+                  "read_transfer_bytes": 162423,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 42680,
+                  "created": 1794560153.3122275,
+                  "read_transfer_bytes": 31351,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 28612,
+                  "created": 1794560153.3388033,
+                  "read_transfer_bytes": 31351,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 38924,
+                  "created": 1794560155.714058,
+                  "read_transfer_bytes": 31351,
+                  "write_transfer_bytes": 16384
+                },
+                {
+                  "pid": 41616,
+                  "created": 1794560155.7472668,
+                  "read_transfer_bytes": 31875,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 24528,
+                  "created": 1794560155.7729304,
+                  "read_transfer_bytes": 31875,
+                  "write_transfer_bytes": 0
+                }
+              ],
+              "foreign_cpu_estimate_upper_bound": 15.336773723299789
+            }
+          ],
+          "stdout": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\postgres-1794560179517792600.stdout",
+          "stderr": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\postgres-1794560179517792600.stderr",
+          "stdout_sha256": "a0f916f5ec2ea9ad7cbb38ce6f864c7241ed82f93da12c8782030f744d31b714",
+          "os_file_cache_bytes": null,
+          "physical_io_attribution": null,
+          "measurement": {
+            "backend": "postgres",
+            "count": 64,
+            "elapsed_including_verification_ns": 8534500,
+            "first_service_ns": 1747200,
+            "goal_complete": false,
+            "last_half_service_ns": {
+              "count": 32,
+              "max": 284000,
+              "p50": 68100,
+              "p95": 263100,
+              "p99": 284000
+            },
+            "mode": "",
+            "result_sha256": "87d8ce8aaf5c8fc49427594a8ae15f606b74cf3232beaab8a7183e62912bec63",
+            "scope": "single-caller direct API service probe; not offered-load capacity",
+            "service_ns": {
+              "count": 64,
+              "max": 1747200,
+              "p50": 66400,
+              "p95": 302700,
+              "p99": 1747200
+            },
+            "settings": {
+              "fsync": "on",
+              "server_version": "18.6",
+              "shared_buffers": "128MB",
+              "synchronous_commit": "on",
+              "work_mem": "4MB"
+            },
+            "sum_service_ns": 8438500,
+            "timing_valid_for_performance_claim": false
+          },
+          "eligible": false
+        },
+        {
+          "name": "adaptive",
+          "config": {
+            "backend": "native",
+            "mode": "adaptive",
+            "database": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\native-block-0-adaptive",
+            "count": 64,
+            "case": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\case.json"
+          },
+          "exit_code": 0,
+          "pre": [],
+          "post": [],
+          "during": [
+            {
+              "cpu_percent": 18.6,
+              "available_bytes": 11800379392,
+              "all_disk_bytes_per_second": 491520.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 1.0,
+              "owned_cpu_percent_lower_bound": 4.097193022853783,
+              "working_set_sum_shared_pages_may_repeat": 20770816,
+              "private_sum": 2719744,
+              "process_io_transfer_not_device_io": [
+                {
+                  "pid": 43264,
+                  "created": 1794560183.6699357,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 20632,
+                  "created": 1794560183.7024963,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                }
+              ],
+              "foreign_cpu_estimate_upper_bound": 14.502806977146218
+            },
+            {
+              "cpu_percent": 18.0,
+              "available_bytes": 11802574848,
+              "all_disk_bytes_per_second": 450560.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 1.0,
+              "owned_cpu_percent_lower_bound": 4.1140634289379,
+              "working_set_sum_shared_pages_may_repeat": 29806592,
+              "private_sum": 4714496,
+              "process_io_transfer_not_device_io": [
+                {
+                  "pid": 43264,
+                  "created": 1794560183.6699357,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                },
+                {
+                  "pid": 20632,
+                  "created": 1794560183.7024963,
+                  "read_transfer_bytes": 0,
+                  "write_transfer_bytes": 0
+                }
+              ],
+              "foreign_cpu_estimate_upper_bound": 13.8859365710621
+            },
+            {
+              "cpu_percent": 11.9,
+              "available_bytes": 11815587840,
+              "all_disk_bytes_per_second": 5074944.0,
+              "seconds": 1,
+              "owned_cpu_seconds_delta_lower_bound": 0.0,
+              "owned_cpu_percent_lower_bound": 0.0,
+              "working_set_sum_shared_pages_may_repeat": 0,
+              "private_sum": 0,
+              "process_io_transfer_not_device_io": [],
+              "foreign_cpu_estimate_upper_bound": 11.9
+            }
+          ],
+          "stdout": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\adaptive-1794560183666130500.stdout",
+          "stderr": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\adaptive-1794560183666130500.stderr",
+          "stdout_sha256": "d0519298d138fa9c4a799b7d0bc3372a66dfd5f77a766922d49aee1cfadcaa0a",
+          "os_file_cache_bytes": null,
+          "physical_io_attribution": null,
+          "measurement": {
+            "backend": "native",
+            "count": 64,
+            "elapsed_including_verification_ns": 14617400,
+            "final": {
+              "physical": {
+                "authoritative_commit_ns": 0,
+                "budget_bytes": 67108864,
+                "budget_refusals": 0,
+                "build_commit_ns": 10479600,
+                "build_ns": 1713500,
+                "building": 0,
+                "charged_bytes": 110990,
+                "cleanup_ns": 0,
+                "cleanup_rows": 0,
+                "cost_admissions": 0,
+                "cost_evictions": 0,
+                "cost_probes": 0,
+                "cost_samples": 0,
+                "covering_reads": 115,
+                "enabled": true,
+                "entries_changed": 0,
+                "estimated_entry_ns": null,
+                "evictions": 0,
+                "maintenance_ns": 0,
+                "observed_commit_ns": null,
+                "ordered_reads": 115,
+                "policy": "work",
+                "ready": 2,
+                "retiring": 0,
+                "retry_holds": 0,
+                "rows_built": 512,
+                "rows_maintained": 0,
+                "secondary_reads": 0
+              },
+              "ram": {
+                "budget_bytes": 8388608,
+                "charged_bytes": 84842,
+                "enabled": true,
+                "evictions": 0,
+                "indexed_reads": 5,
+                "maintenance_entries_changed": 0,
+                "maintenance_rows_considered": 0,
+                "observed_patterns": 2,
+                "rejected_builds": 0,
+                "representations": 2,
+                "rows_collected": 512,
+                "successful_builds": 2
+              }
+            },
+            "first_service_ns": 425200,
+            "goal_complete": false,
+            "initial": {
+              "physical": {
+                "authoritative_commit_ns": 0,
+                "budget_bytes": 67108864,
+                "budget_refusals": 0,
+                "build_commit_ns": 0,
+                "build_ns": 0,
+                "building": 0,
+                "charged_bytes": 0,
+                "cleanup_ns": 0,
+                "cleanup_rows": 0,
+                "cost_admissions": 0,
+                "cost_evictions": 0,
+                "cost_probes": 0,
+                "cost_samples": 0,
+                "covering_reads": 0,
+                "enabled": true,
+                "entries_changed": 0,
+                "estimated_entry_ns": null,
+                "evictions": 0,
+                "maintenance_ns": 0,
+                "observed_commit_ns": null,
+                "ordered_reads": 0,
+                "policy": "work",
+                "ready": 0,
+                "retiring": 0,
+                "retry_holds": 0,
+                "rows_built": 0,
+                "rows_maintained": 0,
+                "secondary_reads": 0
+              },
+              "ram": {
+                "budget_bytes": 8388608,
+                "charged_bytes": 0,
+                "enabled": true,
+                "evictions": 0,
+                "indexed_reads": 0,
+                "maintenance_entries_changed": 0,
+                "maintenance_rows_considered": 0,
+                "observed_patterns": 0,
+                "rejected_builds": 0,
+                "representations": 0,
+                "rows_collected": 0,
+                "successful_builds": 0
+              }
+            },
+            "last_half_service_ns": {
+              "count": 32,
+              "max": 17300,
+              "p50": 16700,
+              "p95": 17200,
+              "p99": 17300
+            },
+            "mode": "adaptive",
+            "result_sha256": "87d8ce8aaf5c8fc49427594a8ae15f606b74cf3232beaab8a7183e62912bec63",
+            "scope": "single-caller direct API service probe; not offered-load capacity",
+            "service_ns": {
+              "count": 64,
+              "max": 3085800,
+              "p50": 17000,
+              "p95": 1970400,
+              "p99": 3085800
+            },
+            "sum_service_ns": 14536400,
+            "timing_valid_for_performance_claim": false
+          },
+          "eligible": false
+        }
+      ],
+      "eligible": false
+    }
+  ],
+  "sha256": {
+    ".scratch\\95-windows-calibration\\paired-read-assessment.py": "0ac14f8268b2ce7c42c898759ceb4f53f245b2ab90cb278b75c2d4097305f4ab",
+    ".scratch\\95-windows-calibration\\read_probe_setup.py": "93baca1a8e51be3358bca5c2d0fabdde29310028cde87d093c4103b5ea13c7e4",
+    ".scratch\\95-windows-calibration\\host_probe.py": "b36852da531dd7567ff138d543e42e10fa1aa945da82311b3f96b17074e5798e",
+    ".scratch\\95-windows-calibration\\read-assessment-protocol.json": "9a3de1129531d8d3d38af0a27ab57fc66b64d4f46eeee7b93d464ee275cfa2dc",
+    "target\\release\\flashdb-direct-read-probe.exe": "cab735016df05bf2e01fb7237ffb9ce89fa8a7d978e4058fab442067bd1450a9",
+    ".scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\case.json": "4cc358461c1cbac16a435fc334e4770eea68172030a704253382acc9bf5150af",
+    "C:\\Users\\Administrator\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\DLLs\\sqlite3.dll": "f2ebefe62ae2942eac4c5a31e777c674235a82fbe653ca465e59cd044d9f77de"
+  },
+  "sqlite_plan": [
+    [
+      1,
+      0,
+      0,
+      "MERGE (UNION ALL)"
+    ],
+    [
+      3,
+      1,
+      0,
+      "LEFT"
+    ],
+    [
+      6,
+      3,
+      0,
+      "MATERIALIZE fdb_r_0"
+    ],
+    [
+      9,
+      6,
+      0,
+      "CO-ROUTINE (subquery-6)"
+    ],
+    [
+      12,
+      9,
+      43,
+      "SEARCH d USING COVERING INDEX groups_tenant (tenant=?)"
+    ],
+    [
+      31,
+      6,
+      36,
+      "SCAN (subquery-6)"
+    ],
+    [
+      74,
+      3,
+      36,
+      "SCAN fdb_r_0"
+    ],
+    [
+      83,
+      3,
+      0,
+      "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    [
+      94,
+      1,
+      0,
+      "RIGHT"
+    ],
+    [
+      96,
+      94,
+      0,
+      "CO-ROUTINE fdb_r_1"
+    ],
+    [
+      99,
+      96,
+      0,
+      "CO-ROUTINE (subquery-7)"
+    ],
+    [
+      102,
+      99,
+      79,
+      "SEARCH d USING COVERING INDEX rows_group (group=?)"
+    ],
+    [
+      106,
+      99,
+      0,
+      "LIST SUBQUERY 2"
+    ],
+    [
+      109,
+      106,
+      216,
+      "SCAN p"
+    ],
+    [
+      129,
+      99,
+      0,
+      "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    [
+      145,
+      96,
+      62,
+      "SCAN (subquery-7)"
+    ],
+    [
+      184,
+      94,
+      62,
+      "SCAN fdb_r_1"
+    ],
+    [
+      194,
+      94,
+      0,
+      "USE TEMP B-TREE FOR ORDER BY"
+    ]
+  ],
+  "postgres_plan": [
+    {
+      "Plan": {
+        "Node Type": "Sort",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Startup Cost": 15.15,
+        "Total Cost": 15.17,
+        "Plan Rows": 8,
+        "Plan Width": 72,
+        "Disabled": false,
+        "Sort Key": [
+          "('groups'::text)",
+          "fdb_r_0.__fdb_ordinal"
+        ],
+        "Plans": [
+          {
+            "Node Type": "Limit",
+            "Parent Relationship": "InitPlan",
+            "Subplan Name": "CTE fdb_r_0",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 5.26,
+            "Total Cost": 5.32,
+            "Plan Rows": 4,
+            "Plan Width": 24,
+            "Disabled": false,
+            "Plans": [
+              {
+                "Node Type": "WindowAgg",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Startup Cost": 5.26,
+                "Total Cost": 5.32,
+                "Plan Rows": 4,
+                "Plan Width": 24,
+                "Disabled": false,
+                "Window": "w1 AS (ORDER BY d_1.\"group\", d_1._handle ROWS UNBOUNDED PRECEDING)",
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Startup Cost": 5.24,
+                    "Total Cost": 5.25,
+                    "Plan Rows": 4,
+                    "Plan Width": 16,
+                    "Disabled": false,
+                    "Sort Key": [
+                      "d_1.\"group\" NULLS FIRST",
+                      "d_1._handle"
+                    ],
+                    "Plans": [
+                      {
+                        "Node Type": "Seq Scan",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Relation Name": "Group",
+                        "Alias": "d_1",
+                        "Startup Cost": 0.0,
+                        "Total Cost": 5.2,
+                        "Plan Rows": 4,
+                        "Plan Width": 16,
+                        "Disabled": false,
+                        "Filter": "(tenant = 'T0'::text)"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "Node Type": "Append",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 0.0,
+            "Total Cost": 9.71,
+            "Plan Rows": 8,
+            "Plan Width": 72,
+            "Disabled": false,
+            "Subplans Removed": 0,
+            "Plans": [
+              {
+                "Node Type": "CTE Scan",
+                "Parent Relationship": "Member",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "CTE Name": "fdb_r_0",
+                "Alias": "fdb_r_0",
+                "Startup Cost": 0.0,
+                "Total Cost": 0.09,
+                "Plan Rows": 4,
+                "Plan Width": 72,
+                "Disabled": false
+              },
+              {
+                "Node Type": "Subquery Scan",
+                "Parent Relationship": "Member",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Alias": "fdb_r_1",
+                "Startup Cost": 9.47,
+                "Total Cost": 9.58,
+                "Plan Rows": 4,
+                "Plan Width": 72,
+                "Disabled": false,
+                "Plans": [
+                  {
+                    "Node Type": "Limit",
+                    "Parent Relationship": "Subquery",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Startup Cost": 9.47,
+                    "Total Cost": 9.53,
+                    "Plan Rows": 4,
+                    "Plan Width": 24,
+                    "Disabled": false,
+                    "Plans": [
+                      {
+                        "Node Type": "WindowAgg",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Startup Cost": 9.47,
+                        "Total Cost": 9.53,
+                        "Plan Rows": 4,
+                        "Plan Width": 24,
+                        "Disabled": false,
+                        "Window": "w1 AS (ORDER BY d.n, d._handle ROWS UNBOUNDED PRECEDING)",
+                        "Plans": [
+                          {
+                            "Node Type": "Sort",
+                            "Parent Relationship": "Outer",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Startup Cost": 9.45,
+                            "Total Cost": 9.46,
+                            "Plan Rows": 4,
+                            "Plan Width": 16,
+                            "Disabled": false,
+                            "Sort Key": [
+                              "d.n NULLS FIRST",
+                              "d._handle"
+                            ],
+                            "Plans": [
+                              {
+                                "Node Type": "Hash Join",
+                                "Parent Relationship": "Outer",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Join Type": "Semi",
+                                "Startup Cost": 0.13,
+                                "Total Cost": 9.41,
+                                "Plan Rows": 4,
+                                "Plan Width": 16,
+                                "Disabled": false,
+                                "Inner Unique": false,
+                                "Hash Cond": "(d.\"group\" = p.\"group\")",
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Parent Relationship": "Outer",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Relation Name": "Row",
+                                    "Alias": "d",
+                                    "Startup Cost": 0.0,
+                                    "Total Cost": 8.56,
+                                    "Plan Rows": 256,
+                                    "Plan Width": 24,
+                                    "Disabled": false
+                                  },
+                                  {
+                                    "Node Type": "Hash",
+                                    "Parent Relationship": "Inner",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Startup Cost": 0.08,
+                                    "Total Cost": 0.08,
+                                    "Plan Rows": 4,
+                                    "Plan Width": 8,
+                                    "Disabled": false,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "CTE Scan",
+                                        "Parent Relationship": "Outer",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "CTE Name": "fdb_r_0",
+                                        "Alias": "p",
+                                        "Startup Cost": 0.0,
+                                        "Total Cost": 0.08,
+                                        "Plan Rows": 4,
+                                        "Plan Width": 8,
+                                        "Disabled": false
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "setup_file_bytes": {
+    "native": 237568,
+    "sqlite": 4096,
+    "postgres_cluster_including_system_tables_and_wal": 41992813
+  },
+  "scheduler_control": {
+    "name": "noop",
+    "config": {
+      "backend": "noop",
+      "database": "",
+      "count": 64,
+      "case": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\case.json"
+    },
+    "exit_code": 0,
+    "pre": [],
+    "post": [],
+    "during": [
+      {
+        "cpu_percent": 27.2,
+        "available_bytes": 11597783040,
+        "all_disk_bytes_per_second": 1286144.0,
+        "seconds": 1,
+        "owned_cpu_seconds_delta_lower_bound": 1.015625,
+        "owned_cpu_percent_lower_bound": 4.146681753139159,
+        "working_set_sum_shared_pages_may_repeat": 20766720,
+        "private_sum": 2711552,
+        "process_io_transfer_not_device_io": [
+          {
+            "pid": 16240,
+            "created": 1794560158.8798375,
+            "read_transfer_bytes": 8879,
+            "write_transfer_bytes": 0
+          },
+          {
+            "pid": 24328,
+            "created": 1794560159.0584648,
+            "read_transfer_bytes": 0,
+            "write_transfer_bytes": 0
+          }
+        ],
+        "foreign_cpu_estimate_upper_bound": 23.05331824686084
+      },
+      {
+        "cpu_percent": 18.6,
+        "available_bytes": 11705389056,
+        "all_disk_bytes_per_second": 2501632.0,
+        "seconds": 1,
+        "owned_cpu_seconds_delta_lower_bound": 1.015625,
+        "owned_cpu_percent_lower_bound": 4.170348686722782,
+        "working_set_sum_shared_pages_may_repeat": 29802496,
+        "private_sum": 4726784,
+        "process_io_transfer_not_device_io": [
+          {
+            "pid": 16240,
+            "created": 1794560158.8798375,
+            "read_transfer_bytes": 8879,
+            "write_transfer_bytes": 0
+          },
+          {
+            "pid": 24328,
+            "created": 1794560159.0584648,
+            "read_transfer_bytes": 0,
+            "write_transfer_bytes": 0
+          }
+        ],
+        "foreign_cpu_estimate_upper_bound": 14.429651313277219
+      },
+      {
+        "cpu_percent": 18.8,
+        "available_bytes": 11704430592,
+        "all_disk_bytes_per_second": 1824256.0,
+        "seconds": 1,
+        "owned_cpu_seconds_delta_lower_bound": 0.0,
+        "owned_cpu_percent_lower_bound": 0.0,
+        "working_set_sum_shared_pages_may_repeat": 0,
+        "private_sum": 0,
+        "process_io_transfer_not_device_io": [],
+        "foreign_cpu_estimate_upper_bound": 18.8
+      }
+    ],
+    "stdout": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\noop-1794560157494181800.stdout",
+    "stderr": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794560113289906800\\noop-1794560157494181800.stderr",
+    "stdout_sha256": "bf3e1f3cc81d05ddd41ae7bb19d77c289afdd4a32119c3d114efc8e6d1bccec3",
+    "os_file_cache_bytes": null,
+    "physical_io_attribution": null,
+    "measurement": {
+      "backend": "noop",
+      "count": 64,
+      "elapsed_including_verification_ns": 65500,
+      "first_service_ns": 1500,
+      "goal_complete": false,
+      "last_half_service_ns": {
+        "count": 32,
+        "max": 400,
+        "p50": 400,
+        "p95": 400,
+        "p99": 400
+      },
+      "mode": "",
+      "result_sha256": "87d8ce8aaf5c8fc49427594a8ae15f606b74cf3232beaab8a7183e62912bec63",
+      "scope": "single-caller direct API service probe; not offered-load capacity",
+      "service_ns": {
+        "count": 64,
+        "max": 1500,
+        "p50": 400,
+        "p95": 600,
+        "p99": 1500
+      },
+      "sum_service_ns": 28800,
+      "timing_valid_for_performance_claim": false
+    },
+    "eligible": false
+  },
+  "complete": true,
+  "assessment_eligible": false
+}

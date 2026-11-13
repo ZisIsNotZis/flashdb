@@ -1,0 +1,1 @@
+{"version": 1, "entities": {"E": {"fields": {"n": {"type": "integer"}, "g": {"type": "integer"}, "cold": {"type": "text"}}, "unique": {"n": ["n"]}}}}

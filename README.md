@@ -20,7 +20,7 @@ remaining boundaries are explicit in [the interface contract](docs/7_INTERFACE.m
 
 ## Native Windows development (2026-11-13)
 
-The current source-fingerprinted native workspace check passed **420 tests** with one build job
+The current source-fingerprinted native workspace check passed **422 tests** with one build job
 and one test thread. A 256 MiB live-payload instance, eight times its explicit page-cache budget,
 survived growth, deletion/regrowth, hot replacement and termination after acknowledgement.
 Sampled private memory peaked at 47.3 MB; OS file cache was not measured. These establish the
@@ -29,6 +29,12 @@ Rust/Cargo 1.99.1 and native PostgreSQL 18.6 live in user storage under
 `%LOCALAPPDATA%/flashdb/tools`; no WSL or system service is needed.
 [Current evidence](.scratch/95-windows-calibration/issues.md),
 [tooling reproduction](.scratch/94-native-platform/issues.md).
+
+The same source also passed 203 selected tests under an actual Linux kernel, with both static
+CLIs running the business example. A Windows-created learned layout opened, changed and reopened
+correctly there; Cost mode discarded foreign pricing and rebuilt from local observations. This
+used a one-CPU, 1 GiB software-emulated guest with RAM-backed files: runtime/data compatibility
+evidence, not Linux device durability or performance.
 
 The first whole-intent read example asks for a customer's orders, all associated movements,
 and the matching `(sku,loc)` inventory in one request. It supports named dependencies,

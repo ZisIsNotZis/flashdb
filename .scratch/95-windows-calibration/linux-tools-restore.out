@@ -1,0 +1,6 @@
+verified 7zr.exe
+verified 7z2606-x64.exe
+verified qemu-w64-setup-20260811.exe
+verified alpine-virt-3.24.4-x86_64.iso
+verified alpine-minirootfs-3.24.4-x86_64.tar.gz
+{"root": "C:\\Users\\Administrator\\AppData\\Local\\flashdb\\tools\\linux-runtime", "qemu": "QEMU emulator version 11.1.0 (v11.1.0-12130-ge470268ff4)\r\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers\r\n"}

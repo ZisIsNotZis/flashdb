@@ -30,7 +30,11 @@ work to forecast construction, resets stale rent when a better ordinary path app
 charges construction and maintenance against bounded credit. Unused or measured-slower layouts
 can retire; failed/refused patterns back off with bounded history. No correctness decision
 depends on these forecasts. Cost evidence is local to OS/architecture/build/machine identity;
-foreign evidence is discarded without discarding valid physical data. Decoded/projected byte
+foreign cost evidence is discarded while valid physical data remains usable by Work control.
+Explicitly selecting Cost retires layouts without compatible investment evidence (including
+Work-built and migrated layouts), then requires new native observations to fund rebuilding.
+This avoids uncharged maintenance after a policy/platform transition. Ordinary point/primary
+reads alone do not trigger an unknown-cost probe. Decoded/projected byte
 counters are logical work, not physical device or OS-cache traffic. This policy has functional
 lifecycle proof; full net-benefit comparisons remain pending, so it is not the default.
 
@@ -49,9 +53,9 @@ unbackpressured network arrival stream; the JSONL transport remains a single cal
 no-op transaction teardown and is not a device-fsync measurement. Policy changes reset these
 advisory observations. Per-request logical poststates and durable-prefix/unknown-suffix failure
 semantics remain the batch contract; no result is acknowledged before its group is durable.
-The full source-fingerprinted native workspace check passed 420 tests, including cross-backend
+The full source-fingerprinted native workspace check passed 422 tests, including cross-backend
 batch/failure/reopen and actual lazy-constraint-table cases (ticket 95,
-`workspace-grouping-constraints.json`). No throughput
+`workspace-cost-migration.json`). No throughput
 benefit is claimed from a changed group count alone.
 
 ## Current executable read slice (2026-11-12)

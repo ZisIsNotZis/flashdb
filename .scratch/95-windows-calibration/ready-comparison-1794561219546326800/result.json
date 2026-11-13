@@ -1,0 +1,2396 @@
+{
+  "scope": "Ready-batch whole-business service assessment; not offered-load server capacity",
+  "goal_complete": false,
+  "functional_only": true,
+  "protocol": {
+    "scope": "Ready-batch whole-business service assessment; not offered-load server capacity",
+    "version": 1,
+    "repetitions": 3,
+    "seed": 951114,
+    "arms": [
+      "native-fixed16",
+      "native-adaptive",
+      "sqlite",
+      "postgres"
+    ],
+    "phases": [
+      {
+        "batch": 1,
+        "calls": 128
+      },
+      {
+        "batch": 4,
+        "calls": 64
+      },
+      {
+        "batch": 64,
+        "calls": 16
+      },
+      {
+        "batch": 256,
+        "calls": 8
+      },
+      {
+        "batch": 1,
+        "calls": 128
+      }
+    ],
+    "semantics": "Stored prices, repeated SKU, checked totals, guard rollback plus original-state fallback, references and per-request returning. Every 16th request deliberately misses stock late. Opaque IDs are normalized; complete final business state is checked independently.",
+    "native": "Bounded B-tree with ordinary constraints and default RAM learning; disk adaptation disabled in both grouping controls to isolate ready grouping. Single JSONL batch per ready call, no future-fill wait.",
+    "sql": "Ordinary tables/keys/FK; SQLite explicit BEGIN IMMEDIATE around each ready batch, WAL FULL/default autocheckpoint. PG one server-side function per intent inside one ready-batch transaction, prepared pipeline with one sync at batch boundary. No per-line network round trips.",
+    "measurement": "Measure complete ready-call acknowledgement latency without dividing it into fictitious per-request latency. Report amortized service/request and batch p50/p99 separately; whole phase includes client result verification as an additional total. Singleton phases before/after bulk detect latency tradeoffs.",
+    "host": "Same fresh quiet-start/pre-arm/immediate-post rules as the read protocol; record during-arm CPU/memory/device traffic, estimate foreign CPU after subtracting observed owned processes. Device I/O remains unattributed; no universal efficiency claim.",
+    "invalid": "Keep every raw block; repeat the whole four-arm block up to three attempts, never select individual winners."
+  },
+  "root": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\ready-comparison-1794561219546326800",
+  "blocks": [
+    {
+      "repetition": 0,
+      "attempt": 0,
+      "quiet_start": [],
+      "arms": [
+        {
+          "name": "postgres",
+          "setup_ns": 3184024600,
+          "pre": [],
+          "post": [],
+          "during": [
+            {
+              "cpu_percent": 77.2,
+              "available_bytes": 12456960000,
+              "all_disk_bytes_per_second": 3712512.0,
+              "seconds": 1,
+              "owned_cpu_percent_lower_bound": 0.22520515072043837,
+              "working_set_sum_shared_pages_may_repeat": 401555456,
+              "private_sum": 89137152,
+              "foreign_cpu_estimate_upper_bound": 76.97479484927956
+            }
+          ],
+          "initial": {
+            "server_version": "18.6",
+            "fsync": "on",
+            "synchronous_commit": "on",
+            "shared_buffers": "128MB",
+            "work_mem": "4MB"
+          },
+          "final": {
+            "server_version": "18.6",
+            "fsync": "on",
+            "synchronous_commit": "on",
+            "shared_buffers": "128MB",
+            "work_mem": "4MB"
+          },
+          "phases": [
+            {
+              "phase": {
+                "batch": 1,
+                "calls": 4
+              },
+              "acknowledged_requests": 4,
+              "batch_ack_ns": {
+                "p50": 686100,
+                "p99": 5371700,
+                "max": 5371700
+              },
+              "sum_service_ns": 7644200,
+              "amortized_service_ns_per_request": 1911050.0,
+              "elapsed_including_verification_ns": 7712100,
+              "durability_groups": 4,
+              "diagnostics": {
+                "server_version": "18.6",
+                "fsync": "on",
+                "synchronous_commit": "on",
+                "shared_buffers": "128MB",
+                "work_mem": "4MB"
+              }
+            },
+            {
+              "phase": {
+                "batch": 4,
+                "calls": 2
+              },
+              "acknowledged_requests": 8,
+              "batch_ack_ns": {
+                "p50": 1068200,
+                "p99": 1904700,
+                "max": 1904700
+              },
+              "sum_service_ns": 2972900,
+              "amortized_service_ns_per_request": 371612.5,
+              "elapsed_including_verification_ns": 3038600,
+              "durability_groups": 2,
+              "diagnostics": {
+                "server_version": "18.6",
+                "fsync": "on",
+                "synchronous_commit": "on",
+                "shared_buffers": "128MB",
+                "work_mem": "4MB"
+              }
+            },
+            {
+              "phase": {
+                "batch": 32,
+                "calls": 2
+              },
+              "acknowledged_requests": 64,
+              "batch_ack_ns": {
+                "p50": 5150100,
+                "p99": 6627800,
+                "max": 6627800
+              },
+              "sum_service_ns": 11777900,
+              "amortized_service_ns_per_request": 184029.6875,
+              "elapsed_including_verification_ns": 11947200,
+              "durability_groups": 2,
+              "diagnostics": {
+                "server_version": "18.6",
+                "fsync": "on",
+                "synchronous_commit": "on",
+                "shared_buffers": "128MB",
+                "work_mem": "4MB"
+              }
+            },
+            {
+              "phase": {
+                "batch": 1,
+                "calls": 4
+              },
+              "acknowledged_requests": 4,
+              "batch_ack_ns": {
+                "p50": 565900,
+                "p99": 657000,
+                "max": 657000
+              },
+              "sum_service_ns": 2308900,
+              "amortized_service_ns_per_request": 577225.0,
+              "elapsed_including_verification_ns": 2366300,
+              "durability_groups": 4,
+              "diagnostics": {
+                "server_version": "18.6",
+                "fsync": "on",
+                "synchronous_commit": "on",
+                "shared_buffers": "128MB",
+                "work_mem": "4MB"
+              }
+            }
+          ],
+          "result_sha256": "dc39754a65324733412bcac007cd2d21ae00be6b3d4a89c45ac38dccdf8bfa19",
+          "final_state_sha256": "d03b88078e691c49b56db7a55277edc68c435ba24903655abba9cd75d636e23c",
+          "os_file_cache_bytes": null,
+          "physical_io_attribution": null,
+          "eligible": false
+        },
+        {
+          "name": "native-fixed16",
+          "setup_ns": 43258869700,
+          "pre": [],
+          "post": [],
+          "during": [
+            {
+              "cpu_percent": 75.8,
+              "available_bytes": 12254920704,
+              "all_disk_bytes_per_second": 2998272.0,
+              "seconds": 1,
+              "owned_cpu_percent_lower_bound": 0.12218911086257993,
+              "working_set_sum_shared_pages_may_repeat": 76013568,
+              "private_sum": 38293504,
+              "foreign_cpu_estimate_upper_bound": 75.67781088913742
+            }
+          ],
+          "initial": {
+            "adaptation": {
+              "budget_bytes": 8388608,
+              "charged_bytes": 0,
+              "enabled": true,
+              "evictions": 0,
+              "indexed_reads": 0,
+              "maintenance_entries_changed": 0,
+              "maintenance_rows_considered": 0,
+              "observed_patterns": 0,
+              "rejected_builds": 0,
+              "representations": 0,
+              "rows_collected": 0,
+              "successful_builds": 0
+            },
+            "grouping": {
+              "estimated_ready_mean": 1.0,
+              "idle_resets": 0,
+              "last_group_limit": null,
+              "observed_call_gap_ns": null,
+              "observed_calls": 0,
+              "observed_group_end_ns": null,
+              "observed_requests": 0,
+              "observed_stage_ns": null,
+              "policy": "fixed16"
+            },
+            "maintenance": {
+              "backend": "btree",
+              "checkpoint_trigger_bytes": 67108864,
+              "checkpoints": 0,
+              "retained_wal_bytes": 0,
+              "rotations": 0,
+              "serving_entries": 0
+            },
+            "physical": {
+              "authoritative_commit_ns": 2214600,
+              "budget_bytes": 67108864,
+              "budget_refusals": 0,
+              "build_commit_ns": 0,
+              "build_ns": 0,
+              "building": 0,
+              "charged_bytes": 0,
+              "cleanup_ns": 0,
+              "cleanup_rows": 0,
+              "cost_admissions": 0,
+              "cost_evictions": 0,
+              "cost_probes": 0,
+              "cost_samples": 0,
+              "covering_reads": 0,
+              "enabled": false,
+              "entries_changed": 0,
+              "estimated_entry_ns": null,
+              "evictions": 0,
+              "maintenance_ns": 0,
+              "observed_commit_ns": null,
+              "ordered_reads": 0,
+              "policy": "work",
+              "ready": 0,
+              "retiring": 0,
+              "retry_holds": 0,
+              "rows_built": 0,
+              "rows_maintained": 0,
+              "secondary_reads": 0
+            },
+            "revision": 2,
+            "schema": {
+              "entities": {
+                "Line": {
+                  "fields": {
+                    "line_no": {
+                      "nullable": false,
+                      "type": "integer"
+                    },
+                    "order_ref": {
+                      "nullable": false,
+                      "target": "Order",
+                      "type": "reference"
+                    },
+                    "qty": {
+                      "nullable": false,
+                      "type": "integer"
+                    },
+                    "sku": {
+                      "nullable": false,
+                      "type": "text"
+                    },
+                    "total": {
+                      "nullable": false,
+                      "type": "integer"
+                    },
+                    "unit_price": {
+                      "nullable": false,
+                      "type": "integer"
+                    }
+                  },
+                  "unique": {
+                    "order_line": [
+                      "order_ref",
+                      "line_no"
+                    ]
+                  }
+                },
+                "Order": {
+                  "fields": {
+                    "order_no": {
+                      "nullable": false,
+                      "type": "text"
+                    },
+                    "total": {
+                      "nullable": false,
+                      "type": "integer"
+                    }
+                  },
+                  "unique": {
+                    "order_no": [
+                      "order_no"
+                    ]
+                  }
+                },
+                "Product": {
+                  "fields": {
+                    "price": {
+                      "nullable": false,
+                      "type": "integer"
+                    },
+                    "sku": {
+                      "nullable": false,
+                      "type": "text"
+                    },
+                    "stock": {
+                      "nullable": false,
+                      "type": "integer"
+                    }
+                  },
+                  "unique": {
+                    "sku": [
+                      "sku"
+                    ]
+                  }
+                },
+                "Rejected": {
+                  "fields": {
+                    "order_no": {
+                      "nullable": false,
+                      "type": "text"
+                    },
+                    "stock_seen": {
+                      "nullable": false,
+                      "type": "integer"
+                    }
+                  },
+                  "unique": {}
+                }
+              },
+              "version": 1
+            }
+          },
+          "final": {
+            "adaptation": {
+              "budget_bytes": 8388608,
+              "charged_bytes": 37047,
+              "enabled": true,
+              "evictions": 0,
+              "indexed_reads": 52,
+              "maintenance_entries_changed": 156,
+              "maintenance_rows_considered": 156,
+              "observed_patterns": 1,
+              "rejected_builds": 0,
+              "representations": 1,
+              "rows_collected": 69,
+              "successful_builds": 1
+            },
+            "grouping": {
+              "estimated_ready_mean": 1.0,
+              "idle_resets": 0,
+              "last_group_limit": null,
+              "observed_call_gap_ns": null,
+              "observed_calls": 0,
+              "observed_group_end_ns": null,
+              "observed_requests": 0,
+              "observed_stage_ns": null,
+              "policy": "fixed16"
+            },
+            "maintenance": {
+              "backend": "btree",
+              "checkpoint_trigger_bytes": 67108864,
+              "checkpoints": 0,
+              "retained_wal_bytes": 0,
+              "rotations": 0,
+              "serving_entries": 0
+            },
+            "physical": {
+              "authoritative_commit_ns": 24270400,
+              "budget_bytes": 67108864,
+              "budget_refusals": 0,
+              "build_commit_ns": 0,
+              "build_ns": 0,
+              "building": 0,
+              "charged_bytes": 0,
+              "cleanup_ns": 0,
+              "cleanup_rows": 0,
+              "cost_admissions": 0,
+              "cost_evictions": 0,
+              "cost_probes": 0,
+              "cost_samples": 0,
+              "covering_reads": 0,
+              "enabled": false,
+              "entries_changed": 0,
+              "estimated_entry_ns": null,
+              "evictions": 0,
+              "maintenance_ns": 0,
+              "observed_commit_ns": null,
+              "ordered_reads": 0,
+              "policy": "work",
+              "ready": 0,
+              "retiring": 0,
+              "retry_holds": 0,
+              "rows_built": 0,
+              "rows_maintained": 0,
+              "secondary_reads": 0
+            },
+            "revision": 82,
+            "schema": {
+              "entities": {
+                "Line": {
+                  "fields": {
+                    "line_no": {
+                      "nullable": false,
+                      "type": "integer"
+                    },
+                    "order_ref": {
+                      "nullable": false,
+                      "target": "Order",
+                      "type": "reference"
+                    },
+                    "qty": {
+                      "nullable": false,
+                      "type": "integer"
+                    },
+                    "sku": {
+                      "nullable": false,
+                      "type": "text"
+                    },
+                    "total": {
+                      "nullable": false,
+                      "type": "integer"
+                    },
+                    "unit_price": {
+                      "nullable": false,
+                      "type": "integer"
+                    }
+                  },
+                  "unique": {
+                    "order_line": [
+                      "order_ref",
+                      "line_no"
+                    ]
+                  }
+                },
+                "Order": {
+                  "fields": {
+                    "order_no": {
+                      "nullable": false,
+                      "type": "text"
+                    },
+                    "total": {
+                      "nullable": false,
+                      "type": "integer"
+                    }
+                  },
+                  "unique": {
+                    "order_no": [
+                      "order_no"
+                    ]
+                  }
+                },
+                "Product": {
+                  "fields": {
+                    "price": {
+                      "nullable": false,
+                      "type": "integer"
+                    },
+                    "sku": {
+                      "nullable": false,
+                      "type": "text"
+                    },
+                    "stock": {
+                      "nullable": false,
+                      "type": "integer"
+                    }
+                  },
+                  "unique": {
+                    "sku": [
+                      "sku"
+                    ]
+                  }
+                },
+                "Rejected": {
+                  "fields": {
+                    "order_no": {
+                      "nullable": false,
+                      "type": "text"
+                    },
+                    "stock_seen": {
+                      "nullable": false,
+                      "type": "integer"
+                    }
+                  },
+                  "unique": {}
+                }
+              },
+              "version": 1
+            }
+          },
+          "phases": [
+            {
+              "phase": {
+                "batch": 1,
+                "calls": 4
+              },
+              "acknowledged_requests": 4,
+              "batch_ack_ns": {
+                "p50": 1880700,
+                "p99": 2207800,
+                "max": 2207800
+              },
+              "sum_service_ns": 7736900,
+              "amortized_service_ns_per_request": 1934225.0,
+              "elapsed_including_verification_ns": 7881400,
+              "durability_groups": 4,
+              "diagnostics": {
+                "adaptation": {
+                  "budget_bytes": 8388608,
+                  "charged_bytes": 0,
+                  "enabled": true,
+                  "evictions": 0,
+                  "indexed_reads": 0,
+                  "maintenance_entries_changed": 0,
+                  "maintenance_rows_considered": 0,
+                  "observed_patterns": 1,
+                  "rejected_builds": 0,
+                  "representations": 0,
+                  "rows_collected": 0,
+                  "successful_builds": 0
+                },
+                "grouping": {
+                  "estimated_ready_mean": 1.0,
+                  "idle_resets": 0,
+                  "last_group_limit": null,
+                  "observed_call_gap_ns": null,
+                  "observed_calls": 0,
+                  "observed_group_end_ns": null,
+                  "observed_requests": 0,
+                  "observed_stage_ns": null,
+                  "policy": "fixed16"
+                },
+                "maintenance": {
+                  "backend": "btree",
+                  "checkpoint_trigger_bytes": 67108864,
+                  "checkpoints": 0,
+                  "retained_wal_bytes": 0,
+                  "rotations": 0,
+                  "serving_entries": 0
+                },
+                "physical": {
+                  "authoritative_commit_ns": 8294700,
+                  "budget_bytes": 67108864,
+                  "budget_refusals": 0,
+                  "build_commit_ns": 0,
+                  "build_ns": 0,
+                  "building": 0,
+                  "charged_bytes": 0,
+                  "cleanup_ns": 0,
+                  "cleanup_rows": 0,
+                  "cost_admissions": 0,
+                  "cost_evictions": 0,
+                  "cost_probes": 0,
+                  "cost_samples": 0,
+                  "covering_reads": 0,
+                  "enabled": false,
+                  "entries_changed": 0,
+                  "estimated_entry_ns": null,
+                  "evictions": 0,
+                  "maintenance_ns": 0,
+                  "observed_commit_ns": null,
+                  "ordered_reads": 0,
+                  "policy": "work",
+                  "ready": 0,
+                  "retiring": 0,
+                  "retry_holds": 0,
+                  "rows_built": 0,
+                  "rows_maintained": 0,
+                  "secondary_reads": 0
+                },
+                "revision": 6,
+                "schema": {
+                  "entities": {
+                    "Line": {
+                      "fields": {
+                        "line_no": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "order_ref": {
+                          "nullable": false,
+                          "target": "Order",
+                          "type": "reference"
+                        },
+                        "qty": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "sku": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "total": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "unit_price": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "order_line": [
+                          "order_ref",
+                          "line_no"
+                        ]
+                      }
+                    },
+                    "Order": {
+                      "fields": {
+                        "order_no": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "total": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "order_no": [
+                          "order_no"
+                        ]
+                      }
+                    },
+                    "Product": {
+                      "fields": {
+                        "price": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "sku": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "stock": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "sku": [
+                          "sku"
+                        ]
+                      }
+                    },
+                    "Rejected": {
+                      "fields": {
+                        "order_no": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "stock_seen": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {}
+                    }
+                  },
+                  "version": 1
+                }
+              }
+            },
+            {
+              "phase": {
+                "batch": 4,
+                "calls": 2
+              },
+              "acknowledged_requests": 8,
+              "batch_ack_ns": {
+                "p50": 2228300,
+                "p99": 2321100,
+                "max": 2321100
+              },
+              "sum_service_ns": 4549400,
+              "amortized_service_ns_per_request": 568675.0,
+              "elapsed_including_verification_ns": 4611700,
+              "durability_groups": 2,
+              "diagnostics": {
+                "adaptation": {
+                  "budget_bytes": 8388608,
+                  "charged_bytes": 0,
+                  "enabled": true,
+                  "evictions": 0,
+                  "indexed_reads": 0,
+                  "maintenance_entries_changed": 0,
+                  "maintenance_rows_considered": 0,
+                  "observed_patterns": 1,
+                  "rejected_builds": 0,
+                  "representations": 0,
+                  "rows_collected": 0,
+                  "successful_builds": 0
+                },
+                "grouping": {
+                  "estimated_ready_mean": 1.0,
+                  "idle_resets": 0,
+                  "last_group_limit": null,
+                  "observed_call_gap_ns": null,
+                  "observed_calls": 0,
+                  "observed_group_end_ns": null,
+                  "observed_requests": 0,
+                  "observed_stage_ns": null,
+                  "policy": "fixed16"
+                },
+                "maintenance": {
+                  "backend": "btree",
+                  "checkpoint_trigger_bytes": 67108864,
+                  "checkpoints": 0,
+                  "retained_wal_bytes": 0,
+                  "rotations": 0,
+                  "serving_entries": 0
+                },
+                "physical": {
+                  "authoritative_commit_ns": 11222900,
+                  "budget_bytes": 67108864,
+                  "budget_refusals": 0,
+                  "build_commit_ns": 0,
+                  "build_ns": 0,
+                  "building": 0,
+                  "charged_bytes": 0,
+                  "cleanup_ns": 0,
+                  "cleanup_rows": 0,
+                  "cost_admissions": 0,
+                  "cost_evictions": 0,
+                  "cost_probes": 0,
+                  "cost_samples": 0,
+                  "covering_reads": 0,
+                  "enabled": false,
+                  "entries_changed": 0,
+                  "estimated_entry_ns": null,
+                  "evictions": 0,
+                  "maintenance_ns": 0,
+                  "observed_commit_ns": null,
+                  "ordered_reads": 0,
+                  "policy": "work",
+                  "ready": 0,
+                  "retiring": 0,
+                  "retry_holds": 0,
+                  "rows_built": 0,
+                  "rows_maintained": 0,
+                  "secondary_reads": 0
+                },
+                "revision": 14,
+                "schema": {
+                  "entities": {
+                    "Line": {
+                      "fields": {
+                        "line_no": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "order_ref": {
+                          "nullable": false,
+                          "target": "Order",
+                          "type": "reference"
+                        },
+                        "qty": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "sku": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "total": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "unit_price": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "order_line": [
+                          "order_ref",
+                          "line_no"
+                        ]
+                      }
+                    },
+                    "Order": {
+                      "fields": {
+                        "order_no": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "total": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "order_no": [
+                          "order_no"
+                        ]
+                      }
+                    },
+                    "Product": {
+                      "fields": {
+                        "price": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "sku": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "stock": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "sku": [
+                          "sku"
+                        ]
+                      }
+                    },
+                    "Rejected": {
+                      "fields": {
+                        "order_no": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "stock_seen": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {}
+                    }
+                  },
+                  "version": 1
+                }
+              }
+            },
+            {
+              "phase": {
+                "batch": 32,
+                "calls": 2
+              },
+              "acknowledged_requests": 64,
+              "batch_ack_ns": {
+                "p50": 8829300,
+                "p99": 9799400,
+                "max": 9799400
+              },
+              "sum_service_ns": 18628700,
+              "amortized_service_ns_per_request": 291073.4375,
+              "elapsed_including_verification_ns": 18892900,
+              "durability_groups": 4,
+              "diagnostics": {
+                "adaptation": {
+                  "budget_bytes": 8388608,
+                  "charged_bytes": 35562,
+                  "enabled": true,
+                  "evictions": 0,
+                  "indexed_reads": 49,
+                  "maintenance_entries_changed": 147,
+                  "maintenance_rows_considered": 147,
+                  "observed_patterns": 1,
+                  "rejected_builds": 0,
+                  "representations": 1,
+                  "rows_collected": 69,
+                  "successful_builds": 1
+                },
+                "grouping": {
+                  "estimated_ready_mean": 1.0,
+                  "idle_resets": 0,
+                  "last_group_limit": null,
+                  "observed_call_gap_ns": null,
+                  "observed_calls": 0,
+                  "observed_group_end_ns": null,
+                  "observed_requests": 0,
+                  "observed_stage_ns": null,
+                  "policy": "fixed16"
+                },
+                "maintenance": {
+                  "backend": "btree",
+                  "checkpoint_trigger_bytes": 67108864,
+                  "checkpoints": 0,
+                  "retained_wal_bytes": 0,
+                  "rotations": 0,
+                  "serving_entries": 0
+                },
+                "physical": {
+                  "authoritative_commit_ns": 17420700,
+                  "budget_bytes": 67108864,
+                  "budget_refusals": 0,
+                  "build_commit_ns": 0,
+                  "build_ns": 0,
+                  "building": 0,
+                  "charged_bytes": 0,
+                  "cleanup_ns": 0,
+                  "cleanup_rows": 0,
+                  "cost_admissions": 0,
+                  "cost_evictions": 0,
+                  "cost_probes": 0,
+                  "cost_samples": 0,
+                  "covering_reads": 0,
+                  "enabled": false,
+                  "entries_changed": 0,
+                  "estimated_entry_ns": null,
+                  "evictions": 0,
+                  "maintenance_ns": 0,
+                  "observed_commit_ns": null,
+                  "ordered_reads": 0,
+                  "policy": "work",
+                  "ready": 0,
+                  "retiring": 0,
+                  "retry_holds": 0,
+                  "rows_built": 0,
+                  "rows_maintained": 0,
+                  "secondary_reads": 0
+                },
+                "revision": 78,
+                "schema": {
+                  "entities": {
+                    "Line": {
+                      "fields": {
+                        "line_no": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "order_ref": {
+                          "nullable": false,
+                          "target": "Order",
+                          "type": "reference"
+                        },
+                        "qty": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "sku": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "total": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "unit_price": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "order_line": [
+                          "order_ref",
+                          "line_no"
+                        ]
+                      }
+                    },
+                    "Order": {
+                      "fields": {
+                        "order_no": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "total": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "order_no": [
+                          "order_no"
+                        ]
+                      }
+                    },
+                    "Product": {
+                      "fields": {
+                        "price": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "sku": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "stock": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "sku": [
+                          "sku"
+                        ]
+                      }
+                    },
+                    "Rejected": {
+                      "fields": {
+                        "order_no": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "stock_seen": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {}
+                    }
+                  },
+                  "version": 1
+                }
+              }
+            },
+            {
+              "phase": {
+                "batch": 1,
+                "calls": 4
+              },
+              "acknowledged_requests": 4,
+              "batch_ack_ns": {
+                "p50": 1982000,
+                "p99": 2497900,
+                "max": 2497900
+              },
+              "sum_service_ns": 8205700,
+              "amortized_service_ns_per_request": 2051425.0,
+              "elapsed_including_verification_ns": 8291800,
+              "durability_groups": 4,
+              "diagnostics": {
+                "adaptation": {
+                  "budget_bytes": 8388608,
+                  "charged_bytes": 37047,
+                  "enabled": true,
+                  "evictions": 0,
+                  "indexed_reads": 52,
+                  "maintenance_entries_changed": 156,
+                  "maintenance_rows_considered": 156,
+                  "observed_patterns": 1,
+                  "rejected_builds": 0,
+                  "representations": 1,
+                  "rows_collected": 69,
+                  "successful_builds": 1
+                },
+                "grouping": {
+                  "estimated_ready_mean": 1.0,
+                  "idle_resets": 0,
+                  "last_group_limit": null,
+                  "observed_call_gap_ns": null,
+                  "observed_calls": 0,
+                  "observed_group_end_ns": null,
+                  "observed_requests": 0,
+                  "observed_stage_ns": null,
+                  "policy": "fixed16"
+                },
+                "maintenance": {
+                  "backend": "btree",
+                  "checkpoint_trigger_bytes": 67108864,
+                  "checkpoints": 0,
+                  "retained_wal_bytes": 0,
+                  "rotations": 0,
+                  "serving_entries": 0
+                },
+                "physical": {
+                  "authoritative_commit_ns": 24270400,
+                  "budget_bytes": 67108864,
+                  "budget_refusals": 0,
+                  "build_commit_ns": 0,
+                  "build_ns": 0,
+                  "building": 0,
+                  "charged_bytes": 0,
+                  "cleanup_ns": 0,
+                  "cleanup_rows": 0,
+                  "cost_admissions": 0,
+                  "cost_evictions": 0,
+                  "cost_probes": 0,
+                  "cost_samples": 0,
+                  "covering_reads": 0,
+                  "enabled": false,
+                  "entries_changed": 0,
+                  "estimated_entry_ns": null,
+                  "evictions": 0,
+                  "maintenance_ns": 0,
+                  "observed_commit_ns": null,
+                  "ordered_reads": 0,
+                  "policy": "work",
+                  "ready": 0,
+                  "retiring": 0,
+                  "retry_holds": 0,
+                  "rows_built": 0,
+                  "rows_maintained": 0,
+                  "secondary_reads": 0
+                },
+                "revision": 82,
+                "schema": {
+                  "entities": {
+                    "Line": {
+                      "fields": {
+                        "line_no": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "order_ref": {
+                          "nullable": false,
+                          "target": "Order",
+                          "type": "reference"
+                        },
+                        "qty": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "sku": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "total": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "unit_price": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "order_line": [
+                          "order_ref",
+                          "line_no"
+                        ]
+                      }
+                    },
+                    "Order": {
+                      "fields": {
+                        "order_no": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "total": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "order_no": [
+                          "order_no"
+                        ]
+                      }
+                    },
+                    "Product": {
+                      "fields": {
+                        "price": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "sku": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "stock": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "sku": [
+                          "sku"
+                        ]
+                      }
+                    },
+                    "Rejected": {
+                      "fields": {
+                        "order_no": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "stock_seen": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {}
+                    }
+                  },
+                  "version": 1
+                }
+              }
+            }
+          ],
+          "result_sha256": "dc39754a65324733412bcac007cd2d21ae00be6b3d4a89c45ac38dccdf8bfa19",
+          "final_state_sha256": "d03b88078e691c49b56db7a55277edc68c435ba24903655abba9cd75d636e23c",
+          "os_file_cache_bytes": null,
+          "physical_io_attribution": null,
+          "eligible": false
+        },
+        {
+          "name": "sqlite",
+          "setup_ns": 119340800,
+          "pre": [],
+          "post": [],
+          "during": [
+            {
+              "cpu_percent": 100.0,
+              "available_bytes": 12373635072,
+              "all_disk_bytes_per_second": 2310144.0,
+              "seconds": 1,
+              "owned_cpu_percent_lower_bound": 0.15905010379850912,
+              "working_set_sum_shared_pages_may_repeat": 47448064,
+              "private_sum": 32075776,
+              "foreign_cpu_estimate_upper_bound": 99.8409498962015
+            }
+          ],
+          "initial": {
+            "journal_mode": "wal",
+            "synchronous": 2,
+            "foreign_keys": 1,
+            "wal_autocheckpoint": 1000,
+            "cache_size": -32768
+          },
+          "final": {
+            "journal_mode": "wal",
+            "synchronous": 2,
+            "foreign_keys": 1,
+            "wal_autocheckpoint": 1000,
+            "cache_size": -32768
+          },
+          "phases": [
+            {
+              "phase": {
+                "batch": 1,
+                "calls": 4
+              },
+              "acknowledged_requests": 4,
+              "batch_ack_ns": {
+                "p50": 746100,
+                "p99": 33648000,
+                "max": 33648000
+              },
+              "sum_service_ns": 35942100,
+              "amortized_service_ns_per_request": 8985525.0,
+              "elapsed_including_verification_ns": 36136700,
+              "durability_groups": 4,
+              "diagnostics": {
+                "journal_mode": "wal",
+                "synchronous": 2,
+                "foreign_keys": 1,
+                "wal_autocheckpoint": 1000,
+                "cache_size": -32768
+              }
+            },
+            {
+              "phase": {
+                "batch": 4,
+                "calls": 2
+              },
+              "acknowledged_requests": 8,
+              "batch_ack_ns": {
+                "p50": 771700,
+                "p99": 872900,
+                "max": 872900
+              },
+              "sum_service_ns": 1644600,
+              "amortized_service_ns_per_request": 205575.0,
+              "elapsed_including_verification_ns": 1725800,
+              "durability_groups": 2,
+              "diagnostics": {
+                "journal_mode": "wal",
+                "synchronous": 2,
+                "foreign_keys": 1,
+                "wal_autocheckpoint": 1000,
+                "cache_size": -32768
+              }
+            },
+            {
+              "phase": {
+                "batch": 32,
+                "calls": 2
+              },
+              "acknowledged_requests": 64,
+              "batch_ack_ns": {
+                "p50": 1282400,
+                "p99": 1398300,
+                "max": 1398300
+              },
+              "sum_service_ns": 2680700,
+              "amortized_service_ns_per_request": 41885.9375,
+              "elapsed_including_verification_ns": 2863500,
+              "durability_groups": 2,
+              "diagnostics": {
+                "journal_mode": "wal",
+                "synchronous": 2,
+                "foreign_keys": 1,
+                "wal_autocheckpoint": 1000,
+                "cache_size": -32768
+              }
+            },
+            {
+              "phase": {
+                "batch": 1,
+                "calls": 4
+              },
+              "acknowledged_requests": 4,
+              "batch_ack_ns": {
+                "p50": 604900,
+                "p99": 712900,
+                "max": 712900
+              },
+              "sum_service_ns": 2558500,
+              "amortized_service_ns_per_request": 639625.0,
+              "elapsed_including_verification_ns": 2621900,
+              "durability_groups": 4,
+              "diagnostics": {
+                "journal_mode": "wal",
+                "synchronous": 2,
+                "foreign_keys": 1,
+                "wal_autocheckpoint": 1000,
+                "cache_size": -32768
+              }
+            }
+          ],
+          "result_sha256": "dc39754a65324733412bcac007cd2d21ae00be6b3d4a89c45ac38dccdf8bfa19",
+          "final_state_sha256": "d03b88078e691c49b56db7a55277edc68c435ba24903655abba9cd75d636e23c",
+          "os_file_cache_bytes": null,
+          "physical_io_attribution": null,
+          "eligible": false
+        },
+        {
+          "name": "native-adaptive",
+          "setup_ns": 63135030700,
+          "pre": [],
+          "post": [],
+          "during": [
+            {
+              "cpu_percent": 54.7,
+              "available_bytes": 12500467712,
+              "all_disk_bytes_per_second": 3244032.0,
+              "seconds": 1,
+              "owned_cpu_percent_lower_bound": 0.2502338505353755,
+              "working_set_sum_shared_pages_may_repeat": 77062144,
+              "private_sum": 38338560,
+              "foreign_cpu_estimate_upper_bound": 54.44976614946463
+            }
+          ],
+          "initial": {
+            "adaptation": {
+              "budget_bytes": 8388608,
+              "charged_bytes": 0,
+              "enabled": true,
+              "evictions": 0,
+              "indexed_reads": 0,
+              "maintenance_entries_changed": 0,
+              "maintenance_rows_considered": 0,
+              "observed_patterns": 0,
+              "rejected_builds": 0,
+              "representations": 0,
+              "rows_collected": 0,
+              "successful_builds": 0
+            },
+            "grouping": {
+              "estimated_ready_mean": 1.0,
+              "idle_resets": 0,
+              "last_group_limit": null,
+              "observed_call_gap_ns": null,
+              "observed_calls": 1,
+              "observed_group_end_ns": null,
+              "observed_requests": 1,
+              "observed_stage_ns": null,
+              "policy": "adaptive"
+            },
+            "maintenance": {
+              "backend": "btree",
+              "checkpoint_trigger_bytes": 67108864,
+              "checkpoints": 0,
+              "retained_wal_bytes": 0,
+              "rotations": 0,
+              "serving_entries": 0
+            },
+            "physical": {
+              "authoritative_commit_ns": 1954000,
+              "budget_bytes": 67108864,
+              "budget_refusals": 0,
+              "build_commit_ns": 0,
+              "build_ns": 0,
+              "building": 0,
+              "charged_bytes": 0,
+              "cleanup_ns": 0,
+              "cleanup_rows": 0,
+              "cost_admissions": 0,
+              "cost_evictions": 0,
+              "cost_probes": 0,
+              "cost_samples": 0,
+              "covering_reads": 0,
+              "enabled": false,
+              "entries_changed": 0,
+              "estimated_entry_ns": null,
+              "evictions": 0,
+              "maintenance_ns": 0,
+              "observed_commit_ns": null,
+              "ordered_reads": 0,
+              "policy": "work",
+              "ready": 0,
+              "retiring": 0,
+              "retry_holds": 0,
+              "rows_built": 0,
+              "rows_maintained": 0,
+              "secondary_reads": 0
+            },
+            "revision": 2,
+            "schema": {
+              "entities": {
+                "Line": {
+                  "fields": {
+                    "line_no": {
+                      "nullable": false,
+                      "type": "integer"
+                    },
+                    "order_ref": {
+                      "nullable": false,
+                      "target": "Order",
+                      "type": "reference"
+                    },
+                    "qty": {
+                      "nullable": false,
+                      "type": "integer"
+                    },
+                    "sku": {
+                      "nullable": false,
+                      "type": "text"
+                    },
+                    "total": {
+                      "nullable": false,
+                      "type": "integer"
+                    },
+                    "unit_price": {
+                      "nullable": false,
+                      "type": "integer"
+                    }
+                  },
+                  "unique": {
+                    "order_line": [
+                      "order_ref",
+                      "line_no"
+                    ]
+                  }
+                },
+                "Order": {
+                  "fields": {
+                    "order_no": {
+                      "nullable": false,
+                      "type": "text"
+                    },
+                    "total": {
+                      "nullable": false,
+                      "type": "integer"
+                    }
+                  },
+                  "unique": {
+                    "order_no": [
+                      "order_no"
+                    ]
+                  }
+                },
+                "Product": {
+                  "fields": {
+                    "price": {
+                      "nullable": false,
+                      "type": "integer"
+                    },
+                    "sku": {
+                      "nullable": false,
+                      "type": "text"
+                    },
+                    "stock": {
+                      "nullable": false,
+                      "type": "integer"
+                    }
+                  },
+                  "unique": {
+                    "sku": [
+                      "sku"
+                    ]
+                  }
+                },
+                "Rejected": {
+                  "fields": {
+                    "order_no": {
+                      "nullable": false,
+                      "type": "text"
+                    },
+                    "stock_seen": {
+                      "nullable": false,
+                      "type": "integer"
+                    }
+                  },
+                  "unique": {}
+                }
+              },
+              "version": 1
+            }
+          },
+          "final": {
+            "adaptation": {
+              "budget_bytes": 8388608,
+              "charged_bytes": 37047,
+              "enabled": true,
+              "evictions": 0,
+              "indexed_reads": 52,
+              "maintenance_entries_changed": 156,
+              "maintenance_rows_considered": 156,
+              "observed_patterns": 1,
+              "rejected_builds": 0,
+              "representations": 1,
+              "rows_collected": 69,
+              "successful_builds": 1
+            },
+            "grouping": {
+              "estimated_ready_mean": 5.5248565673828125,
+              "idle_resets": 1,
+              "last_group_limit": 1,
+              "observed_call_gap_ns": 2285300,
+              "observed_calls": 13,
+              "observed_group_end_ns": 1870467,
+              "observed_requests": 81,
+              "observed_stage_ns": 106403,
+              "policy": "adaptive"
+            },
+            "maintenance": {
+              "backend": "btree",
+              "checkpoint_trigger_bytes": 67108864,
+              "checkpoints": 0,
+              "retained_wal_bytes": 0,
+              "rotations": 0,
+              "serving_entries": 0
+            },
+            "physical": {
+              "authoritative_commit_ns": 22437000,
+              "budget_bytes": 67108864,
+              "budget_refusals": 0,
+              "build_commit_ns": 0,
+              "build_ns": 0,
+              "building": 0,
+              "charged_bytes": 0,
+              "cleanup_ns": 0,
+              "cleanup_rows": 0,
+              "cost_admissions": 0,
+              "cost_evictions": 0,
+              "cost_probes": 0,
+              "cost_samples": 0,
+              "covering_reads": 0,
+              "enabled": false,
+              "entries_changed": 0,
+              "estimated_entry_ns": null,
+              "evictions": 0,
+              "maintenance_ns": 0,
+              "observed_commit_ns": null,
+              "ordered_reads": 0,
+              "policy": "work",
+              "ready": 0,
+              "retiring": 0,
+              "retry_holds": 0,
+              "rows_built": 0,
+              "rows_maintained": 0,
+              "secondary_reads": 0
+            },
+            "revision": 82,
+            "schema": {
+              "entities": {
+                "Line": {
+                  "fields": {
+                    "line_no": {
+                      "nullable": false,
+                      "type": "integer"
+                    },
+                    "order_ref": {
+                      "nullable": false,
+                      "target": "Order",
+                      "type": "reference"
+                    },
+                    "qty": {
+                      "nullable": false,
+                      "type": "integer"
+                    },
+                    "sku": {
+                      "nullable": false,
+                      "type": "text"
+                    },
+                    "total": {
+                      "nullable": false,
+                      "type": "integer"
+                    },
+                    "unit_price": {
+                      "nullable": false,
+                      "type": "integer"
+                    }
+                  },
+                  "unique": {
+                    "order_line": [
+                      "order_ref",
+                      "line_no"
+                    ]
+                  }
+                },
+                "Order": {
+                  "fields": {
+                    "order_no": {
+                      "nullable": false,
+                      "type": "text"
+                    },
+                    "total": {
+                      "nullable": false,
+                      "type": "integer"
+                    }
+                  },
+                  "unique": {
+                    "order_no": [
+                      "order_no"
+                    ]
+                  }
+                },
+                "Product": {
+                  "fields": {
+                    "price": {
+                      "nullable": false,
+                      "type": "integer"
+                    },
+                    "sku": {
+                      "nullable": false,
+                      "type": "text"
+                    },
+                    "stock": {
+                      "nullable": false,
+                      "type": "integer"
+                    }
+                  },
+                  "unique": {
+                    "sku": [
+                      "sku"
+                    ]
+                  }
+                },
+                "Rejected": {
+                  "fields": {
+                    "order_no": {
+                      "nullable": false,
+                      "type": "text"
+                    },
+                    "stock_seen": {
+                      "nullable": false,
+                      "type": "integer"
+                    }
+                  },
+                  "unique": {}
+                }
+              },
+              "version": 1
+            }
+          },
+          "phases": [
+            {
+              "phase": {
+                "batch": 1,
+                "calls": 4
+              },
+              "acknowledged_requests": 4,
+              "batch_ack_ns": {
+                "p50": 1968700,
+                "p99": 3072400,
+                "max": 3072400
+              },
+              "sum_service_ns": 8973900,
+              "amortized_service_ns_per_request": 2243475.0,
+              "elapsed_including_verification_ns": 9093100,
+              "durability_groups": 4,
+              "diagnostics": {
+                "adaptation": {
+                  "budget_bytes": 8388608,
+                  "charged_bytes": 0,
+                  "enabled": true,
+                  "evictions": 0,
+                  "indexed_reads": 0,
+                  "maintenance_entries_changed": 0,
+                  "maintenance_rows_considered": 0,
+                  "observed_patterns": 1,
+                  "rejected_builds": 0,
+                  "representations": 0,
+                  "rows_collected": 0,
+                  "successful_builds": 0
+                },
+                "grouping": {
+                  "estimated_ready_mean": 1.0,
+                  "idle_resets": 1,
+                  "last_group_limit": 1,
+                  "observed_call_gap_ns": 1971700,
+                  "observed_calls": 5,
+                  "observed_group_end_ns": 2202626,
+                  "observed_requests": 5,
+                  "observed_stage_ns": 175497,
+                  "policy": "adaptive"
+                },
+                "maintenance": {
+                  "backend": "btree",
+                  "checkpoint_trigger_bytes": 67108864,
+                  "checkpoints": 0,
+                  "retained_wal_bytes": 0,
+                  "rotations": 0,
+                  "serving_entries": 0
+                },
+                "physical": {
+                  "authoritative_commit_ns": 9022800,
+                  "budget_bytes": 67108864,
+                  "budget_refusals": 0,
+                  "build_commit_ns": 0,
+                  "build_ns": 0,
+                  "building": 0,
+                  "charged_bytes": 0,
+                  "cleanup_ns": 0,
+                  "cleanup_rows": 0,
+                  "cost_admissions": 0,
+                  "cost_evictions": 0,
+                  "cost_probes": 0,
+                  "cost_samples": 0,
+                  "covering_reads": 0,
+                  "enabled": false,
+                  "entries_changed": 0,
+                  "estimated_entry_ns": null,
+                  "evictions": 0,
+                  "maintenance_ns": 0,
+                  "observed_commit_ns": null,
+                  "ordered_reads": 0,
+                  "policy": "work",
+                  "ready": 0,
+                  "retiring": 0,
+                  "retry_holds": 0,
+                  "rows_built": 0,
+                  "rows_maintained": 0,
+                  "secondary_reads": 0
+                },
+                "revision": 6,
+                "schema": {
+                  "entities": {
+                    "Line": {
+                      "fields": {
+                        "line_no": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "order_ref": {
+                          "nullable": false,
+                          "target": "Order",
+                          "type": "reference"
+                        },
+                        "qty": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "sku": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "total": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "unit_price": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "order_line": [
+                          "order_ref",
+                          "line_no"
+                        ]
+                      }
+                    },
+                    "Order": {
+                      "fields": {
+                        "order_no": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "total": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "order_no": [
+                          "order_no"
+                        ]
+                      }
+                    },
+                    "Product": {
+                      "fields": {
+                        "price": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "sku": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "stock": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "sku": [
+                          "sku"
+                        ]
+                      }
+                    },
+                    "Rejected": {
+                      "fields": {
+                        "order_no": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "stock_seen": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {}
+                    }
+                  },
+                  "version": 1
+                }
+              }
+            },
+            {
+              "phase": {
+                "batch": 4,
+                "calls": 2
+              },
+              "acknowledged_requests": 8,
+              "batch_ack_ns": {
+                "p50": 2560700,
+                "p99": 2637700,
+                "max": 2637700
+              },
+              "sum_service_ns": 5198400,
+              "amortized_service_ns_per_request": 649800.0,
+              "elapsed_including_verification_ns": 5281600,
+              "durability_groups": 2,
+              "diagnostics": {
+                "adaptation": {
+                  "budget_bytes": 8388608,
+                  "charged_bytes": 0,
+                  "enabled": true,
+                  "evictions": 0,
+                  "indexed_reads": 0,
+                  "maintenance_entries_changed": 0,
+                  "maintenance_rows_considered": 0,
+                  "observed_patterns": 1,
+                  "rejected_builds": 0,
+                  "representations": 0,
+                  "rows_collected": 0,
+                  "successful_builds": 0
+                },
+                "grouping": {
+                  "estimated_ready_mean": 2.3125,
+                  "idle_resets": 1,
+                  "last_group_limit": 4,
+                  "observed_call_gap_ns": 2576200,
+                  "observed_calls": 7,
+                  "observed_group_end_ns": 2049109,
+                  "observed_requests": 13,
+                  "observed_stage_ns": 141800,
+                  "policy": "adaptive"
+                },
+                "maintenance": {
+                  "backend": "btree",
+                  "checkpoint_trigger_bytes": 67108864,
+                  "checkpoints": 0,
+                  "retained_wal_bytes": 0,
+                  "rotations": 0,
+                  "serving_entries": 0
+                },
+                "physical": {
+                  "authoritative_commit_ns": 12113300,
+                  "budget_bytes": 67108864,
+                  "budget_refusals": 0,
+                  "build_commit_ns": 0,
+                  "build_ns": 0,
+                  "building": 0,
+                  "charged_bytes": 0,
+                  "cleanup_ns": 0,
+                  "cleanup_rows": 0,
+                  "cost_admissions": 0,
+                  "cost_evictions": 0,
+                  "cost_probes": 0,
+                  "cost_samples": 0,
+                  "covering_reads": 0,
+                  "enabled": false,
+                  "entries_changed": 0,
+                  "estimated_entry_ns": null,
+                  "evictions": 0,
+                  "maintenance_ns": 0,
+                  "observed_commit_ns": null,
+                  "ordered_reads": 0,
+                  "policy": "work",
+                  "ready": 0,
+                  "retiring": 0,
+                  "retry_holds": 0,
+                  "rows_built": 0,
+                  "rows_maintained": 0,
+                  "secondary_reads": 0
+                },
+                "revision": 14,
+                "schema": {
+                  "entities": {
+                    "Line": {
+                      "fields": {
+                        "line_no": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "order_ref": {
+                          "nullable": false,
+                          "target": "Order",
+                          "type": "reference"
+                        },
+                        "qty": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "sku": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "total": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "unit_price": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "order_line": [
+                          "order_ref",
+                          "line_no"
+                        ]
+                      }
+                    },
+                    "Order": {
+                      "fields": {
+                        "order_no": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "total": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "order_no": [
+                          "order_no"
+                        ]
+                      }
+                    },
+                    "Product": {
+                      "fields": {
+                        "price": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "sku": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "stock": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "sku": [
+                          "sku"
+                        ]
+                      }
+                    },
+                    "Rejected": {
+                      "fields": {
+                        "order_no": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "stock_seen": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {}
+                    }
+                  },
+                  "version": 1
+                }
+              }
+            },
+            {
+              "phase": {
+                "batch": 32,
+                "calls": 2
+              },
+              "acknowledged_requests": 64,
+              "batch_ack_ns": {
+                "p50": 7648800,
+                "p99": 10478800,
+                "max": 10478800
+              },
+              "sum_service_ns": 18127600,
+              "amortized_service_ns_per_request": 283243.75,
+              "elapsed_including_verification_ns": 18381900,
+              "durability_groups": 2,
+              "diagnostics": {
+                "adaptation": {
+                  "budget_bytes": 8388608,
+                  "charged_bytes": 35562,
+                  "enabled": true,
+                  "evictions": 0,
+                  "indexed_reads": 49,
+                  "maintenance_entries_changed": 147,
+                  "maintenance_rows_considered": 147,
+                  "observed_patterns": 1,
+                  "rejected_builds": 0,
+                  "representations": 1,
+                  "rows_collected": 69,
+                  "successful_builds": 1
+                },
+                "grouping": {
+                  "estimated_ready_mean": 15.30078125,
+                  "idle_resets": 1,
+                  "last_group_limit": 32,
+                  "observed_call_gap_ns": 9697000,
+                  "observed_calls": 9,
+                  "observed_group_end_ns": 1968539,
+                  "observed_requests": 77,
+                  "observed_stage_ns": 80126,
+                  "policy": "adaptive"
+                },
+                "maintenance": {
+                  "backend": "btree",
+                  "checkpoint_trigger_bytes": 67108864,
+                  "checkpoints": 0,
+                  "retained_wal_bytes": 0,
+                  "rotations": 0,
+                  "serving_entries": 0
+                },
+                "physical": {
+                  "authoritative_commit_ns": 15508800,
+                  "budget_bytes": 67108864,
+                  "budget_refusals": 0,
+                  "build_commit_ns": 0,
+                  "build_ns": 0,
+                  "building": 0,
+                  "charged_bytes": 0,
+                  "cleanup_ns": 0,
+                  "cleanup_rows": 0,
+                  "cost_admissions": 0,
+                  "cost_evictions": 0,
+                  "cost_probes": 0,
+                  "cost_samples": 0,
+                  "covering_reads": 0,
+                  "enabled": false,
+                  "entries_changed": 0,
+                  "estimated_entry_ns": null,
+                  "evictions": 0,
+                  "maintenance_ns": 0,
+                  "observed_commit_ns": null,
+                  "ordered_reads": 0,
+                  "policy": "work",
+                  "ready": 0,
+                  "retiring": 0,
+                  "retry_holds": 0,
+                  "rows_built": 0,
+                  "rows_maintained": 0,
+                  "secondary_reads": 0
+                },
+                "revision": 78,
+                "schema": {
+                  "entities": {
+                    "Line": {
+                      "fields": {
+                        "line_no": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "order_ref": {
+                          "nullable": false,
+                          "target": "Order",
+                          "type": "reference"
+                        },
+                        "qty": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "sku": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "total": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "unit_price": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "order_line": [
+                          "order_ref",
+                          "line_no"
+                        ]
+                      }
+                    },
+                    "Order": {
+                      "fields": {
+                        "order_no": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "total": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "order_no": [
+                          "order_no"
+                        ]
+                      }
+                    },
+                    "Product": {
+                      "fields": {
+                        "price": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "sku": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "stock": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "sku": [
+                          "sku"
+                        ]
+                      }
+                    },
+                    "Rejected": {
+                      "fields": {
+                        "order_no": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "stock_seen": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {}
+                    }
+                  },
+                  "version": 1
+                }
+              }
+            },
+            {
+              "phase": {
+                "batch": 1,
+                "calls": 4
+              },
+              "acknowledged_requests": 4,
+              "batch_ack_ns": {
+                "p50": 2042800,
+                "p99": 2265500,
+                "max": 2265500
+              },
+              "sum_service_ns": 8384100,
+              "amortized_service_ns_per_request": 2096025.0,
+              "elapsed_including_verification_ns": 8483800,
+              "durability_groups": 4,
+              "diagnostics": {
+                "adaptation": {
+                  "budget_bytes": 8388608,
+                  "charged_bytes": 37047,
+                  "enabled": true,
+                  "evictions": 0,
+                  "indexed_reads": 52,
+                  "maintenance_entries_changed": 156,
+                  "maintenance_rows_considered": 156,
+                  "observed_patterns": 1,
+                  "rejected_builds": 0,
+                  "representations": 1,
+                  "rows_collected": 69,
+                  "successful_builds": 1
+                },
+                "grouping": {
+                  "estimated_ready_mean": 5.5248565673828125,
+                  "idle_resets": 1,
+                  "last_group_limit": 1,
+                  "observed_call_gap_ns": 2285300,
+                  "observed_calls": 13,
+                  "observed_group_end_ns": 1870467,
+                  "observed_requests": 81,
+                  "observed_stage_ns": 106403,
+                  "policy": "adaptive"
+                },
+                "maintenance": {
+                  "backend": "btree",
+                  "checkpoint_trigger_bytes": 67108864,
+                  "checkpoints": 0,
+                  "retained_wal_bytes": 0,
+                  "rotations": 0,
+                  "serving_entries": 0
+                },
+                "physical": {
+                  "authoritative_commit_ns": 22437000,
+                  "budget_bytes": 67108864,
+                  "budget_refusals": 0,
+                  "build_commit_ns": 0,
+                  "build_ns": 0,
+                  "building": 0,
+                  "charged_bytes": 0,
+                  "cleanup_ns": 0,
+                  "cleanup_rows": 0,
+                  "cost_admissions": 0,
+                  "cost_evictions": 0,
+                  "cost_probes": 0,
+                  "cost_samples": 0,
+                  "covering_reads": 0,
+                  "enabled": false,
+                  "entries_changed": 0,
+                  "estimated_entry_ns": null,
+                  "evictions": 0,
+                  "maintenance_ns": 0,
+                  "observed_commit_ns": null,
+                  "ordered_reads": 0,
+                  "policy": "work",
+                  "ready": 0,
+                  "retiring": 0,
+                  "retry_holds": 0,
+                  "rows_built": 0,
+                  "rows_maintained": 0,
+                  "secondary_reads": 0
+                },
+                "revision": 82,
+                "schema": {
+                  "entities": {
+                    "Line": {
+                      "fields": {
+                        "line_no": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "order_ref": {
+                          "nullable": false,
+                          "target": "Order",
+                          "type": "reference"
+                        },
+                        "qty": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "sku": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "total": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "unit_price": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "order_line": [
+                          "order_ref",
+                          "line_no"
+                        ]
+                      }
+                    },
+                    "Order": {
+                      "fields": {
+                        "order_no": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "total": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "order_no": [
+                          "order_no"
+                        ]
+                      }
+                    },
+                    "Product": {
+                      "fields": {
+                        "price": {
+                          "nullable": false,
+                          "type": "integer"
+                        },
+                        "sku": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "stock": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {
+                        "sku": [
+                          "sku"
+                        ]
+                      }
+                    },
+                    "Rejected": {
+                      "fields": {
+                        "order_no": {
+                          "nullable": false,
+                          "type": "text"
+                        },
+                        "stock_seen": {
+                          "nullable": false,
+                          "type": "integer"
+                        }
+                      },
+                      "unique": {}
+                    }
+                  },
+                  "version": 1
+                }
+              }
+            }
+          ],
+          "result_sha256": "dc39754a65324733412bcac007cd2d21ae00be6b3d4a89c45ac38dccdf8bfa19",
+          "final_state_sha256": "d03b88078e691c49b56db7a55277edc68c435ba24903655abba9cd75d636e23c",
+          "os_file_cache_bytes": null,
+          "physical_io_attribution": null,
+          "eligible": false
+        }
+      ],
+      "order": [
+        "postgres",
+        "native-fixed16",
+        "sqlite",
+        "native-adaptive"
+      ],
+      "eligible": false
+    }
+  ],
+  "sha256": {
+    ".scratch\\95-windows-calibration\\ready-business-assessment.py": "9c8c032e9c74a7a69b77bd980cf1e5715db404d13ab26b748db8c63939e14015",
+    ".scratch\\95-windows-calibration\\ready-business-protocol.json": "e45c9f0153009d13f3edc2e236bb8f268697b7808b509be6c3827098c3684fe9",
+    ".scratch\\95-windows-calibration\\host_probe.py": "b36852da531dd7567ff138d543e42e10fa1aa945da82311b3f96b17074e5798e",
+    "harness\\flashdb_harness\\priced_order_sql.py": "b62750202443f9fe3308004c0a010540d4c634057ac59e74f260761071f43e54",
+    "target\\release\\flashdb-session.exe": "4fe67c362aa8e90fa26631b829d518a1c6c64daed27297c27f231e3ed37aa172",
+    ".scratch\\95-windows-calibration\\ready-comparison-1794561219546326800\\trace.json": "15d932d3aea4570fe771b7fb444f0a1b4a0c8c9862276643c85720ef30152605"
+  },
+  "complete": true,
+  "assessment_eligible": false
+}

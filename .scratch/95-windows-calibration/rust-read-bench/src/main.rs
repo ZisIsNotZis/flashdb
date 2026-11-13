@@ -1,4 +1,5 @@
 //! Direct-API service probe, deliberately not an offered-load capacity driver.
+mod accounting;
 mod sqlite;
 use flashdb_engine::model::Database;
 use flashdb_engine::query::ReadRequest;
@@ -39,6 +40,17 @@ fn distribution(samples: &[u64]) -> Value {
     json!({"count":samples.len(),"p50":percentile(0.5),"p95":percentile(0.95),"p99":percentile(0.99),"max":percentile(1.0)})
 }
 fn measure(
+    case: &Case,
+    count: usize,
+    rps: Option<f64>,
+    execute: impl FnMut(usize) -> Result<Value>,
+) -> Result<Value> {
+    let phase = accounting::Phase::start();
+    let mut result = measure_inner(case, count, rps, execute)?;
+    phase.finish(&mut result);
+    Ok(result)
+}
+fn measure_inner(
     case: &Case,
     count: usize,
     rps: Option<f64>,
@@ -91,6 +103,7 @@ fn open_loop(
     let (sender, receiver) = std::sync::mpsc::sync_channel(256);
     let origin = Instant::now();
     let producer = std::thread::spawn(move || {
+        let cpu = accounting::cpu(true);
         let mut accepted = 0usize;
         let mut rejected = 0usize;
         for index in 0..count {
@@ -109,7 +122,11 @@ fn open_loop(
                 Err(std::sync::mpsc::TrySendError::Disconnected(_)) => break,
             }
         }
-        (accepted, rejected)
+        (
+            accepted,
+            rejected,
+            cpu.zip(accounting::cpu(true)).map(|(a, b)| a.delta(b)),
+        )
     });
     let mut service = Vec::with_capacity(count);
     let mut dispatch = Vec::with_capacity(count);
@@ -130,7 +147,8 @@ fn open_loop(
         }
         digest.update(serde_json::to_vec(&result)?);
     }
-    let (accepted, rejected) = producer.join().map_err(|_| "arrival producer panicked")?;
+    let (accepted, rejected, producer_cpu) =
+        producer.join().map_err(|_| "arrival producer panicked")?;
     if accepted != service.len() {
         return Err("accepted read outcome missing".into());
     }
@@ -143,7 +161,7 @@ fn open_loop(
     Ok(
         json!({"scope":"bounded open-loop single-caller direct API assessment","timing_valid_for_performance_claim":false,
         "goal_complete":false,"count":count,"offered_rps":rps,"queue_capacity":256,"accepted":accepted,"completed":service.len(),"rejected":rejected,
-        "sustained_primary":sustained,"schedule_lag_p99_limit_ns":10_000_000,
+        "producer_cpu":producer_cpu,"sustained_primary":sustained,"schedule_lag_p99_limit_ns":10_000_000,
         "elapsed_including_verification_ns":elapsed,"service_ns":distribution(&service),"last_half_service_ns":distribution(&service[service.len()/2..]),
         "dispatch_lag_ns":distribution(&dispatch),"schedule_lag_ns":distribution(&lag),"turnaround_ns":distribution(&turnaround),
         "sum_service_ns":service.iter().map(|&n|n as u128).sum::<u128>(),"result_sha256":format!("{:x}",digest.finalize())}),
@@ -170,6 +188,9 @@ fn run() -> Result<()> {
                 "cost" => {
                     db.configure_adaptation(true, 0);
                     db.configure_disk_policy(flashdb_engine::storage::DiskPolicy::Cost);
+                }
+                "adaptive-cost" => {
+                    db.configure_disk_policy(flashdb_engine::storage::DiskPolicy::Cost)
                 }
                 _ => return Err("unknown native control".into()),
             }

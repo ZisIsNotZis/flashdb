@@ -1,0 +1,609 @@
+{
+  "scope": "Prospective Windows direct-API read assessment; no Linux or universal-efficiency claim",
+  "goal_complete": false,
+  "functional_only": false,
+  "root": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794561679015171600",
+  "protocol": {
+    "scope": "Prospective Windows direct-API read assessment; no Linux or universal-efficiency claim",
+    "version": 2,
+    "case": {
+      "rows": 16384,
+      "payload_bytes": 4096,
+      "tenants": 64,
+      "groups": 256,
+      "read": "frozen typed dependent association/order/projection request from compare-session-reads.py"
+    },
+    "arms": [
+      "disabled",
+      "ram",
+      "disk",
+      "adaptive",
+      "cost",
+      "adaptive-cost",
+      "sqlite",
+      "postgres"
+    ],
+    "repetitions": 3,
+    "random_seed": 951113,
+    "levels": [
+      {
+        "rps": 100,
+        "count": 2048
+      },
+      {
+        "rps": 500,
+        "count": 5000
+      },
+      {
+        "rps": 2000,
+        "count": 20000
+      }
+    ],
+    "queue_capacity": 256,
+    "worker_count": 1,
+    "latency": {
+      "schedule_lag_p99_limit_ns": 10000000,
+      "report": [
+        "dispatch",
+        "service",
+        "schedule_lag",
+        "turnaround",
+        "last_half_service"
+      ],
+      "sustained": "all offered requests accepted and completed with correct results, no errors, schedule lag p99 within limit, in every eligible repetition; highest tested level only"
+    },
+    "learning": "Native copies start without learned representations for each arm/level/repetition; whole phase includes construction/maintenance/reclamation. Last-half numbers supplement and never replace full-phase cost.",
+    "sql": "Ordinary typed tables, normal tenant/group and group/n indexes, prepared whole-statement CTE semijoin, SQLite WAL FULL autocheckpoint1000/cache32MiB; PG ordinary native defaults with fsync and synchronous_commit on, actual values recorded. All data/PG clusters on D:.",
+    "cache": "Warm OS file cache, no cache eviction or cgroup/RSS equivalence claim. Engine caches/configuration disclosed; SQL ordinary indexes preexist as normal setup.",
+    "host": "Require a freshly observed quiet interval before a paired block and pre/post-arm samples. Record during-arm CPU/memory/device traffic; exclude compilation, VM tests and other project work from owned concurrent work. Background activity can invalidate a block; no Windows measurement is promoted to Linux. During-run physical disk traffic remains unattributed and is reported, so eligibility is conditional observed-host evidence rather than proof of zero foreign device contention.",
+    "resources": "Report setup/file sizes and process observations where available. OS-cache and PostgreSQL aggregate CPU/physical I/O may remain unmeasured; absent instruments are null, not zero. Do not claim full efficiency dominance.",
+    "scheduler": "Run noop control before the matrix; producer-dispatch jitter is reported separately from engine service. No global timer or CPU affinity changes.",
+    "timeouts": "Each process bounded by offered duration plus 60 seconds (minimum 90 seconds); retain failed raw output and no positive result for incomplete arms.",
+    "invalid_blocks": "Keep every raw block. Retry the whole paired block, at most three attempts per rate/repetition; never selectively rerun a winning arm. Immediate post-arm samples cannot wait away foreign load.",
+    "note": "Version 2 adds the combined RAM+cost policy needed for the product-default decision; no measured arm ran under version 1 (only the functional framework check)."
+  },
+  "blocks": [],
+  "sha256": {
+    ".scratch\\95-windows-calibration\\paired-read-assessment.py": "0ac14f8268b2ce7c42c898759ceb4f53f245b2ab90cb278b75c2d4097305f4ab",
+    ".scratch\\95-windows-calibration\\read_probe_setup.py": "93baca1a8e51be3358bca5c2d0fabdde29310028cde87d093c4103b5ea13c7e4",
+    ".scratch\\95-windows-calibration\\host_probe.py": "b36852da531dd7567ff138d543e42e10fa1aa945da82311b3f96b17074e5798e",
+    ".scratch\\95-windows-calibration\\read-assessment-protocol.json": "9a3de1129531d8d3d38af0a27ab57fc66b64d4f46eeee7b93d464ee275cfa2dc",
+    "target\\release\\flashdb-direct-read-probe.exe": "cab735016df05bf2e01fb7237ffb9ce89fa8a7d978e4058fab442067bd1450a9",
+    ".scratch\\95-windows-calibration\\session-comparison-1794561679015171600\\case.json": "1e580c80e262ad93cba640ffe1e1d889b7fbde98e27338279ff7074d42fa73f9",
+    "C:\\Users\\Administrator\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\DLLs\\sqlite3.dll": "f2ebefe62ae2942eac4c5a31e777c674235a82fbe653ca465e59cd044d9f77de"
+  },
+  "sqlite_plan": [
+    [
+      1,
+      0,
+      0,
+      "MERGE (UNION ALL)"
+    ],
+    [
+      3,
+      1,
+      0,
+      "LEFT"
+    ],
+    [
+      6,
+      3,
+      0,
+      "MATERIALIZE fdb_r_0"
+    ],
+    [
+      9,
+      6,
+      0,
+      "CO-ROUTINE (subquery-6)"
+    ],
+    [
+      12,
+      9,
+      43,
+      "SEARCH d USING COVERING INDEX groups_tenant (tenant=?)"
+    ],
+    [
+      31,
+      6,
+      36,
+      "SCAN (subquery-6)"
+    ],
+    [
+      74,
+      3,
+      36,
+      "SCAN fdb_r_0"
+    ],
+    [
+      83,
+      3,
+      0,
+      "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    [
+      94,
+      1,
+      0,
+      "RIGHT"
+    ],
+    [
+      96,
+      94,
+      0,
+      "CO-ROUTINE fdb_r_1"
+    ],
+    [
+      99,
+      96,
+      0,
+      "CO-ROUTINE (subquery-7)"
+    ],
+    [
+      102,
+      99,
+      118,
+      "SEARCH d USING COVERING INDEX rows_group (group=?)"
+    ],
+    [
+      106,
+      99,
+      0,
+      "LIST SUBQUERY 2"
+    ],
+    [
+      109,
+      106,
+      216,
+      "SCAN p"
+    ],
+    [
+      129,
+      99,
+      0,
+      "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    [
+      145,
+      96,
+      122,
+      "SCAN (subquery-7)"
+    ],
+    [
+      184,
+      94,
+      115,
+      "SCAN fdb_r_1"
+    ],
+    [
+      194,
+      94,
+      0,
+      "USE TEMP B-TREE FOR ORDER BY"
+    ]
+  ],
+  "postgres_plan": [
+    {
+      "Plan": {
+        "Node Type": "Sort",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Startup Cost": 464.53,
+        "Total Cost": 465.18,
+        "Plan Rows": 260,
+        "Plan Width": 72,
+        "Disabled": false,
+        "Sort Key": [
+          "('groups'::text)",
+          "fdb_r_0.__fdb_ordinal"
+        ],
+        "Plans": [
+          {
+            "Node Type": "Limit",
+            "Parent Relationship": "InitPlan",
+            "Subplan Name": "CTE fdb_r_0",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 5.26,
+            "Total Cost": 5.32,
+            "Plan Rows": 4,
+            "Plan Width": 24,
+            "Disabled": false,
+            "Plans": [
+              {
+                "Node Type": "WindowAgg",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Startup Cost": 5.26,
+                "Total Cost": 5.32,
+                "Plan Rows": 4,
+                "Plan Width": 24,
+                "Disabled": false,
+                "Window": "w1 AS (ORDER BY d_1.\"group\", d_1._handle ROWS UNBOUNDED PRECEDING)",
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Startup Cost": 5.24,
+                    "Total Cost": 5.25,
+                    "Plan Rows": 4,
+                    "Plan Width": 16,
+                    "Disabled": false,
+                    "Sort Key": [
+                      "d_1.\"group\" NULLS FIRST",
+                      "d_1._handle"
+                    ],
+                    "Plans": [
+                      {
+                        "Node Type": "Seq Scan",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Relation Name": "Group",
+                        "Alias": "d_1",
+                        "Startup Cost": 0.0,
+                        "Total Cost": 5.2,
+                        "Plan Rows": 4,
+                        "Plan Width": 16,
+                        "Disabled": false,
+                        "Filter": "(tenant = 'T0'::text)"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "Node Type": "Append",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 0.0,
+            "Total Cost": 448.78,
+            "Plan Rows": 260,
+            "Plan Width": 72,
+            "Disabled": false,
+            "Subplans Removed": 0,
+            "Plans": [
+              {
+                "Node Type": "CTE Scan",
+                "Parent Relationship": "Member",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "CTE Name": "fdb_r_0",
+                "Alias": "fdb_r_0",
+                "Startup Cost": 0.0,
+                "Total Cost": 0.09,
+                "Plan Rows": 4,
+                "Plan Width": 72,
+                "Disabled": false
+              },
+              {
+                "Node Type": "Subquery Scan",
+                "Parent Relationship": "Member",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Alias": "fdb_r_1",
+                "Startup Cost": 439.09,
+                "Total Cost": 447.39,
+                "Plan Rows": 256,
+                "Plan Width": 72,
+                "Disabled": false,
+                "Plans": [
+                  {
+                    "Node Type": "Limit",
+                    "Parent Relationship": "Subquery",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Startup Cost": 439.09,
+                    "Total Cost": 444.19,
+                    "Plan Rows": 256,
+                    "Plan Width": 24,
+                    "Disabled": false,
+                    "Plans": [
+                      {
+                        "Node Type": "WindowAgg",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Startup Cost": 439.09,
+                        "Total Cost": 444.19,
+                        "Plan Rows": 256,
+                        "Plan Width": 24,
+                        "Disabled": false,
+                        "Window": "w1 AS (ORDER BY d.n, d._handle ROWS UNBOUNDED PRECEDING)",
+                        "Plans": [
+                          {
+                            "Node Type": "Sort",
+                            "Parent Relationship": "Outer",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Startup Cost": 439.07,
+                            "Total Cost": 439.71,
+                            "Plan Rows": 256,
+                            "Plan Width": 16,
+                            "Disabled": false,
+                            "Sort Key": [
+                              "d.n NULLS FIRST",
+                              "d._handle"
+                            ],
+                            "Plans": [
+                              {
+                                "Node Type": "Hash Join",
+                                "Parent Relationship": "Outer",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Join Type": "Semi",
+                                "Startup Cost": 0.13,
+                                "Total Cost": 428.83,
+                                "Plan Rows": 256,
+                                "Plan Width": 16,
+                                "Disabled": false,
+                                "Inner Unique": false,
+                                "Hash Cond": "(d.\"group\" = p.\"group\")",
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Parent Relationship": "Outer",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Relation Name": "Row",
+                                    "Alias": "d",
+                                    "Startup Cost": 0.0,
+                                    "Total Cost": 382.84,
+                                    "Plan Rows": 16384,
+                                    "Plan Width": 24,
+                                    "Disabled": false
+                                  },
+                                  {
+                                    "Node Type": "Hash",
+                                    "Parent Relationship": "Inner",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Startup Cost": 0.08,
+                                    "Total Cost": 0.08,
+                                    "Plan Rows": 4,
+                                    "Plan Width": 8,
+                                    "Disabled": false,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "CTE Scan",
+                                        "Parent Relationship": "Outer",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "CTE Name": "fdb_r_0",
+                                        "Alias": "p",
+                                        "Startup Cost": 0.0,
+                                        "Total Cost": 0.08,
+                                        "Plan Rows": 4,
+                                        "Plan Width": 8,
+                                        "Disabled": false
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "setup_file_bytes": {
+    "native": 203333632,
+    "sqlite": 75939840,
+    "postgres_cluster_including_system_tables_and_wal": 44991090
+  },
+  "scheduler_control": {
+    "name": "noop",
+    "config": {
+      "backend": "noop",
+      "database": "",
+      "count": 2000,
+      "rps": 1000,
+      "case": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794561679015171600\\case.json"
+    },
+    "exit_code": 0,
+    "pre": [
+      {
+        "cpu_percent": 8.0,
+        "available_bytes": 12832546816,
+        "all_disk_bytes_per_second": 566886.4,
+        "seconds": 5
+      }
+    ],
+    "post": [
+      {
+        "cpu_percent": 10.6,
+        "available_bytes": 12834021376,
+        "all_disk_bytes_per_second": 430899.2,
+        "seconds": 5
+      }
+    ],
+    "during": [
+      {
+        "cpu_percent": 13.7,
+        "available_bytes": 12830035968,
+        "all_disk_bytes_per_second": 548864.0,
+        "seconds": 1,
+        "owned_cpu_seconds_delta_lower_bound": 0.953125,
+        "owned_cpu_percent_lower_bound": 3.901800284515146,
+        "working_set_sum_shared_pages_may_repeat": 28237824,
+        "private_sum": 4579328,
+        "process_io_transfer_not_device_io": [
+          {
+            "pid": 11332,
+            "created": 1794561759.5575876,
+            "read_transfer_bytes": 7871,
+            "write_transfer_bytes": 0
+          },
+          {
+            "pid": 20536,
+            "created": 1794561759.6340735,
+            "read_transfer_bytes": 0,
+            "write_transfer_bytes": 0
+          }
+        ],
+        "foreign_cpu_estimate_upper_bound": 9.798199715484854
+      },
+      {
+        "cpu_percent": 13.1,
+        "available_bytes": 12821712896,
+        "all_disk_bytes_per_second": 466944.0,
+        "seconds": 1,
+        "owned_cpu_seconds_delta_lower_bound": 0.859375,
+        "owned_cpu_percent_lower_bound": 3.5408240793345453,
+        "working_set_sum_shared_pages_may_repeat": 42713088,
+        "private_sum": 17768448,
+        "process_io_transfer_not_device_io": [
+          {
+            "pid": 11332,
+            "created": 1794561759.5575876,
+            "read_transfer_bytes": 233796,
+            "write_transfer_bytes": 0
+          },
+          {
+            "pid": 20536,
+            "created": 1794561759.6340735,
+            "read_transfer_bytes": 0,
+            "write_transfer_bytes": 0
+          }
+        ],
+        "foreign_cpu_estimate_upper_bound": 9.559175920665455
+      },
+      {
+        "cpu_percent": 7.8,
+        "available_bytes": 12820316160,
+        "all_disk_bytes_per_second": 573440.0,
+        "seconds": 1,
+        "owned_cpu_seconds_delta_lower_bound": 0.09375,
+        "owned_cpu_percent_lower_bound": 0.3857341608508369,
+        "working_set_sum_shared_pages_may_repeat": 42729472,
+        "private_sum": 17768448,
+        "process_io_transfer_not_device_io": [
+          {
+            "pid": 11332,
+            "created": 1794561759.5575876,
+            "read_transfer_bytes": 233796,
+            "write_transfer_bytes": 0
+          },
+          {
+            "pid": 20536,
+            "created": 1794561759.6340735,
+            "read_transfer_bytes": 0,
+            "write_transfer_bytes": 0
+          }
+        ],
+        "foreign_cpu_estimate_upper_bound": 7.414265839149163
+      },
+      {
+        "cpu_percent": 11.9,
+        "available_bytes": 12825157632,
+        "all_disk_bytes_per_second": 774144.0,
+        "seconds": 1,
+        "owned_cpu_seconds_delta_lower_bound": 0.25,
+        "owned_cpu_percent_lower_bound": 1.0282584845179845,
+        "working_set_sum_shared_pages_may_repeat": 31121408,
+        "private_sum": 5758976,
+        "process_io_transfer_not_device_io": [
+          {
+            "pid": 11332,
+            "created": 1794561759.5575876,
+            "read_transfer_bytes": 233796,
+            "write_transfer_bytes": 897
+          },
+          {
+            "pid": 20536,
+            "created": 1794561759.6340735,
+            "read_transfer_bytes": 0,
+            "write_transfer_bytes": 0
+          }
+        ],
+        "foreign_cpu_estimate_upper_bound": 10.871741515482016
+      },
+      {
+        "cpu_percent": 14.1,
+        "available_bytes": 12832600064,
+        "all_disk_bytes_per_second": 5242880.0,
+        "seconds": 1,
+        "owned_cpu_seconds_delta_lower_bound": 0.0,
+        "owned_cpu_percent_lower_bound": 0.0,
+        "working_set_sum_shared_pages_may_repeat": 0,
+        "private_sum": 0,
+        "process_io_transfer_not_device_io": [],
+        "foreign_cpu_estimate_upper_bound": 14.1
+      }
+    ],
+    "stdout": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794561679015171600\\noop-1794561754553965100.stdout",
+    "stderr": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\session-comparison-1794561679015171600\\noop-1794561754553965100.stderr",
+    "stdout_sha256": "3cb24ff92cc70c491fc094b7b12e32a737b2795ae7f4a61b20acb806d36e75ad",
+    "os_file_cache_bytes": null,
+    "physical_io_attribution": null,
+    "measurement": {
+      "accepted": 2000,
+      "backend": "noop",
+      "completed": 2000,
+      "count": 2000,
+      "dispatch_lag_ns": {
+        "count": 2000,
+        "max": 1243300,
+        "p50": 322400,
+        "p95": 590400,
+        "p99": 810400
+      },
+      "elapsed_including_verification_ns": 1999257600,
+      "goal_complete": false,
+      "last_half_service_ns": {
+        "count": 1000,
+        "max": 289700,
+        "p50": 40400,
+        "p95": 81900,
+        "p99": 98000
+      },
+      "mode": "",
+      "offered_rps": 1000.0,
+      "queue_capacity": 256,
+      "rejected": 0,
+      "result_sha256": "580c0a4fe3cf675970ccadc4790ddf3d2b306553be51506daedbca397162a94e",
+      "schedule_lag_ns": {
+        "count": 2000,
+        "max": 1260100,
+        "p50": 355200,
+        "p95": 682800,
+        "p99": 916600
+      },
+      "schedule_lag_p99_limit_ns": 10000000,
+      "scope": "bounded open-loop single-caller direct API assessment",
+      "service_ns": {
+        "count": 2000,
+        "max": 289700,
+        "p50": 39900,
+        "p95": 80700,
+        "p99": 97900
+      },
+      "sum_service_ns": 93188100,
+      "sustained_primary": true,
+      "timing_valid_for_performance_claim": false,
+      "turnaround_ns": {
+        "count": 2000,
+        "max": 1332900,
+        "p50": 404800,
+        "p95": 735500,
+        "p99": 991500
+      }
+    },
+    "eligible": false
+  }
+}

@@ -1,0 +1,1 @@
+{"guarded_input": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\collision-guard-1794559978772376400.json", "exit_code": 1, "stderr": "input path collides with check output; use distinct input and record names\r\n", "input_unchanged": true, "child_not_launched": true}

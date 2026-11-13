@@ -58,3 +58,9 @@ worktrees/
 .scratch/95-windows-calibration/priced-order-parity-*/native-instance/
 .scratch/95-windows-calibration/priced-order-parity-*/pgdata/
 .scratch/95-windows-calibration/priced-order-parity-*/*.db*
+
+.scratch/95-windows-calibration/linux-cross-fixture-*/instance/
+.scratch/95-windows-calibration/linux-runtime-*.cpio*
+
+.scratch/95-windows-calibration/ready-comparison-*/pgdata/
+.scratch/95-windows-calibration/ready-comparison-*/block-*/

@@ -284,6 +284,18 @@ impl Layouts {
         self.observations.clear();
     }
     pub fn configure_policy(&mut self, policy: DiskPolicy) {
+        if policy == DiskPolicy::Cost {
+            // Fixed-rule or foreign-host layouts have no priced investment.
+            // Retire them instead of silently granting unlimited maintenance;
+            // ordinary Work control may still use compatible physical data.
+            for spec in &mut self.specs {
+                if !spec.retired && spec.cost.is_none() {
+                    spec.retired = true;
+                    spec.ready = false;
+                    self.stats.cost_evictions += 1;
+                }
+            }
+        }
         self.policy = policy;
         self.observations.clear();
     }

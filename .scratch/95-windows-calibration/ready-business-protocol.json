@@ -1,0 +1,40 @@
+{
+  "scope": "Ready-batch whole-business service assessment; not offered-load server capacity",
+  "version": 1,
+  "repetitions": 3,
+  "seed": 951114,
+  "arms": [
+    "native-fixed16",
+    "native-adaptive",
+    "sqlite",
+    "postgres"
+  ],
+  "phases": [
+    {
+      "batch": 1,
+      "calls": 128
+    },
+    {
+      "batch": 4,
+      "calls": 64
+    },
+    {
+      "batch": 64,
+      "calls": 16
+    },
+    {
+      "batch": 256,
+      "calls": 8
+    },
+    {
+      "batch": 1,
+      "calls": 128
+    }
+  ],
+  "semantics": "Stored prices, repeated SKU, checked totals, guard rollback plus original-state fallback, references and per-request returning. Every 16th request deliberately misses stock late. Opaque IDs are normalized; complete final business state is checked independently.",
+  "native": "Bounded B-tree with ordinary constraints and default RAM learning; disk adaptation disabled in both grouping controls to isolate ready grouping. Single JSONL batch per ready call, no future-fill wait.",
+  "sql": "Ordinary tables/keys/FK; SQLite explicit BEGIN IMMEDIATE around each ready batch, WAL FULL/default autocheckpoint. PG one server-side function per intent inside one ready-batch transaction, prepared pipeline with one sync at batch boundary. No per-line network round trips.",
+  "measurement": "Measure complete ready-call acknowledgement latency without dividing it into fictitious per-request latency. Report amortized service/request and batch p50/p99 separately; whole phase includes client result verification as an additional total. Singleton phases before/after bulk detect latency tradeoffs.",
+  "host": "Same fresh quiet-start/pre-arm/immediate-post rules as the read protocol; record during-arm CPU/memory/device traffic, estimate foreign CPU after subtracting observed owned processes. Device I/O remains unattributed; no universal efficiency claim.",
+  "invalid": "Keep every raw block; repeat the whole four-arm block up to three attempts, never select individual winners."
+}

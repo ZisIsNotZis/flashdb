@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "D:\vibe\flashdb\.scratch\95-windows-calibration\check-producer-cpu.py", line 15, in <module>
+    child=subprocess.Popen([str(exe),str(path)],stdout=out,stderr=err,creationflags=subprocess.CREATE_NO_WINDOW);status=child.wait(timeout=30)
+                                                                                                                        ~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Roaming\uv\python\cpython-3.14-windows-x86_64-none\Lib\subprocess.py", line 1279, in wait
+    return self._wait(timeout=timeout)
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Roaming\uv\python\cpython-3.14-windows-x86_64-none\Lib\subprocess.py", line 1608, in _wait
+    raise TimeoutExpired(self.args, timeout)
+subprocess.TimeoutExpired: Command '['D:\\vibe\\flashdb\\target\\release\\flashdb-direct-read-probe.exe', 'D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\producer-diagnostic-1794562134011803700\\paced-config.json']' timed out after 30 seconds

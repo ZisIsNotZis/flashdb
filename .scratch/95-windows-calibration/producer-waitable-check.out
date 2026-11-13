@@ -1,0 +1,1 @@
+{"result": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\producer-diagnostic-1794562684231200600\\result.json", "cpu": [{"mode": "closed", "elapsed_ns": 12720258300, "kernel_cpu_ns": 1812500000, "user_cpu_ns": 218750000}, {"mode": "paced", "elapsed_ns": 5407083800, "kernel_cpu_ns": 2156250000, "user_cpu_ns": 93750000}]}

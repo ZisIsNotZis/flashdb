@@ -1,6 +1,6 @@
 {
   "scope": "Prospective Windows direct-API read assessment; no Linux or universal-efficiency claim",
-  "version": 1,
+  "version": 3,
   "case": {
     "rows": 16384,
     "payload_bytes": 4096,
@@ -14,6 +14,7 @@
     "disk",
     "adaptive",
     "cost",
+    "adaptive-cost",
     "sqlite",
     "postgres"
   ],
@@ -50,8 +51,10 @@
   "sql": "Ordinary typed tables, normal tenant/group and group/n indexes, prepared whole-statement CTE semijoin, SQLite WAL FULL autocheckpoint1000/cache32MiB; PG ordinary native defaults with fsync and synchronous_commit on, actual values recorded. All data/PG clusters on D:.",
   "cache": "Warm OS file cache, no cache eviction or cgroup/RSS equivalence claim. Engine caches/configuration disclosed; SQL ordinary indexes preexist as normal setup.",
   "host": "Require a freshly observed quiet interval before a paired block and pre/post-arm samples. Record during-arm CPU/memory/device traffic; exclude compilation, VM tests and other project work from owned concurrent work. Background activity can invalidate a block; no Windows measurement is promoted to Linux. During-run physical disk traffic remains unattributed and is reported, so eligibility is conditional observed-host evidence rather than proof of zero foreign device contention.",
-  "resources": "Report setup/file sizes and process observations where available. OS-cache and PostgreSQL aggregate CPU/physical I/O may remain unmeasured; absent instruments are null, not zero. Do not claim full efficiency dominance.",
-  "scheduler": "Run noop control before the matrix; producer-dispatch jitter is reported separately from engine service. No global timer or CPU affinity changes.",
+  "resources": "Report setup/file sizes and process observations where available. OS-cache and PostgreSQL aggregate CPU/physical I/O may remain unmeasured; absent instruments are null, not zero. Do not claim full efficiency dominance. During-run qualification uses timestamped observations overlapping the actual phase. Process lifecycle CPU is reported separately; boundary observations remain conservative.",
+  "scheduler": "Run noop control before the matrix; producer-dispatch jitter is reported separately from engine service. No global timer or CPU affinity changes. A scheduler control starts only after a fresh sixty-second quiet interval. Host-ineligible controls are all retained and retried within the existing bounded deadline; execution errors stop the run.",
   "timeouts": "Each process bounded by offered duration plus 60 seconds (minimum 90 seconds); retain failed raw output and no positive result for incomplete arms.",
-  "invalid_blocks": "Keep every raw block. Retry the whole paired block, at most three attempts per rate/repetition; never selectively rerun a winning arm. Immediate post-arm samples cannot wait away foreign load."
+  "invalid_blocks": "Keep every raw block. Retry the whole paired block, at most three attempts per rate/repetition; never selectively rerun a winning arm. Immediate post-arm samples cannot wait away foreign load.",
+  "note": "Versions 1/2 produced functional checks and host-rejected no-op controls, with no measured database arm. Quantitative host/latency limits are unchanged.",
+  "scheduler_method": "Original standard-thread sleep retained after phase-local CPU disproved a busy-producer hypothesis. Measure producer thread CPU and full phase CPU separately from process startup/shutdown; retain whole-process observations. No global timer change."
 }

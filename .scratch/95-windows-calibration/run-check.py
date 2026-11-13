@@ -14,9 +14,15 @@ label, *command = sys.argv[1:]
 if not re.fullmatch(r"[a-z0-9-]+", label) or not command:
     raise SystemExit("usage: run-check.py <label> <command...>")
 root = pathlib.Path(__file__).parent
+runner_digest = hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest()
+output_paths = {(root/(label+suffix)).resolve() for suffix in (".json",".out")}
+for part in command:
+    if part.lower().endswith((".py",".ps1",".json",".jsonl",".toml",".lock",".out")) and pathlib.Path(part).resolve() in output_paths:
+        raise SystemExit("input path collides with check output; use distinct input and record names")
 def sources(canonical=False):
     paths = sorted(set([*repo.glob("engine/**/*.rs"), *repo.glob("bench/**/*.rs"), *repo.glob("examples/**/*.json"),
-                        repo / "Cargo.lock", repo / "Cargo.toml", repo / "engine/Cargo.toml"]))
+                        repo / "Cargo.lock", repo / "Cargo.toml", repo / "engine/Cargo.toml", pathlib.Path(__file__).resolve()]))
+    paths=sorted(set(paths+[pathlib.Path(part).resolve() for part in command if part.lower().endswith((".py",".ps1",".json",".jsonl",".toml",".lock")) and pathlib.Path(part).is_file() and pathlib.Path(part).resolve().is_relative_to(repo)]))
     if any("pytest" in part or part.endswith(".py") for part in command):
         paths=sorted(set(paths+[*(p for p in repo.glob("harness/**/*.py") if ".venv" not in p.parts),repo/"harness/pyproject.toml",repo/"harness/uv.lock"]+
             [pathlib.Path(part).resolve() for part in command if part.endswith(".py") and pathlib.Path(part).is_file() and pathlib.Path(part).resolve().is_relative_to(repo)]))
@@ -79,7 +85,7 @@ with (root / (label + ".out")).open("wb") as output:
 after = sources()
 raw = (root / (label + ".out")).read_bytes()
 groups = re.findall(rb"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed", raw)
-result = {"command": command, "runner_sha256":hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest(), "exit_code": status, "compile_affinity_mask":affinity,"started_epoch": started,
+result = {"command": command, "runner_sha256":runner_digest, "exit_code": status, "compile_affinity_mask":affinity,"started_epoch": started,
           "finished_epoch": time.time(), "source_unchanged": before == after,
           "sources": before, "canonical_sources":canonical_before,
           "source_canonicalization":"CRLF to LF for clean-checkout comparison; unchanged guard still uses raw bytes",

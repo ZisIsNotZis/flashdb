@@ -1,0 +1,77 @@
+{
+  "scope": "Windows source for Linux data/layout cross-open; not performance",
+  "root": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\linux-cross-fixture-1794556944779705500",
+  "instance": "D:\\vibe\\flashdb\\.scratch\\95-windows-calibration\\linux-cross-fixture-1794556944779705500\\instance",
+  "expected": {
+    "q": [
+      {
+        "n": 1
+      },
+      {
+        "n": 9
+      },
+      {
+        "n": 17
+      },
+      {
+        "n": 25
+      },
+      {
+        "n": 33
+      },
+      {
+        "n": 41
+      },
+      {
+        "n": 49
+      },
+      {
+        "n": 57
+      },
+      {
+        "n": 65
+      },
+      {
+        "n": 73
+      }
+    ]
+  },
+  "queries": 361,
+  "physical": {
+    "authoritative_commit_ns": 0,
+    "budget_bytes": 67108864,
+    "budget_refusals": 0,
+    "build_commit_ns": 27451300,
+    "build_ns": 1770000,
+    "building": 0,
+    "charged_bytes": 106386,
+    "cleanup_ns": 0,
+    "cleanup_rows": 0,
+    "cost_admissions": 1,
+    "cost_evictions": 0,
+    "cost_probes": 1,
+    "cost_samples": 18,
+    "covering_reads": 4,
+    "enabled": true,
+    "entries_changed": 0,
+    "estimated_entry_ns": 3481,
+    "evictions": 0,
+    "maintenance_ns": 0,
+    "observed_commit_ns": 1486442,
+    "ordered_reads": 4,
+    "policy": "cost",
+    "ready": 1,
+    "retiring": 0,
+    "retry_holds": 0,
+    "rows_built": 512,
+    "rows_maintained": 0,
+    "secondary_reads": 0
+  },
+  "sha256": {
+    ".scratch\\95-windows-calibration\\prepare-linux-cross-fixture.py": "d9035f4af9e2d075fc1ac113cf501a9fd4624cfb7475f25b8e09de40373e0745",
+    "target\\release\\flashdb-db.exe": "659dc95e30f4780897509d2cec502a6b90ebab47b26a37a053444708e301e2ed",
+    "target\\release\\flashdb-session.exe": "8ebb9eb31fe33659dc3f830f2accefa364b5f0ce614ed55f6428839f9165445e",
+    ".scratch\\95-windows-calibration\\linux-cross-fixture-1794556944779705500\\instance\\.flashdb.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".scratch\\95-windows-calibration\\linux-cross-fixture-1794556944779705500\\instance\\data.redb": "c936af5f7c38be41c9225bb0df03c37a643133c6384a76739faafe8596bfd379"
+  }
+}

@@ -17,11 +17,15 @@
 Rust/Cargo 和原生 PostgreSQL 工具位于 `%LOCALAPPDATA%/flashdb/tools`，不需要 WSL 或全局服务。
 先在 PowerShell 当前进程允许脚本，再加载 `scripts/windows-dev-env.ps1`。
 构建、单线程测试和三引擎功能比较的命令及证据位于[工单 94](.scratch/94-native-platform/issues.md)。
-当前完整原生工作区校验通过 420 项测试，源码和夹具在校验期间不变。
+当前完整原生工作区校验通过 422 项测试，源码和夹具在校验期间不变。
 256 MiB 活跃载荷（配置页缓存的八倍）经过增长、删除再增长、热点替换、确认后终止及重开，
 全部 65,536 个活跃身份和抽查载荷一致；采样进程私有内存峰值 47.3 MB，未测 OS 文件缓存。
 这些是正确性和资源观察，不提供容量、Linux 性能或物理掉电结论。
 [当前验证记录](.scratch/95-windows-calibration/issues.md)保留复现命令、原始输出和失败记录。
+
+同一份源码也已在真实 Linux 内核下通过 203 项相关测试，并运行两个静态 CLI 的业务示例。
+Windows 创建的已学习布局可在 Linux 打开、修改、重开；成本模式丢弃旧平台定价后，按本地观测重新建立布局。
+该验证使用单核、1 GiB 软件模拟虚拟机和内存文件系统，只证明运行与数据兼容，不代表 Linux 磁盘持久性或性能。
 
 `examples/place-order-schema.json`、`place-order-seed.json`、`place-order.json` 是实际可运行的完整业务切片：
 参数只写一次，多行库存检查/扣减、流水和订单在同一个原子块中提交；库存不足走缺货订单分支；随后返回关联读取结果。

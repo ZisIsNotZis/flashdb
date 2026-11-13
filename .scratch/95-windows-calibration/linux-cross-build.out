@@ -1,0 +1,9 @@
+error[E0463]: can't find crate for `flashdb_engine`
+ --> D:\vibe\flashdb\.scratch\95-windows-calibration\linux-cross-open.rs:1:5
+  |
+1 | use flashdb_engine::model::{AtomicOutcome,Database,Mutation};
+  |     ^^^^^^^^^^^^^^ can't find crate
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0463`.

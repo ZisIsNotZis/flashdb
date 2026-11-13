@@ -199,3 +199,57 @@ samples. After killing the owned session after acknowledgement, all 65,536 live 
 sampled payloads recovered exactly through primary keyset pages. OS file cache is unmeasured;
 process termination is not physical power loss. Runtime and throughput under other load are not
 performance evidence.
+
+### Actual Linux runtime and cost migration (2026-11-13)
+
+Verified user-local tools: `linux-tools-restore.json`, `linux-tools.json`,
+`linux-target-restore.json`. QEMU 11.1 and Alpine 3.24.4 inputs use published checksums;
+7-Zip asset digests came from its official GitHub release. Installers were extracted, not run.
+No WSL, reboot, Windows feature or global tool installation occurred.
+
+The initial RAM-backed Linux guest passed 201 selected tests and the stored-price CLI example,
+then reproduced an unpriced-layout defect at the exact new migration assertion. Loading foreign
+pricing cleared the cost profile but left the layout active; Work-created layouts had the same
+problem when switching to Cost. The correction retires such layouts only on explicit Cost
+selection, leaving valid physical data usable by Work. It does not mark the access pattern as
+failed: native observations can fund a fresh representation.
+
+`workspace-cost-migration.json`: full current native workspace 422 passed, unchanged sources.
+Includes actual Work-to-Cost cleanup/reopen and ordinary point/primary-read/no-probe regressions.
+`linux-cost-migration-build.json`, `linux-cross-priced-build.json`,
+`linux-cost-migration-runtime.json` and `linux-runtime-1794559773604802800/result.json`: 203
+selected tests, eleven static test executables, both static CLIs, Windows-created covering-data
+reuse/update/reopen and actual Cost retirement/relearning on Linux. The functional rebuilding
+observation was 45 reads, not a fixed admission parameter. Input executable/source hashes remain
+unchanged through the run; static ELF headers have no interpreter. Guest: one TCG CPU, 1 GiB RAM,
+no network, RAM-backed rootfs. This is not ext4/device persistence, power-loss or Linux performance.
+
+The first standalone verifier used newer cached transitive packages; its failing source/lock
+are retained beside the failed guest result. The successful verifier starts from the workspace
+lock and then uses a locked graph. Initial direct rustc linking failed before execution; Cargo
+resolved the target dependencies correctly.
+
+The wrapper now refuses input/output record-name collisions and fingerprints explicit input
+files plus its own loaded source. A negative process test proves refusal preserves input and
+does not launch a child. The first no-op configuration collided with its record name after
+execution; it is superseded by `native-open-loop-producer-check` with a distinct configuration.
+That no-op run verifies the bounded producer/clock under current load, not DB performance.
+
+### Phase CPU attribution and timing-control continuation
+
+The first v2 read preflight was rejected on host conditions before any database arm. A no-op
+CPU suspicion was initially framed incorrectly: full-process CPU includes substantial kernel
+startup/exit work on this host. A private high-resolution-timer experiment did not establish
+that pacing caused it and was removed. The successful `producer-phase-cpu-check` separately
+records phase process CPU and producer thread CPU; the old standard sleep remains. The observed
+thread accounting is coarse and a zero tick delta is not a claim of literally zero CPU cost.
+The diagnostic now persists each case before later cases and terminates its owned child on
+timeout; the earlier 30-second lifecycle timeout is retained as a failed diagnostic.
+
+The direct probe now emits phase timestamps and CPU, and the parent preserves whole-process
+CPU and all lifecycle samples while qualifying only phase-overlapping samples. The protocol
+retains all scheduler controls and retries a host-ineligible control after a new sixty-second
+quiet interval, rather than treating one brief idle sample as a reservation. No numerical host
+threshold was relaxed. Native/SQLite phase CPU includes this process's engine/client/verification;
+PG phase CPU covers its client/verification, not aggregate server CPU. No CPU-efficiency
+dominance may be inferred from those unlike scopes.

@@ -9,7 +9,8 @@ fn main() {
     let compiler = args.next().expect("Cargo supplies rustc");
     let mut args: Vec<_> = args.collect();
     let compiling = args.iter().any(|arg| arg == OsStr::new("--crate-name"));
-    let linux = args.iter().any(|arg| arg == OsStr::new("x86_64-unknown-linux-gnu") || arg == OsStr::new("--target=x86_64-unknown-linux-gnu"));
+    let linux = args.windows(2).any(|pair| pair[0] == OsStr::new("--target") && pair[1].to_string_lossy().contains("-unknown-linux-"))
+        || args.iter().any(|arg| arg.to_string_lossy().starts_with("--target=") && arg.to_string_lossy().contains("-unknown-linux-"));
     if compiling && !linux {
         args.extend(["-C", "linker-flavor=ld", "-C", "link-self-contained=yes"].map(Into::into));
     }

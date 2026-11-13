@@ -1,0 +1,2 @@
+{"op": "read", "request": {"version": 1, "blocks": {"q": {"find": {"entity": "E", "where": {"g": {"value": 1}}, "select": ["n"], "order_by": ["n"], "limit": 10}}}}}
+{"op": "inspect"}

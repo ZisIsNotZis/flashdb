@@ -24,8 +24,11 @@ def open_url(request):
             time.sleep(1)
 
 
-def fetch(url, dest, digest):
-    if dest.exists() and hashlib.sha256(dest.read_bytes()).hexdigest() == digest:
+def fetch(url, dest, digest, algorithm="sha256"):
+    def checksum(path):
+        with path.open("rb") as source:
+            return hashlib.file_digest(source, algorithm).hexdigest()
+    if dest.exists() and checksum(dest) == digest:
         return
     with open_url(urllib.request.Request(url, headers={'Range': 'bytes=0-0'})) as r:
         if r.status != 206:
@@ -60,8 +63,8 @@ def fetch(url, dest, digest):
     with dest.open('wb') as out:
         for path in paths:
             out.write(path.read_bytes())
-    if hashlib.sha256(dest.read_bytes()).hexdigest() != digest:
-        raise RuntimeError('SHA-256 mismatch: ' + url)
+    if checksum(dest) != digest:
+        raise RuntimeError(algorithm + ' mismatch: ' + url)
     print('verified', dest.name, flush=True)
 
 

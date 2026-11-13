@@ -2,7 +2,7 @@
 
 No cgroup/file-cache-equivalent cap or universal efficiency win is asserted.
 """
-import argparse,hashlib,importlib.util,json,math,pathlib,random,shutil,sqlite3,subprocess,threading,time
+import argparse,ctypes,hashlib,importlib.util,json,math,pathlib,random,shutil,sqlite3,subprocess,threading,time
 import _sqlite3,psutil,psycopg
 import read_probe_setup as setup
 from flashdb_harness.native_postgres import native_postgres
@@ -33,6 +33,15 @@ def own_processes(child,pgpid):
         except psutil.Error:pass
     return found
 
+def lifetime_cpu(child):
+    from ctypes import wintypes as W
+    kernel=ctypes.WinDLL('kernel32',use_last_error=True)
+    kernel.GetProcessTimes.argtypes=[W.HANDLE]+[ctypes.POINTER(W.FILETIME)]*4
+    values=[W.FILETIME() for _ in range(4)]
+    if not kernel.GetProcessTimes(int(child._handle),*[ctypes.byref(value) for value in values]):return None
+    ticks=lambda value:(value.dwHighDateTime<<32)|value.dwLowDateTime
+    return {'kernel_ns':ticks(values[2])*100,'user_ns':ticks(values[3])*100}
+
 def run_arm(name,config,pgpid=None):
     config.update(case=str(root/'case.json'));stem=name+'-'+str(time.time_ns());path=root/(stem+'.json');path.write_text(json.dumps(config),encoding='utf-8')
     before=[] if args.functional_only else quiet_window(5)
@@ -57,7 +66,8 @@ def run_arm(name,config,pgpid=None):
         snapshot()
         def monitor():
             while not stop.is_set():
-                observation=host.observation(1);resources=snapshot()
+                interval_started=time.time_ns();observation=host.observation(1);resources=snapshot()
+                observation["interval_started_epoch_ns"]=interval_started;observation["interval_ended_epoch_ns"]=time.time_ns()
                 observation.update(resources);observation['foreign_cpu_estimate_upper_bound']=max(0,observation['cpu_percent']-resources['owned_cpu_percent_lower_bound'])
                 samples.append(observation)
         worker=threading.Thread(target=monitor,daemon=True);worker.start()
@@ -65,11 +75,17 @@ def run_arm(name,config,pgpid=None):
         try:status=child.wait(timeout=timeout)
         except subprocess.TimeoutExpired:child.kill();child.wait(timeout=30);status=124
         finally:stop.set();worker.join(timeout=5)
+        process_cpu=lifetime_cpu(child)
     after=[] if args.functional_only else [host.observation(5)]
     raw=(root/(stem+'.stdout')).read_bytes();record={'name':name,'config':config,'exit_code':status,'pre':before,'post':after,'during':samples,
         'stdout':str(root/(stem+'.stdout')),'stderr':str(root/(stem+'.stderr')),'stdout_sha256':hashlib.sha256(raw).hexdigest(),
-        'os_file_cache_bytes':None,'physical_io_attribution':None}
-    if status==0:record['measurement']=json.loads(raw)
+        'os_file_cache_bytes':None,'physical_io_attribution':None,'whole_process_cpu':process_cpu,'process_lifetime_observations':samples}
+    if status==0:
+        record['measurement']=json.loads(raw)
+        phase_start=record['measurement'].get('phase_start_epoch_ns');phase_end=record['measurement'].get('phase_end_epoch_ns')
+        if phase_start is None or phase_end is None:raise RuntimeError('probe phase metadata missing; rebuild the driver')
+        samples=[s for s in samples if phase_start is not None and phase_end is not None and s['interval_started_epoch_ns']<phase_end and s['interval_ended_epoch_ns']>phase_start]
+        record['during']=samples
     record['eligible']=bool(status==0 and not args.functional_only and samples and all(s['available_bytes']>=8*1024**3 and s['foreign_cpu_estimate_upper_bound']<=10 for s in samples)
         and all(host.quiet(s) for s in after) and record['measurement']['dispatch_lag_ns']['p99']<=10_000_000)
     return record
@@ -84,9 +100,14 @@ with native_postgres(data_directory=root/'pgdata') as config:
         result['postgres_plan']=c.execute('EXPLAIN (FORMAT JSON) '+case['postgres_sql'].replace('$1','%s'),('T0',)).fetchone()[0]
     pgpid=int((root/'pgdata/postmaster.pid').read_text().splitlines()[0]);dsn=' '.join(f'{k}={v}' for k,v in config.items() if k!='autocommit')+' dbname=postgres'
     result['setup_file_bytes']={'native':setup.bytes_in(root/'base-native'),'sqlite':(root/'sqlite.db').stat().st_size,'postgres_cluster_including_system_tables_and_wal':setup.bytes_in(root/'pgdata')};publish()
-    noop=run_arm('noop',{'backend':'noop','database':'','count':64 if args.functional_only else 2000,**({} if args.functional_only else {'rps':1000})})
-    result['scheduler_control']=noop;publish()
-    if not args.functional_only and not noop['eligible']:raise RuntimeError('scheduler/host control ineligible; no engine capacity result')
+    result['scheduler_controls']=[]
+    while True:
+        if not args.functional_only:quiet_window()
+        noop=run_arm('noop',{'backend':'noop','database':'','count':64 if args.functional_only else 2000,**({} if args.functional_only else {'rps':1000})})
+        result['scheduler_controls'].append(noop);result['scheduler_control']=noop;publish()
+        if noop['exit_code']!=0:raise RuntimeError('scheduler executable failed; inspect retained raw output')
+        if args.functional_only or noop['eligible']:break
+        if time.monotonic()>=deadline:raise TimeoutError('no qualified scheduler control within bounded wait')
     levels=[{'count':64}] if args.functional_only else protocol['levels'];repetitions=1 if args.functional_only else protocol['repetitions'];rng=random.Random(protocol['random_seed'])
     for level in levels:
         for repetition in range(repetitions):
