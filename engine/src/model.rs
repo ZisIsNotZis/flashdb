@@ -670,10 +670,10 @@ mod failure_tests {
 
 impl Database {
     pub fn create(directory: impl AsRef<std::path::Path>, schema: Schema) -> io::Result<Self> {
-        Self::create_with_backend(directory, schema, StorageBackend::Legacy)
+        Self::create_with_backend(directory, schema, StorageBackend::Btree)
     }
 
-    /// Experimental physical pager selection belongs to instance policy, never
+    /// Explicit physical pager selection belongs to instance policy, never
     /// the business request. Existing logical API and constraints are shared.
     pub fn create_with_backend(
         directory: impl AsRef<std::path::Path>,

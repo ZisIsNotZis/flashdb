@@ -319,7 +319,7 @@ fn general_reads_reuse_complete_composite_candidate_keys() {
         serde_json::from_value(json!({"fields":{"sku":{"type":"text"},"loc":{"type":"text"}}}))
             .unwrap(),
     );
-    let mut db = Database::create(&dir, definition).unwrap();
+    let mut db = Database::create(&dir, definition.clone()).unwrap();
     let mut rows = Vec::new();
     for i in 0..50 {
         for loc in ["X", "Y"] {
@@ -341,7 +341,19 @@ fn general_reads_reuse_complete_composite_candidate_keys() {
     assert_eq!(indexed.work["stock"].rows_examined, 2);
     assert_eq!(indexed.work["stock"].access_path, "unique");
     drop(db);
-    let raw = Engine::open_discover(&dir).unwrap();
+    // Keep the indexed side on the normal pager. The independent plain-scan
+    // oracle explicitly uses the legacy raw reader instead of assuming the
+    // normal instance contains a WAL. Both fixtures receive identical rows.
+    let oracle_dir = dir.join("scan-oracle");
+    let mut oracle = Database::create_with_backend(
+        &oracle_dir,
+        definition,
+        flashdb_engine::storage::StorageBackend::Legacy,
+    )
+    .unwrap();
+    oracle.atomic(&rows).unwrap();
+    drop(oracle);
+    let raw = Engine::open_discover(&oracle_dir).unwrap();
     let scanned = ReadPlan::prepare(request).unwrap().execute(&raw).unwrap();
     assert_eq!(indexed.blocks, scanned.blocks);
     assert_eq!(scanned.work["stock"].rows_examined, 100);
@@ -560,7 +572,12 @@ fn automatic_maintenance_runs_between_groups_and_recovers_every_acknowledged_row
     use flashdb_engine::model::AtomicRequest;
     let dir = path();
     let definition:Schema=serde_json::from_value(json!({"version":1,"entities":{"E":{"fields":{"n":{"type":"integer"},"payload":{"type":"text"}},"unique":{"n":["n"]}}}})).unwrap();
-    let mut db = Database::create(&dir, definition).unwrap();
+    let mut db = Database::create_with_backend(
+        &dir,
+        definition,
+        flashdb_engine::storage::StorageBackend::Legacy,
+    )
+    .unwrap();
     db.configure_checkpoint_bytes(65_536).unwrap();
     let requests: Vec<_> = (0..40)
         .map(|n| AtomicRequest {
@@ -607,7 +624,12 @@ fn maintenance_failure_precedes_new_business_writes_and_preserves_prior_acks() {
     use flashdb_engine::model::AtomicRequest;
     let dir = path();
     let definition:Schema=serde_json::from_value(json!({"version":1,"entities":{"E":{"fields":{"n":{"type":"integer"},"payload":{"type":"text"}}}}})).unwrap();
-    let mut db = Database::create(&dir, definition).unwrap();
+    let mut db = Database::create_with_backend(
+        &dir,
+        definition,
+        flashdb_engine::storage::StorageBackend::Legacy,
+    )
+    .unwrap();
     db.configure_checkpoint_bytes(65_536).unwrap();
     let requests: Vec<_> = (0..16)
         .map(|n| AtomicRequest {

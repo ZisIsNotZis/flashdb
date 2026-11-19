@@ -33,21 +33,33 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     if args.len() != 4 {
         return Err(
-            "usage: flashdb-db <create|create-btree|read|read-page|atomic|batch> <instance-dir> <input.json>".into(),
+            "usage: flashdb-db <create|create-btree|create-legacy|read|read-page|atomic|batch> <instance-dir> <input.json>".into(),
         );
     }
     let result = match args[1].to_str() {
-        Some("create" | "create-btree") => {
+        Some("create" | "create-btree" | "create-legacy") => {
             let schema: Schema = input(&args[3])?;
-            let backend=if args[1]=="create-btree" {flashdb_engine::storage::StorageBackend::Btree} else {flashdb_engine::storage::StorageBackend::Legacy};
-            let db = Database::create_with_backend(&args[2], schema, backend)?;
+            let db = if args[1] == "create" {
+                Database::create(&args[2], schema)?
+            } else {
+                let backend = if args[1] == "create-legacy" {
+                    flashdb_engine::storage::StorageBackend::Legacy
+                } else {
+                    flashdb_engine::storage::StorageBackend::Btree
+                };
+                Database::create_with_backend(&args[2], schema, backend)?
+            };
             serde_json::json!({"status":"created","revision":db.revision(),"backend":db.storage_backend()})
         }
         Some("read" | "read-page") => {
             let request: ReadRequest = input(&args[3])?;
             let db = Database::open(&args[2])?;
-            let result=db.read(request)?;
-            if args[1]=="read-page" {serde_json::to_value(result)?} else {serde_json::to_value(result.blocks)?}
+            let result = db.read(request)?;
+            if args[1] == "read-page" {
+                serde_json::to_value(result)?
+            } else {
+                serde_json::to_value(result.blocks)?
+            }
         }
         Some("atomic") => {
             let request = input::<AtomicInput>(&args[3])?;

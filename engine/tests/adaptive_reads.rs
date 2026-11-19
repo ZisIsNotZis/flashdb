@@ -15,6 +15,8 @@ fn setup() -> (std::path::PathBuf, Database) {
         "Parent":{"fields":{"group":{"type":"text","nullable":true},"loc":{"type":"text"}}}
     }})).unwrap();
     let mut db = Database::create(&path, schema).unwrap();
+    // This suite isolates RAM learning on the ordinary default pager.
+    db.configure_disk_adaptation(false);
     let rows: Vec<_> = (0..200)
         .map(|n| {
             insert(
@@ -112,6 +114,7 @@ fn repeated_selective_reads_learn_complete_nonunique_paths_and_maintain_every_ch
     assert_eq!(scanned.work["q"].rows_examined, 201);
     drop(db);
     let db = Database::open(&dir).unwrap();
+    db.configure_disk_adaptation(false);
     let reopened = db.read(q).unwrap();
     assert_eq!(reopened.blocks, learned.blocks);
     assert_eq!(reopened.work["q"].access_path, "scan");
@@ -164,6 +167,7 @@ fn learned_composite_associations_preserve_same_parent_row_and_complete_empty_re
 fn budget_refusal_and_policy_off_always_use_the_authoritative_scan() {
     let (dir, db) = setup();
     db.configure_adaptation(true, 200);
+    db.configure_disk_adaptation(false);
     let q = query(json!("G0"));
     warm(&db, &q);
     let result = db.read(q.clone()).unwrap();
@@ -185,6 +189,7 @@ fn budget_refusal_and_policy_off_always_use_the_authoritative_scan() {
 fn write_growth_evicts_an_over_budget_representation_as_a_whole() {
     let (dir, mut db) = setup();
     db.configure_adaptation(true, 40_000);
+    db.configure_disk_adaptation(false);
     let q = query(json!("G0"));
     warm(&db, &q);
     assert_eq!(db.adaptation_stats().representations, 1);
@@ -269,6 +274,8 @@ fn a_failed_read_charges_collection_work_without_publishing_a_partial_path() {
     ));
     let schema:Schema=serde_json::from_value(json!({"version":1,"entities":{"E":{"fields":{"n":{"type":"integer"},"k":{"type":"text"},"payload":{"type":"text"}}}}})).unwrap();
     let mut db = Database::create(&dir, schema).unwrap();
+    // This suite isolates RAM learning on the ordinary default pager.
+    db.configure_disk_adaptation(false);
     for n in 0..320 {
         db.atomic(&[insert(
             "E",

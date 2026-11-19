@@ -1,6 +1,6 @@
 //! Logical row storage is independent of the physical pager. The original
-//! engine remains the legacy format; the bounded-cache B-tree is opt-in until
-//! the same logical workload and failure checks have verified it.
+//! engine remains the legacy compatibility format; normal Database creation
+//! uses the bounded-cache B-tree. Both share the logical and failure contracts.
 use crate::engine::{Engine, Op, Outcome};
 use std::io;
 use std::path::Path;
