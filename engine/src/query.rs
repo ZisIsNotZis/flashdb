@@ -95,13 +95,90 @@ pub(crate) fn continuations_charge(cursors: &BTreeMap<String, PageCursor>) -> us
             )
     })
 }
-
 /// An explicit literal or parameter reference; strings are never parsed as code.
+///
+/// `Param` and `Literal` are the equality forms; [`Binding::is_equality`] is the
+/// only thing that may key a lookup, a learned pattern or a layout identity. The
+/// other three (`Range`, `NotEqual`, `AnyOf`) are filters: each is evaluated in
+/// this module's predicate pass and nowhere else. Anything that needs one value
+/// from a predicate calls `resolve`, which refuses all three rather than
+/// guessing which value the author meant.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(untagged)]
 pub enum Binding {
     Param(Parameter),
     Literal(Literal),
+    Range(Range),
+    NotEqual(NotEqual),
+    AnyOf(AnyOf),
+}
+
+/// A comparison against one field. Every present bound must hold, so bounds
+/// compose conjunctively; at least one must be present. The domain is the same
+/// one `order_by` sorts in: integers compare numerically, text compares by byte
+/// order, and a value of another kind never matches.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Range {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gt: Option<Bound>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gte: Option<Bound>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lt: Option<Bound>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lte: Option<Bound>,
+}
+
+/// `{ "ne": <bound> }`: the single value this field must not equal.
+///
+/// #1441: this is the widening direction. Equality against a crossed kind
+/// answers "no" for every row, because `atom(a) == atom(b)` is false; naively
+/// inverting that comparison would answer "yes" for every row and turn a filter
+/// into no filter -- the failure #1433 fixed for ranges, arriving from the other
+/// side. So the kind check happens *before* the inversion: a bound outside the
+/// value's own domain can only answer "not satisfied".
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct NotEqual {
+    pub ne: Bound,
+}
+
+/// `{ "in": [<bound>, ...] }`: a disjunction over one field's values.
+///
+/// #1441: the disjunction node is shaped as "this field is one of these" rather
+/// than "this clause OR that clause". A cross-field disjunction cannot answer
+/// its own hard question on the schema-less path: a branch whose bound has no
+/// comparable value evaluates to false, which silently deletes that branch, and
+/// the author cannot tell "the other half did not match" from "the other half
+/// never ran". Here every member is an assertion about the same row's same
+/// value, so a member that is not comparable is false *for that row*: the result
+/// can only under-include. It cannot lose a different field's branch, because
+/// there is no other field. With a schema, a mistyped member is refused at
+/// prepare time instead of being quietly false.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnyOf {
+    #[serde(rename = "in")]
+    pub members: Vec<Bound>,
+}
+
+/// A bound is a literal or a parameter, like any other binding value.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(untagged)]
+pub enum Bound {
+    Param(Parameter),
+    Value(Value),
+}
+impl Bound {
+    fn resolve<'a>(&'a self, params: &'a BTreeMap<String, Value>) -> io::Result<&'a Value> {
+        match self {
+            Self::Param(parameter) => params
+                .get(&parameter.param)
+                .ok_or_else(|| invalid(format!("unbound parameter {}", parameter.param))),
+            Self::Value(value) => Ok(value),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -169,7 +246,12 @@ pub(crate) fn validate_binding_budget(
     crate::budget::validate_map(params.iter())?;
     for block in blocks.values() {
         for binding in block.find.predicates.values() {
-            crate::budget::validate_value(binding.resolve(params)?)?;
+            match binding {
+                Binding::Range(range) => range.validate(params)?,
+                Binding::NotEqual(inner) => inner.validate(params)?,
+                Binding::AnyOf(inner) => inner.validate(params)?,
+                _ => crate::budget::validate_value(binding.resolve(params)?)?,
+            }
         }
         if let Some(binding) = &block.find.after {
             crate::budget::validate_value(binding.resolve(params)?)?;
@@ -240,6 +322,12 @@ fn atom(value: &Value) -> io::Result<Atom> {
 }
 
 impl Binding {
+    /// The single value an equality predicate compares against.
+    ///
+    /// A filter form has no single value, so every caller that needs one -- a
+    /// page cursor, a learned key, a layout identity, a join -- gets an explicit
+    /// refusal instead of a silently chosen value. That refusal is what keeps
+    /// the newer syntax out of the physical layer and out of row identity.
     pub(crate) fn resolve<'a>(
         &'a self,
         params: &'a BTreeMap<String, Value>,
@@ -249,7 +337,248 @@ impl Binding {
                 .get(&p.param)
                 .ok_or_else(|| invalid(format!("unbound parameter {}", p.param))),
             Self::Literal(l) => Ok(&l.value),
+            Self::Range(_) => Err(invalid(
+                "a range predicate has no single value; it is only valid as a find predicate",
+            )),
+            // The same refusal, for the same reason: neither a negation nor a
+            // disjunction names one value a lookup key or a layout could use.
+            Self::NotEqual(_) | Self::AnyOf(_) => Err(invalid(
+                "an inequality or disjunction predicate has no single value; \
+                 it is only valid as a find predicate",
+            )),
         }
+    }
+
+    /// Whether this binding names exactly one value, which is the only shape
+    /// that may key a unique lookup or a layout identity. Everything else is a
+    /// filter that has to see the row.
+    pub(crate) fn is_equality(&self) -> bool {
+        matches!(self, Self::Param(_) | Self::Literal(_))
+    }
+
+    /// Whether this binding names a finite set of values that an index can
+    /// look up -- equality (one value) or `in` (several). `Range` and `ne`
+    /// name no bucket, so an index candidate cannot be built from them.
+    pub(crate) fn names_finite_values(&self) -> bool {
+        matches!(self, Self::Param(_) | Self::Literal(_) | Self::AnyOf(_))
+    }
+
+    /// The finite set of key values this binding names, or `None` if it names
+    /// no bucket at all.
+    ///
+    /// #1441: equality names one value; `in` names a finite set of them. Both
+    /// can be looked up in a learned index, which is keyed by value and takes a
+    /// list of keys -- so an `in` request can reuse a layout learned from plain
+    /// equality reads. Without this, the one-request form could never learn or
+    /// hit, and it fell back to a full scan (measured: 6000 rows examined for a
+    /// 15-row answer, against 15 for three equality calls). `Range` and `ne`
+    /// name no bucket: they are unbounded or open-ended, so they stay out.
+    pub(crate) fn key_values(&self, params: &BTreeMap<String, Value>) -> io::Result<Option<Vec<Value>>> {
+        Ok(match self {
+            Self::Param(_) | Self::Literal(_) => Some(vec![self.resolve(params)?.clone()]),
+            Self::AnyOf(inner) => {
+                let mut values = Vec::with_capacity(inner.members.len());
+                for member in &inner.members {
+                    values.push(member.resolve(params)?.clone());
+                }
+                Some(values)
+            }
+            Self::Range(_) | Self::NotEqual(_) => None,
+        })
+    }
+
+    /// Whether `value` satisfies this predicate. Equality keeps the historical
+    /// `atom` comparison; a range compares in the ordering domain `order_by`
+    /// uses, so "not before" means the same thing in a predicate and in a sort.
+    fn matches(&self, value: &Value, params: &BTreeMap<String, Value>) -> io::Result<bool> {
+        match self {
+            Self::Param(_) | Self::Literal(_) => Ok(atom(value)? == atom(self.resolve(params)?)?),
+            Self::Range(range) => range.matches(value, params),
+            Self::NotEqual(inner) => inner.matches(value, params),
+            Self::AnyOf(inner) => inner.matches(value, params),
+        }
+    }
+
+    /// The present bounds of any filter predicate, or `None` for an equality
+    /// binding. The schema layer needs these to type-check a bound against its
+    /// field before any row is read; it must not call `resolve`, which refuses
+    /// every filter form on purpose.
+    ///
+    /// #1441: this is the single hook that lists "the values a filter compares
+    /// against", so a new filter form missing from here would skip schema type
+    /// checking entirely -- the hole that let a mistyped range bound reach the
+    /// row pass before #1433.
+    pub(crate) fn filter_bounds<'a>(
+        &'a self,
+        params: &'a BTreeMap<String, Value>,
+    ) -> io::Result<Option<Vec<(String, &'a Value)>>> {
+        match self {
+            Self::Range(range) => range
+                .bounds()
+                .into_iter()
+                .filter_map(|(name, bound)| {
+                    bound.map(|bound| Ok((name.to_string(), bound.resolve(params)?)))
+                })
+                .collect::<io::Result<Vec<_>>>()
+                .map(Some),
+            Self::NotEqual(inner) => Ok(Some(vec![("ne".into(), inner.ne.resolve(params)?)])),
+            Self::AnyOf(inner) => inner
+                .members
+                .iter()
+                .enumerate()
+                .map(|(index, member)| Ok((format!("in[{index}]"), member.resolve(params)?)))
+                .collect::<io::Result<Vec<_>>>()
+                .map(Some),
+            _ => Ok(None),
+        }
+    }
+}
+
+impl Range {
+    fn bounds(&self) -> [(&'static str, Option<&Bound>); 4] {
+        [
+            ("gt", self.gt.as_ref()),
+            ("gte", self.gte.as_ref()),
+            ("lt", self.lt.as_ref()),
+            ("lte", self.lte.as_ref()),
+        ]
+    }
+
+    /// Validate every present bound before any storage read. A comparison over
+    /// a non-scalar is an author error, not a row that quietly fails to match.
+    fn validate(&self, params: &BTreeMap<String, Value>) -> io::Result<()> {
+        if self.bounds().iter().all(|(_, bound)| bound.is_none()) {
+            return Err(invalid("a range predicate requires at least one bound"));
+        }
+        for (name, bound) in self.bounds() {
+            let Some(bound) = bound else { continue };
+            let value = bound.resolve(params)?;
+            crate::budget::validate_value(value)?;
+            match value {
+                Value::Number(number)
+                    if number.as_i64().is_some() || number.as_u64().is_some() => {}
+                Value::String(_) => {}
+                _ => {
+                    return Err(invalid(format!(
+                        "range bound {name} requires an integer or text value"
+                    )))
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Every present bound must hold. A value outside the comparable subset
+    /// never matches; a bound of a different kind never matches. Neither can
+    /// widen the result set.
+    ///
+    /// #1433: the last sentence is load-bearing and used to be false. `Atom`
+    /// derives `Ord` over `Null < Bool < Integer < Text` because `order_by`
+    /// promises that cross-kind order for sorting. Reusing that same `Ord` for
+    /// a predicate made `created_at < "zzz"` true for every integer row and
+    /// `status > 0` true for every text row -- a filter that silently stopped
+    /// filtering. A predicate has no such promise, so a crossed pair is
+    /// incomparable here and can only answer "not satisfied". Together with
+    /// `resolve` refusing a range as a single value, this is what keeps a range
+    /// from widening on the schema-less path, where no field type exists to
+    /// reject a mistyped bound before the rows are read.
+    fn matches(&self, value: &Value, params: &BTreeMap<String, Value>) -> io::Result<bool> {
+        let Some(left) = comparison_atom(value) else {
+            return Ok(false);
+        };
+        for (name, bound) in self.bounds() {
+            let Some(bound) = bound else { continue };
+            let Some(right) = comparison_atom(bound.resolve(params)?) else {
+                return Ok(false);
+            };
+            if !comparable_pair(&left, &right) {
+                return Ok(false);
+            }
+            let holds = match name {
+                "gt" => left > right,
+                "gte" => left >= right,
+                "lt" => left < right,
+                _ => left <= right,
+            };
+            if !holds {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+}
+
+impl NotEqual {
+    fn validate(&self, params: &BTreeMap<String, Value>) -> io::Result<()> {
+        crate::budget::validate_value(self.ne.resolve(params)?)?;
+        atom(self.ne.resolve(params)?)?;
+        Ok(())
+    }
+
+    /// #1441: the kind check runs *before* the inequality is answered, so a
+    /// bound from another domain can never satisfy a negated test. Without this
+    /// order, `status != 0` on a text field would select every row -- the
+    /// widening mirror of #1433.
+    fn matches(&self, value: &Value, params: &BTreeMap<String, Value>) -> io::Result<bool> {
+        let left = atom(value)?;
+        let right = atom(self.ne.resolve(params)?)?;
+        if !comparable_pair(&left, &right) {
+            return Ok(false);
+        }
+        Ok(left != right)
+    }
+}
+
+impl AnyOf {
+    fn validate(&self, params: &BTreeMap<String, Value>) -> io::Result<()> {
+        if self.members.is_empty() {
+            // An empty member list is almost always a building bug, and its only
+            // reading -- "matches nothing" -- looks identical to a real miss.
+            return Err(invalid("a disjunction predicate requires at least one member"));
+        }
+        for member in &self.members {
+            crate::budget::validate_value(member.resolve(params)?)?;
+            atom(member.resolve(params)?)?;
+        }
+        Ok(())
+    }
+
+    /// Any member may satisfy; a member outside this row value's domain is
+    /// false for this row and cannot delete a sibling member's chance, because
+    /// every member tests the same value (#1441).
+    fn matches(&self, value: &Value, params: &BTreeMap<String, Value>) -> io::Result<bool> {
+        let left = atom(value)?;
+        for member in &self.members {
+            let right = atom(member.resolve(params)?)?;
+            if comparable_pair(&left, &right) && left == right {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+}
+
+/// Whether two comparable values are in the same ordering domain. `Atom`'s own
+/// `Ord` is a total order across variants so that `order_by` can sort mixed
+/// columns; a predicate cannot borrow it, because "integer sorts before text"
+/// is a display choice, not an answer about a business value.
+fn comparable_pair(left: &Atom, right: &Atom) -> bool {
+    matches!(
+        (left, right),
+        (Atom::Integer(_), Atom::Integer(_)) | (Atom::Text(_), Atom::Text(_))
+    )
+}
+
+/// The comparable subset a range works in: integers and text, ordered exactly
+/// as `order_by` orders them. Booleans, nulls and containers are outside it.
+fn comparison_atom(value: &Value) -> Option<Atom> {
+    match value {
+        Value::Number(number) => number
+            .as_i64()
+            .map(|v| Atom::Integer(i128::from(v)))
+            .or_else(|| number.as_u64().map(|v| Atom::Integer(i128::from(v)))),
+        Value::String(v) => Some(Atom::Text(v.clone())),
+        _ => None,
     }
 }
 
@@ -293,10 +622,22 @@ impl ReadPlan {
                 return Err(invalid("invalid or repeated block dependency"));
             }
             for (field, binding) in &f.predicates {
-                if !name(field) {
-                    return Err(invalid("invalid predicate field"));
+                match binding {
+                    // A range selects rows; it cannot name one. `_ref` is a row
+                    // identity, so a range there would be an identity test the
+                    // engine cannot perform. A negation or a disjunction is an
+                    // equality test per member, so `_ref` stays meaningful
+                    // there (`"order": [3, 7, 11]` is a real request).
+                    Binding::Range(_) if field == "_ref" => {
+                        return Err(invalid("a range predicate cannot select a row identity"))
+                    }
+                    Binding::Range(range) => range.validate(&request.params)?,
+                    Binding::NotEqual(inner) => inner.validate(&request.params)?,
+                    Binding::AnyOf(inner) => inner.validate(&request.params)?,
+                    _ => {
+                        atom(binding.resolve(&request.params)?)?;
+                    }
                 }
-                atom(binding.resolve(&request.params)?)?;
             }
             if let Some(join) = &f.join {
                 if !block.needs.contains(&join.from) || join.on.is_empty() || join.on.len() > 8 {
@@ -437,7 +778,7 @@ impl ReadPlan {
                         let Some(value) = row.get(field) else {
                             return Ok(());
                         };
-                        if atom(value)? != atom(binding.resolve(&self.request.params)?)? {
+                        if !binding.matches(value, &self.request.params)? {
                             return Ok(());
                         }
                     }

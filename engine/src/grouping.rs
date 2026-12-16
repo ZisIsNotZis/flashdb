@@ -8,6 +8,8 @@ use std::time::Instant;
 pub enum GroupPolicy {
     #[default]
     Fixed16,
+    /// Drain already-ready requests up to the shared group bounds.
+    Ready,
     Adaptive,
 }
 
@@ -140,6 +142,7 @@ impl GroupController {
                     .round()
                     .clamp(1.0, 256.0) as usize
             }
+            (GroupPolicy::Ready, _, _) => 256,
             _ => 16,
         }
         .min(remaining.max(1));
@@ -190,6 +193,17 @@ mod tests {
         assert_eq!(io.limit(1), 1);
         assert!(io.stats().idle_resets > 0);
     }
+    #[test]
+    fn ready_only_uses_the_remaining_count_and_shared_cap() {
+        let mut controller = GroupController::default();
+        controller.configure(GroupPolicy::Ready);
+        for size in [1, 4, 17, 256, 1024] {
+            assert!(controller.begin(size).is_none());
+            assert_eq!(controller.limit(size), size.min(256));
+        }
+        assert_eq!(controller.stats().observed_calls, 0);
+    }
+
     #[test]
     fn fixed_control_ignores_samples_and_the_adaptive_limit_remains_bounded() {
         let mut controller = GroupController::default();

@@ -2,7 +2,7 @@
 
 ## Current native delivery evidence (2026-11-13)
 
-- Full current Rust workspace: ticket 95 `workspace-read-many.json`, 426 passed,
+- Full current Rust workspace with normal B-tree creation: ticket 95 `workspace-bounded-default-final.json`, 426 passed,
   unchanged source/fixtures. Earlier failed compile fixtures are retained, not positive evidence.
 - Native grouping CLI/data/reopen: `grouping-process-check.json` and its referenced result.
   `grouping.rs` observes serviced ready calls/costs; fixed16 remains the default control.

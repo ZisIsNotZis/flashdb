@@ -3,3 +3,5 @@
 /.scratch/93-windows-native/** -text
 /.scratch/94-native-platform/** -text
 /.scratch/95-windows-calibration/** -text
+
+/.scratch/2026-12-16-*/logs/** -text

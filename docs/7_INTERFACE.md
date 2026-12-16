@@ -1,15 +1,16 @@
 # CONFIRMED
 
-The four interfaces that cannot be changed cheaply after implementation. Everything else in this repository is deferrable; these are not.
-
-The contracts are written as the design of record. Each carries an explicit **Status** line marking what is settled and what is still proposed.
+These first sections define the executable v0 interface. Historical design contracts retained
+in the source repository are marked separately and do not add operations, retry guarantees
+or service classes to this API.
 
 ## Physical backend policy (2026-11-13)
 
-`Database::create_with_backend(directory, schema, StorageBackend::Btree)` and
-`flashdb-db create-btree <instance-dir> <schema.json>` opt into the bounded-cache transactional
-pager. The ordinary `create` still uses the legacy WAL/tile format while comparative validation
-continues. Open detects the format; a directory containing both formats is an error. The business
+`Database::create(directory, schema)` and `flashdb-db create <instance-dir> <schema.json>`
+use the transactional B-tree pager with a 32 MiB cache and page reuse. The choice rests on bounded
+growth/recovery evidence, not a claimed speed win. `create-btree` remains an explicit alias;
+`Database::create_with_backend(..., StorageBackend::Legacy)` and CLI `create-legacy` retain the
+WAL/tile compatibility and experiment path. Existing directories keep their format. Open detects the format; a directory containing both formats is an error. The business
 request has no physical backend or layout syntax. `storage_backend()` and maintenance diagnostics
 identify the implementation; B-tree checkpoint is already satisfied by durable group commits and
 does not report fictitious legacy WAL rotations.
@@ -27,20 +28,37 @@ observed-cost admission and bounded investment credit. The fixed observed-work r
 the default and is selectable with `--disk-policy=work` for comparison. Cost mode measures
 unknown native commit cost with a changed advisory record, uses observed source/entry/commit
 work to forecast construction, resets stale rent when a better ordinary path appears, and
-charges construction and maintenance against bounded credit. Unused or measured-slower layouts
-can retire; failed/refused patterns back off with bounded history. No correctness decision
-depends on these forecasts. Cost evidence is local to OS/architecture/build/machine identity;
+charges construction and maintenance against bounded credit. Layouts admitted under Cost that
+stay unused or measure slower can retire; failed/refused patterns back off with bounded
+history. No correctness decision depends on these forecasts. Cost evidence is local to OS/architecture/build/machine identity;
 foreign cost evidence is discarded while valid physical data remains usable by Work control.
-Explicitly selecting Cost retires layouts without compatible investment evidence (including
-Work-built and migrated layouts), then requires new native observations to fund rebuilding.
-This avoids uncharged maintenance after a policy/platform transition. Ordinary point/primary
-reads alone do not trigger an unknown-cost probe. Decoded/projected byte
-counters are logical work, not physical device or OS-cache traffic. This policy has functional
+Explicitly selecting Cost keeps layouts without compatible investment evidence (including
+Work-built and migrated layouts) serving on the data they already wrote, under the same
+accounting they had under Work control, rather than retiring them. Retiring them was a one-way
+loss at a documented option: on shapes where an ordinary path answers first, observed rent
+never reaches the admission bound, so the layout could not be bought back after being thrown
+away. Only layouts admitted under Cost carry credit, so a layout
+inherited from Work is not evicted by cost credit exhaustion; it remains bounded by the build
+budget and `MAX_SPECS`. Ordinary point/primary reads alone do not trigger an unknown-cost
+probe. Decoded/projected byte counters are logical work, not physical device or OS-cache
+traffic. This policy has functional
 lifecycle proof; full net-benefit comparisons remain pending, so it is not the default.
+
+Cost defaults to optimistic admission once a qualifying shape repeats and a price is
+available. To test deferred admission, set `FLASHDB_COST_ARM=deferred` before starting
+`flashdb-session` with `--disk-policy=cost`. This process-wide experimental setting waits
+for five qualifying scans of the same profile to give the RAM index time to serve it.
+If the path changes, its own measured rent must fund twice the predicted construction
+cost before admission. Reopening resets pending observations. Existing layouts retain
+their ordinary maintenance and validity rules.
 
 ## Ready-batch grouping policy (2026-11-13)
 
 The fixed control remains the default: at most 16 ready requests per durability group.
+Session `--group-policy=ready` / `GroupPolicy::Ready` takes up to 256 currently
+available requests per group without collecting timing history. It shares the byte
+limit below. A larger group can increase the unacknowledged suffix after an error.
+The Rust enum now has a third variant, so exhaustive matches need a Ready branch.
 Session `--group-policy=adaptive` / `configure_group_policy(GroupPolicy::Adaptive)`
 observes serviced call sizes/gaps and request-stage/group-end costs. It adjusts the limit
 within 1..256 ready requests, still respecting the 16 MiB logical-write cap plus one bounded
@@ -65,15 +83,77 @@ adapter. This is a read-only slice, not completion of the general read/write API
 `examples/order-summary.json` expresses orders -> all matching movements -> associated stock
 in one request. `flashdb-query <instance-dir> <request.json> [--explain]` validates the complete
 request before opening storage; normal output is the named block results, with optional work
-diagnostics kept on stderr.
+diagnostics kept on stderr. This command opens the legacy WAL-based format.
+For a catalog-backed run, use the matching [place-order summary](../examples/place-order-summary.json).
+The legacy fixture uses `movement_no`; the place-order catalog declares `line_no`.
 
-Each block declares `needs` and a `find` with entity, equality predicates, explicit projection,
+```sh
+flashdb-db create ./order-example examples/place-order-schema.json
+flashdb-db atomic ./order-example examples/place-order-seed.json
+flashdb-db atomic ./order-example examples/place-order.json
+flashdb-db read-page ./order-example examples/place-order-summary.json
+```
+
+The read output includes `work[block].access_path` and `rows_examined` for each request block.
+
+In the example schema, the `stock` block supplies both fields of `unique.sku_loc` and uses
+the declared unique lookup, so it answers from the key and never reaches the learning layer.
+The `movements` block joins on `order_no` alone, which leaves `line_no` unbound: it is a
+structural candidate for a learned layout, and on these fixtures it reports `scan`. Admission
+needs `rows_examined >= 64` in one read (RAM layer) or `>= 192` accumulated over three reads in
+one long-lived process (persisted layer), and layout observations are not carried across
+processes, so repeated `flashdb-db read-page` calls stay at `scan`. The read that completes the
+third observation is still a `scan`; the learned layout serves the read after it. On the shipped
+fixtures, which hold 2 to 4 movements, the cross-table learning surface is **zero**; the `orders`
+block filters on `customer_id`, which no declared key covers, so it is the same kind of candidate.
+A controlled 40-order instance does admit both in one long-lived `flashdb-session`: reads 1 to 3
+scan 80 movement rows and read 4 returns `learned_covering` examining 2, while the
+`--no-adaptation` arm stays at `scan` with byte-identical blocks. A later ordinary placement makes
+the learned layout
+return the new rows, and a repeat of the same order number fails the constraint with those
+blocks unchanged.
+Read the work counters per block when comparing these paths. A join maps **child** fields to
+**source** fields, so in `on` the key is the child column and the value is the parent column;
+`_ref` is an access shortcut only when the key itself is `_ref`. The
+[catalog join test](../engine/tests/logical_model.rs) pins the stock lookup.
+
+Each block declares `needs` and a `find` with entity, predicates, explicit projection,
 ascending ordering and limit. Bindings are objects `{ "param": "name" }` or
-`{ "value": <scalar> }`: strings are data, not parsed reference syntax. A join declares its
+`{ "value": <scalar> }`: strings are data, not parsed reference syntax. A predicate may instead
+be a range: `{ "gte": <bound> }` with any of `gt`/`gte`/`lt`/`lte` present, where each bound is a
+scalar or `{ "param": "name" }`. Present bounds are conjunctive and at least one is required.
+Integers compare numerically and text by byte order -- the same order `order_by` sorts in -- so
+`{"created_at":{"gte":T}}` includes a row whose value is exactly `T`, without the author having to
+name an internal row identity. Booleans, nulls and containers have no range meaning. On a
+catalog instance (`Database::read`, `flashdb-session`, `flashdb-db read`/`read-page`) a bound
+whose type differs from its schema field is refused before any row is read. Without a schema
+(`flashdb-query`) there is no field type to compare with, so a bound and a value of different
+kinds are simply incomparable: the predicate is never satisfied. Neither path compares an
+integer against text by their sort order, and neither can widen the result set (#1433: before
+that fix the schema-less path returned every row for `created_at < "zzz"`).
+
+Two further predicates are filters with the same rule (#1441). `{ "ne": <bound> }` is
+inequality against one value: the kind check runs *before* the negation, so `{"status":{"ne":0}}`
+on a text field selects **no rows**, not all of them -- inverting an equality that answered
+"no for a crossed kind" would otherwise turn a filter into no filter. `{ "in": [<bound>, ...] }`
+is a disjunction over one field's values: any member may satisfy, at least one member is
+required, and a member from another kind is false for that row without disturbing its
+siblings. It is deliberately not a cross-field `or`: a branch of such a clause that could not
+be evaluated would be silently dropped on the schema-less path, and the author could not tell
+"the other branch did not match" from "the other branch never ran". Both forms are filters
+only -- neither keys a lookup, a learned pattern or a layout identity -- and on a catalog
+instance a mistyped member is refused before any row is read. The two paths still
+differ in *wording* -- "you asked wrongly" versus "no such row" -- and `flashdb-query` cannot
+distinguish those two situations. A range is a filter and nothing else: it cannot select `_ref`, cannot
+key a unique or learned lookup, and does not enter a layout identity. A join declares its
 source block and a child-field -> source-field mapping. All mapped fields must match the same
 source row; this is an EXISTS/semijoin, not independent IN filters or a row-multiplying join.
 Source fields must be projected and its block must be an explicit dependency. The dependency's
 ordered/limited result is the join input; parent limits are part of the requested semantics.
+Each block's rows are ordered by that block's own `order_by`, independently of its dependency:
+a child keyed by `order_no` groups both movements of `O1` together even when the parent listed
+`O2` first. An author who needs "parent order, then this block's order" must not assume the
+blocks are interleaved -- nothing does that (`engine/tests/order_summary_example.rs`).
 
 The graph is validated before query reads: unknown request keys, unbound parameters, missing dependencies,
 cycles and unsupported shapes are errors. There are 1..32 blocks, 1..1000 returned rows per block,
@@ -100,6 +180,52 @@ Atomic returning reads preserve their `continuations`; omitted batch output drop
 cursors together. Cursor metadata has its own 4 MiB encoded bound and shares the batch 16 MiB
 encoded / 32 MiB allocation budget. `flashdb-db read-page` returns the full read response;
 ordinary `read` retains its block-only output. The JSONL `read` command includes metadata.
+A block-only output has nowhere to put a continuation, so `flashdb-db read` refuses the truncated
+case instead of printing a page as if it were whole: if any block has further matching rows it writes
+nothing to stdout, exits non-zero, and names the cut-off block and its returned row count on stderr
+together with the `read-page` alternative. The message does not state how many rows remain, because
+`rows_matched` stops at limit+1. Use `read-page` whenever a block can exceed its limit.
+
+**Rows versus the published limits (measured 2026-11-22).** The published caps are steps and bytes,
+not rows, and the bridge between them is not a formula:
+
+- A `find` block's `limit` is required and 1..1000. 1001 is refused before any row is read
+  (`find requires projection, ordering and limit in 1..1000`), so a block cannot ask for more.
+- An atomic program is capped at 1000 mutations and 64 KiB of encoded input. In the one shape
+  measured (one parent `adjust` plus N line `adjust`, no predicates) the byte cap bound first and the
+  mutation cap was never reached: N=550 encoded 58,879 B and committed; N=580 encoded 62,089 B and was
+  refused with `atomic program exceeds 64 KiB`. No other shape was measured. A fatter step spends more
+  of the same 64 KiB, so ~550 describes this fixture and is not a budget formula or a guarantee.
+Three failure modes follow. They are separate questions and must not be merged: whether a truncated
+result says so at all, whether a split write leaves a real intermediate revision, and whether two
+reads can be combined into something that never existed. Each has its own reproduction below.
+
+- **Read truncation (layer 1 of 3).** A block matching more rows than its `limit` returns `limit`
+  rows and reports `continuations[block]` and `work[block].rows_matched` in the page form. The
+  block-only form refuses that case as described above, so since 2026-11-22 a truncated read is
+  reported rather than returned as if it were whole. Before that change the same command printed the
+  page silently -- a complete 1000-row result and 1000 rows taken from 1200 both produced exactly
+  27,898 bytes, so nothing in the form carried the truncation.
+  `rows_matched` is a stop-at-K+1 counter, not a match total -- at `limit` 100, 500 and 1000 over 1200
+  matching rows it read 101, 501 and 1001.
+
+- **Write split (layer 2 of 3): each program really is committed.** An order larger than the program
+  cap must be written as several programs, and one batch file may carry 1..1024 of them. Each program
+  commits as its own revision: a two-program file of two 500-step programs returned one durability
+  group with `requests[].main.csn` 12 and 13. The intermediate state is not a private drafting state
+  that only the writer can see -- it is really committed, any reader observes it, and it can violate a
+  business invariant such as "order total equals the sum of its lines". A failing program does not
+  stop the next either: first `condition_failed`, second `committed` at csn 14. The middle read shows
+  `order 150` with lines `[50, 150]`.
+
+- **Cross-request stitching (layer 3 of 3): a combination no revision ever held.** A single request
+  observes one committed state, but two requests take no shared snapshot, so a caller who reads the
+  parent from one and the lines from another can hold a pair that no committed revision ever
+  contained. Measured on a split of one intent ("raise this order by 50", sent as a line program then
+  an order program): the parent from the later request with the lines from the earlier one gave
+  `(200, [50, 100])`, which appears in no observed revision, while every one-request read returned a
+  state that did exist. Neither receipt names the revision it observed, so the caller cannot tell a
+  stitched pair from a real one. Nothing in a receipt says two programs were one intent either.
 
 Unfiltered identity ordering uses ordinary primary access even with learning disabled: the
 B-tree seeks past the cursor and stops after K+1 live rows. The legacy pager streams and may
@@ -160,6 +286,11 @@ the condition fallback. All intermediate writes remain private; fallback gets th
 and fresh variables. `examples/server-priced-order.json` reads prices, computes line/order totals
 and decrements stock, including repeated products, in one intent.
 
+The placement program creates an order and its lines. Sending the same order number with
+different lines is still a new placement attempt. In the [existing-order regression](../engine/tests/logical_model.rs)
+the conflict leaves stock unchanged and does not invoke the condition fallback. Appending a
+line to an existing order requires a separate program.
+
 `read_many` binds an array of stored/staged rows: `entity`, optional equality `where`,
 `select`, ascending `order_by`, `max_rows` and `bind`. `max_rows` is a complete-set assertion
 from 1..1000, not a paging limit: an extra matching row aborts the whole intent with an input
@@ -175,13 +306,42 @@ Limits are four loop levels, 1000 mutations, 10,000 execution visits, 64 variabl
 conservative allocation charge, 64 KiB input and 8 MiB expanded storage operations. The static
 `prepare` inspection command retains the original parameter-only compiler and rejects programs
 requiring stored data or variable state. It is not an execution substitute for stateful programs.
-General mixed read DAGs and arbitrary aggregate operators remain unimplemented.
+Arbitrary mixed read/write DAGs and aggregate query operators remain unimplemented.
 
 Optional `returning` is validated before mutation and observes that request's poststate.
 Writes that committed remain explicitly committed even if the return query exceeds its
 4 MiB encoded-block-results limit: `read_error` reports the separate read failure, with
 `requires_reopen` for storage faults. This avoids inviting unsafe retries of a committed write.
 No client request-result journal or exact-response replay guarantee is implemented.
+
+**Recovering after a missing write response.** A timeout, broken pipe or lost response leaves the
+write outcome **unknown**, not rejected. Reopen and use ordinary business reads to check the full
+intent: for a priced order, read the order, its associated lines and any fallback record in one
+consistent read if possible. Do not use a truncated read, a stock total, or the mere presence of
+an order number as a receipt. Interpret what you find as follows:
+
+- **Effect confirmed:** if stable, attributable business records confirm the complete effect of
+  this intent, do not resend it. These records do not reconstruct the original response.
+- **Key conflict:** if the key is known to belong to a different intent, do not replay against
+  that key. Use a new key only if the caller authorizes a **new business intent**; doing so is
+  not a retry and can create another order. If the records might have changed since the attempt,
+  a content mismatch on its own does not prove a conflict with a different intent.
+- **No effect confirmed:** resend the original intent only if it is entirely without effects
+  (including the fallback) and the caller knows the original cannot still execute and that its
+  effects could not have been erased, superseded or missed. An empty cold read alone does not
+  establish those conditions. For example, cancellation can remove a previously committed order.
+- **Still unknown:** if the available reads cannot attribute the effects, stop for reconciliation.
+  Do not automatically resend an unkeyed write (for example, a bare stock decrement).
+
+A unique key protects the final state of a branch that reaches its constraint check. It does
+not deduplicate the whole request across branches. In a guarded order program, a repeated or
+otherwise conflicting submission may hit a stock guard before the order key is checked; a
+fallback that writes to a separate rejection entity can then commit a rejection under the
+occupied order number if the two branches do not share a uniqueness constraint. Such a row does
+not establish that the existing order was rejected. When a response is available, inspect both
+`main` and `on_condition_miss`: `main: condition_failed` alone does not tell you whether the
+fallback committed, failed a constraint, or did not run. This recovery guidance is **not an
+exactly-once guarantee**.
 
 Ready batches contain 1..1024 independent atomic requests in a 4 MiB envelope. All are
 prevalidated. A singleton flushes immediately; ready requests share groups of at most 16
@@ -236,16 +396,184 @@ Least-recently-used eviction permits later shapes to replace old ones. Broad que
 admit a representation; candidate sets above 65,536 handles fall back to scan. Configuration
 and diagnostic stats belong to the host/instance API, never business request hints.
 
-This implements a simple observed-work admission rule, not the full learned cost model.
-Collection work, maintenance entries, hit/build/rejection/eviction counts are exposed in
-`adaptation_stats`. Representations are currently in RAM and rebuild after open. Learned column
-groups, covering layouts, on-disk general secondary paths, adaptive coalescing and cross-host
-cost calibration remain absent. A work-count reduction alone establishes no external speed win.
+The RAM index uses observed work for admission and rebuilds after open. The Rust
+method `adaptation_stats()` reports collection, maintenance, hits, builds, rejections
+and evictions. In the session, send `{"op":"inspect"}` and read the result's
+`adaptation` object. These counters can be nonzero on the default B-tree backend.
+
+For each read, check `work.<block>.access_path`. After primary and unique access,
+a usable persistent layout takes precedence over a RAM pattern. During construction,
+a RAM index can already serve the request as `learned_secondary`. Later
+`learned_covering` hits do not reset earlier RAM counters. For persistent layouts,
+inspect `physical.ready`, `physical.rows_built` and `physical.covering_reads`.
+Ready layouts can survive reopen. In a fresh default session on the 5,000-order
+fixture below, read 5 hit RAM and read 43 hit a covering layout with
+`adaptation.indexed_reads` still at 38. These counts depend on the query,
+budget, prior state and policy.
+
+For a short-lived database, compare `--no-disk-adaptation` on a fresh copy.
+For repeated sessions include reopen, construction, maintenance and file size
+in the comparison. A reduction in examined rows alone does not establish a
+client latency or throughput improvement.
+
+### Measured: repeated identical read, steady state
+
+Workload: 5,000 `Order` rows, 100 customers, one `where customer_id=C7`, `limit 100`, 50 rows
+returned per read, the same request repeated 200 times on a fresh copy of the same seeded
+instance. Arms differ only by a flag: A runs `--no-adaptation`, B is the default. Five rounds:
+
+| instrument | A unlearned | B learned | ratio |
+|---|---|---|---|
+| client wall clock p50 (pooled n=795/790) | 3,563.6 us | 1,137.3 us | 3.13x faster |
+| engine `work.q.elapsed_ns` p50 | 2,731.6 us | 85.8 us | 31.84x |
+| `rows_examined` | 5000 | 50 | 100x fewer |
+| `decoded_bytes` | 333,390 | 1,938 | 172x fewer |
+
+Per-round client ratio 3.12 3.16 3.03 3.12 3.33 (median 3.12x); every round agrees in direction.
+Reproduce with `bench/learned-covering/measure_steady.py`, whose header states the commands.
+
+Four limits belong with those numbers, and dropping any of them makes the reading wrong:
+
+- **The engine timer cannot see the learning cost.** The persisted layout is built incrementally,
+  and every read during the build pays a durable commit (`rows_built += 128`, `build_ns` ~250 us,
+  `build_commit_ns` 1.6-2.5 ms). Those timers sit outside the block window that produces
+  `work.<block>.elapsed_ns` (`query.rs:359` opens it, `query.rs:564` closes it; `observe_physical`
+  runs afterwards, at `model.rs:1144`). On this workload the build phase is read 1-42; a window
+  that ends inside it measures the cost and not the benefit. The client wall clock is the only
+  instrument that spans both, so any return-on-investment statement has to use it.
+- **Payback is not a threshold.** The read at which cumulative client time of B overtakes A was
+  2, 2, 61, 60 and 2 in the five rounds archived in `bench/learned-covering/run.out`, the run whose
+  numbers the rest of this section quotes, and 45, 62, 45, 2 and 2 in an earlier run of the same
+  script on this host, whose transcript is not in this repository. A third set, 15, 52, 13, 2 and 2,
+  was reported by an independent run of the script on another machine; no artifact of it exists
+  here, so it is second-hand and cannot be re-checked. Across all fifteen arm-rounds the crossing
+  point spans 2 to 62: the range, not any single reading, is the claim. The
+  spread is dominated by first-touch page-in on read 1, which both arms pay and which varies by
+  more than the entire steady-state gap. Below roughly some tens of identical reads the build
+  commits can outweigh the saving; the exact crossing is not a property of the design.
+- **One process, one writer, no concurrency.** The numbers come from a single session reading one
+  directory. No concurrent reader, no second writer, no mixed read/write stream. A 40-update
+  interleaved run reached the same projection at 743 us p50 with `rows_examined` still 50, so the
+  projection stays correct while rows change. A cleanly reopened directory served it again (first
+  five reads 3,321 us, then 1,109 us for reads 11-50), and so did a directory whose writer was
+  killed without closing the session: 100 reads, every one `learned_covering` with
+  `rows_examined` 50, p50 882 us. Reopen therefore keeps the projection and the speed, not only
+  the answers. Neither run measured a concurrent workload or a power loss.
+- **The admission rule does not mean "selective".** `matched` accumulates `rows_returned`, not
+  rows matched before the `limit`, so a filter that matches every row still
+  passes `matched*4 < rows` when the `limit` is small: `status=open` over 5,000 rows with
+  `limit 100` learned a projection after 50 scans and went from `rows_examined` 5000 to 101. Two
+  variations of the original shape (a narrower `select` list, and `limit 20`) reused the same ready
+  projection instead of building again. The following work-count probe tests a fifth identity;
+  neither experiment measures a changing row set under sustained load or a second concurrent process.
+
+Arm A is `--no-adaptation`, which disables the RAM layer and the persisted layer together
+(`model.rs:1150-1152`). Read it as "no learning at all", not as "only disk learning off".
 
 The SQL functional comparator creates normal typed relational tables and only declared
 constraints. Independent savepoints share durable transactions for ready batches; checks and
 stock updates preserve the same staged business semantics. Functional parity is recorded in
 ticket 94; there is no capacity conclusion from these small fixtures.
+
+### Measured: a fifth read can displace a covering path under default Work
+
+An ordinary `flashdb-session` with no flags or hints started with all four Work layout slots
+ready on a default B-tree instance. The synthetic order and stock-movement fixture used
+`examples/place-order-schema.json` with 512 rows per entity and four warmed lists (SKU, location,
+movement delta and customer), each matching eight rows. Clones of the same closed instance
+received 44 status-list reads apiece:
+
+| Repeated status read | True matches | Evictions / rows cleaned / built | First reopened SKU list |
+|---|---:|---:|---|
+| `fulfilled`, `limit 8` | 504 | 1 / 512 / 512 | scan, 512 `rows_examined` |
+| `fulfilled`, `limit 512` | 504 | 0 / 0 / 0 | covering, 8 `rows_examined` |
+| `rejected`, `limit 512` | 8 | 1 / 512 / 512 | scan, 512 `rows_examined` |
+
+The broad small page displaced the dormant SKU path, just as the truly selective predicate did.
+All arms still showed four ready layouts. The SKU list returned the same ordered eight rows;
+the other three lists retained covering paths. The first two small status pages had identical
+ordered rows and continuations across scan and covering. No read changed the business revision.
+
+This establishes a **per-query work regression**, not a net slowdown. From request 15 the new
+small page itself examined 9 instead of 512 rows. Across the 44 pressure reads and four original
+lists on reopen, the broad small arm examined 7,974 rows versus 22,560 for the broad full arm.
+These arms returned different amounts of data; the totals exclude layout maintenance, and no timing
+was measured. The result is limited to a saturated registry with the original lists idle during
+pressure, not an argument for disabling small-page learning.
+
+## Measured candidate: cancel keeps the order number (2026-11-25)
+
+Status: measured candidate programs, **not** the published example. `examples/cancel-priced-order.json`
+still cancels by deleting the order and its lines and restoring stock, exactly as described above. This
+section records a second, explicitly reversible lifecycle measured on the ordinary `flashdb-db` entry;
+nothing here is installed, and no engine, default, guard/fallback order or example changed.
+
+The placement program is unchanged. The cancellation program runs on a catalog that carries
+`Order.status`: it selects an order with `order_no` **and** `status=fulfilled`, reads its stored
+`Line` rows (`max_rows` 499, the structural bound the placement program already has under the
+1000-mutation limit), restores stock for each stored line through `for_each`, then replaces the same
+order row in place.
+
+### The contract this pair establishes
+
+`order_no` is the **lifecycle identity of one order**. Once recorded, the number remains assigned to
+that record throughout its lifecycle; cancellation does not release it.
+
+- Only a `status=fulfilled` order is cancellable. Cancellation keeps the same `Order` row, the same
+  `_ref`, and the whole line set; it sets `status=cancelled` and retains `total` as the original order total. The successful transition restores stock **item by item**, including a SKU that appears on several lines.
+- Cancelling an already-cancelled order, cancelling a `rejected` order, or naming an absent order
+  answers `condition_failed` and writes nothing.
+- `fulfilled`, `cancelled` and `rejected` all occupy the same `Order.order_no` key. An otherwise
+  valid placement using an occupied number, whether byte-identical or different, writes nothing
+  and fails that constraint. The `constraint_violation` is in `main` when placement reaches the
+  key check; if a stock guard misses first, it is in `on_condition_miss`, with
+  `main: condition_failed`. Neither branch resurrects the order or replays the original response.
+- Buying again means a **new** number. Only a successful new-number placement can debit stock;
+  it leaves the cancelled order's rows and `status` alone.
+- A failure partway through cancellation publishes nothing: a staged restore followed by an integer
+  overflow on a later line returns `integer adjustment overflow` and leaves the order, per-line rows and
+  stock equal to the pre-cancel state with `revision` unchanged. The whole intent is one commit point.
+
+### Boundaries and non-guarantees (measured, not inferred)
+
+- **This is not a cross-deletion transaction and not an exactly-once guarantee.** The retained order
+  is what occupies its key; deleting the record is outside this contract. It is not a request
+  journal, a durable receipt, or a concurrency guarantee.
+- **The guard is a program convention, not a schema invariant.** An ordinary external write can insert
+  a `status=fulfilled` order row plus a line without taking any stock; cancellation will then restore
+  stock that was never decremented (measured: A 5 → 10). To preserve the contract, route the
+  lifecycle writes through these programs and do not delete the records or rewrite their lines.
+- **Cancellation keeps rows, so unfiltered readers see both.** One entity then holds `cancelled` and
+  `fulfilled` orders; a `find` without a `status` filter returns both. Adopting this lifecycle is a
+  reader-adaptation item, not a defect.
+- **A lost cancellation response is genuinely ambiguous.** After a commit whose response is lost, an
+  identical re-sent cancellation answers `condition_failed`. That describes only the new attempt.
+  Reopen and reconcile the order status and retained lines as described above; a current stock
+  value is not a receipt for the failed or lost attempt.
+- **Adoption requires the paired schema, not only the program.** The published
+  `examples/server-priced-order-schema.json` has no `Order.status`; running this cancellation on an
+  instance created from it fails with `flashdb-db: unknown selector field` and writes nothing, while the
+  published cancellation still succeeds on that instance. The candidate and the published example are
+  therefore **not interchangeable**, and replacing one alone is a silent breakage.
+- A zero-line order is cancellable and moves no stock. Both the B-tree default and `create-legacy`
+  behave the same, and the result survives a clean close and reopen.
+
+### Evidence
+
+Every number quoted in this section was measured on pre-existing release binaries; none of it was
+timed.
+
+
+## Historical design contracts
+
+The remaining sections preserve earlier design decisions and open questions. Their status labels
+refer to that research design, not present implementation. In particular the old request tree,
+per-block partial commit, tile-version concurrency, no-payload-WAL and service-class proposals
+are not the current API contract. The executable sections above supersede them.
+
+The four interfaces that cannot be changed cheaply after implementation. Everything else in this repository is deferrable; these are not.
+
+The contracts are written as the design of record. Each carries an explicit **Status** line marking what is settled and what is still proposed.
 
 ## Contract 1 — Logical model
 
@@ -573,3 +901,44 @@ Freezing these costs nothing today and is a rewrite later:
 4. One commit point per request.
 5. `pattern_key = (normalizer_version, canonical_form)`.
 6. Explicit per-request service class (`durability`, `max_staleness`, `shedable`, `recomputable`).
+
+## Local measurement receipts (moved 2026-12-01)
+
+The executable sections above cite local measurement work. Those citations name files under
+`.scratch/`, which is research workspace rather than shipped behaviour, so they are kept here,
+tagged with the line numbers they held before this move, instead of shipping as part of the public
+interface. Nothing was deleted: each block below is the exact original text, and the surrounding
+sentences in the sections above still say what was measured and what it does not prove.
+
+```
+before l.40   (physical backend policy)
+away (`.scratch/750/REPORT.md`). Only layouts admitted under Cost carry credit, so a layout
+
+before l.100,l.102   (current executable read slice)
+(`.scratch/3191/supervisor-session.json`). A later ordinary placement makes the learned layout
+blocks unchanged (`.scratch/3191/supervisor-write-after-learn.json`).
+
+before l.199   (read truncation, layer 1 of 3)
+  `python .scratch/1768/verify_1779.py after` and `python .scratch/1768/probe_cells.py after`.
+
+before l.208   (write split, layer 2 of 3)
+  `python .scratch/1768/probe_stitch.py` (its middle read shows `order 150` with lines `[50, 150]`).
+
+before l.218   (cross-request stitching, layer 3 of 3)
+  Reproduce: `python .scratch/1768/probe_stitch.py` (the stitched pairs and their
+  `existed as a revision?` column).
+
+before l.501   (a fifth read can displace a covering path under default Work)
+pressure, not an argument for disabling small-page learning. See `.scratch/3045/RESULT.md` for
+exact reproduction, `probe.py` and `evidence.json` in the same directory.
+
+before l.511,l.512   (measured candidate: cancel keeps the order number)
+The programs are `.scratch/3020/order.json` (placement, unchanged) and `.scratch/3032/cancel.json`
+(cancellation), running on the `.scratch/3020/schema.json` catalog. The cancellation program selects an
+
+before l.562   (measured candidate: evidence)
+`.scratch/3032/RESULT.md` is the account; `retain.out` (rc 0) and `delete.out` (rc 1 with three business
+failures) are the paired receipts against the published delete-and-release behaviour, and
+`boundaries2.out`, `lost-cancel.out` and `schema-boundary.out` hold the boundary probes. All of it uses
+pre-existing release binaries; the numbers quoted here are cold-read values from those files.
+```

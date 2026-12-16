@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "params": { "customer": "C42" },
+  "blocks": {
+    "orders": {
+      "find": {
+        "entity": "Order",
+        "where": { "customer_id": { "param": "customer" } },
+        "select": ["order_no", "status"],
+        "order_by": ["order_no"],
+        "limit": 100
+      }
+    },
+    "movements": {
+      "needs": ["orders"],
+      "find": {
+        "entity": "StockMovement",
+        "join": { "from": "orders", "on": { "order_no": "order_no" } },
+        "select": ["order_no", "line_no", "sku", "loc"],
+        "order_by": ["order_no", "line_no"],
+        "limit": 1000
+      }
+    },
+    "stock": {
+      "needs": ["movements"],
+      "find": {
+        "entity": "Stock",
+        "join": { "from": "movements", "on": { "sku": "sku", "loc": "loc" } },
+        "select": ["sku", "loc", "on_hand"],
+        "order_by": ["sku", "loc"],
+        "limit": 1000
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+lookup_ns median ms before after 44.69 21.593 paired after/before min median max 0.458 0.48 0.508 wins 10
+orders_ns median ms before after 77.565 77.153 paired after/before min median max 0.913 0.989 1.067 wins 6
+noncommit_ns median ms before after 38.014 36.668 paired after/before min median max 0.908 0.97 1.013 wins 8

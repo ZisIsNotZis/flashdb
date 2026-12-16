@@ -1,0 +1,8 @@
+batch 1 first/second median us 1048.7 819.6
+diag/control 0.809 1.038 1.219
+two/commit 0.87 0.917 0.933
+two/wall 0.677 0.78 0.806
+batch 16 first/second median us 2585.7 880.2
+diag/control 0.775 1.148 1.454
+two/commit 0.913 0.945 0.956
+two/wall 0.459 0.539 0.575

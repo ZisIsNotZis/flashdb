@@ -13,26 +13,45 @@ programs, ready-batch group commit, optional identity constraints, logical keyse
 paths and persisted ordered covering projections. An opt-in cost controller charges construction
 and maintenance; an opt-in grouping controller observes ready-call patterns and native costs.
 
-It is a research prototype, not a database to adopt. External superiority is unproven; the old scoreboards retain their historical conditions (see [Status of the thesis](#status-of-the-thesis)). The current product intent is in [the goal](docs/2_GOAL.md), and current work supersedes the old milestone order in [the roadmap](docs/0_ROADMAP.md).
+This research prototype took 1.555× SQLite and 2.045× PostgreSQL client time in a
+[local single-order comparison](.scratch/2026-12-16-orders/issues.md) (median paired
+ratios, WSL2, one client). The historical 3.13× steady-state speedup compares a repeated
+read with Flashdb's own scan path. [Build and reuse costs](.scratch/2026-12-16-horizon/issues.md)
+depend on workload and memory. See the [goal](docs/2_GOAL.md), [roadmap](docs/0_ROADMAP.md)
+and [dashboard](dashboard.html).
 
 **Not for:** production data, multi-node deployment or SQL. The implemented request subset and
 remaining boundaries are explicit in [the interface contract](docs/7_INTERFACE.md).
 
-## Native Windows development (2026-11-13)
+## Build and run on Linux or Windows x86-64
 
-The current source-fingerprinted native workspace check passed **426 tests** with one build job
+From the workspace root with Python 3.11+ and native Cargo, run
+`python scripts/package-native.py`. It compiles both CLIs with the lockfile in a
+fresh target, unpacks the ZIP and checks order placement, cancellation, stock after
+reopen and a dependent three-table query. Extract the resulting archive in
+`target/native/` and follow `README.txt`. Linux GNU builds here use glibc ≥ 2.34
+and libgcc_s.so.1. See [Windows GNU setup](scripts/native-source.md).
+
+`python scripts/export-native.py` exports the current workspace source, including
+tests and fixtures, independently of the Git index. [Build records and limitations](.scratch/2026-12-16-native/issues.md)
+cover the local builds and closed-instance transfers. The original two-proof packager
+is separate.
+
+## Historical Windows measurements (2026-11-13)
+
+The November source-fingerprinted native workspace check passed **426 tests** with one build job
 and one test thread. A 256 MiB live-payload instance, eight times its explicit page-cache budget,
 survived growth, deletion/regrowth, hot replacement and termination after acknowledgement.
 Sampled private memory peaked at 47.3 MB; OS file cache was not measured. These establish the
 recorded correctness/resource observations, not Linux performance or physical power-loss proof.
-Rust/Cargo 1.99.1 and native PostgreSQL 18.6 live in user storage under
+Rust/Cargo 1.99.1 and native PostgreSQL 18.6 were stored under
 `%LOCALAPPDATA%/flashdb/tools`; no WSL or system service is needed.
-[Current evidence](.scratch/95-windows-calibration/issues.md),
+[November evidence](.scratch/95-windows-calibration/issues.md),
 [tooling reproduction](.scratch/94-native-platform/issues.md).
 
 The same source also passed 207 selected tests under an actual Linux kernel, with both static
 CLIs running the business example. A Windows-created learned layout opened, changed and reopened
-correctly there; Cost mode discarded foreign pricing and rebuilt from local observations. This
+correctly there; That version discarded foreign pricing and rebuilt locally. Current Cost keeps valid unpriced layouts serving. This
 used a one-CPU, 1 GiB software-emulated guest with RAM-backed files: runtime/data compatibility
 evidence, not Linux device durability or performance.
 
@@ -56,21 +75,34 @@ with these files. Six stored-price calls, their failure branches and final state
 ordinary SQLite/PG transactions; PG executes one server-side function per whole call. Missing stock rolls back every staged entity before the condition fallback;
 allocation/resource errors preserve explicit write outcomes.
 
-`create-btree` opts into the bounded-cache transactional pager and resumable learned covering
-projections. Ordinary `create` retains the legacy format while comparative validation continues.
+Ordinary `create` uses the 32 MiB-cache transactional B-tree pager with page reuse and resumable
+learned covering projections. `create-btree` is an explicit alias; `create-legacy` keeps the old
+WAL/tile format available, and opening an existing instance preserves its format.
 Session controls `--ram-budget=BYTES`, `--no-disk-adaptation` and `--no-adaptation` separate the
 mechanisms for measurement. `--disk-policy=cost|work` and
-`--group-policy=adaptive|fixed16` select the experimental controllers and fixed controls.
+`--group-policy=adaptive|ready|fixed16` select the experimental controllers and fixed controls.
 [Architecture and cost boundaries](docs/6_ARCHITECTURE.md) explain
 the two backends; [ticket 95](.scratch/95-windows-calibration/issues.md) records native resource
 and kill/reopen evidence.
+
+Send `{"op":"inspect"}` to a session. The result's `adaptation.indexed_reads` counts RAM
+hits, including those while a persistent layout is under construction. Check
+`physical.ready`, `physical.rows_built`, `physical.covering_reads` and each read's
+`work.<block>.access_path`. In a [default session](.scratch/2026-12-16-reuse/logs/counters.out)
+read 5 used RAM and read 43 used a covering layout. The RAM hit count stayed at 38.
+
+For short-lived data try `--no-disk-adaptation` on fresh instances. Across
+[16 sessions](.scratch/2026-12-16-reuse/issues.md) serving 4,096 reads, the default
+won five of six pairs at roughly twice the file length. One long session showed
+no consistent gain. For [steady arrivals](.scratch/2026-12-16-capacity/issues.md),
+submit already available requests together when the failure semantics fit.
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
 . ./scripts/windows-dev-env.ps1
 cargo --config .scratch/94-native-platform/cargo-mirror.toml build --locked --offline --release --bin flashdb-db --bin flashdb-session
 $instance = Join-Path $env:TEMP ('flashdb-order-' + [guid]::NewGuid().ToString('N'))
-.\target\release\flashdb-db.exe create-btree $instance examples/server-priced-order-schema.json
+.\target\release\flashdb-db.exe create $instance examples/server-priced-order-schema.json
 .\target\release\flashdb-db.exe atomic $instance examples/server-priced-order-seed.json
 .\target\release\flashdb-db.exe atomic $instance examples/server-priced-order.json
 .\target\release\flashdb-db.exe atomic $instance examples/cancel-priced-order.json
@@ -178,9 +210,10 @@ engine/               Rust crate: engine, logical API and native binaries
   tests/              the integration tests that pin each claim above
 harness/              Python: deterministic inventory generator, open-loop pacer, KPI instruments, scoring
 scripts/              the M1/M5 runs and their scorers, plus check-docs.py
-bench/                nvme-bench and 0a-redo.sh — the device calibration the numbers are conditioned on
+bench/                nvme-bench, 0a-redo.sh and learned-covering/ — the device calibration the
+                      numbers are conditioned on, and the timing script the learned-arm figures use
 docs/                 the numbered doc base: one question per level, in reading order
-.scratch/             the measurement record — one directory per ticket, with its issues.md and run.sh
+.scratch/             the measurement record — one directory per ticket; most carry an issues.md
 inbox/, mail/         this node's mailbox and the messages it answered
 ```
 
@@ -233,6 +266,33 @@ cgroup, an idle NVMe, and for the postgres arm a container started by
 taken under foreign load is invalid rather than approximate — the twelve files marked
 `# INVALID - do not cite:` in `.scratch/83-index-probe/runs/` are the measured cost of ignoring that rule.
 
+### Reproducing the learned-covering timing
+
+From a clean clone with Rust and Python 3, no flags, no patched source and no prepared instance — the
+script seeds its own instance from `examples/place-order-schema.json` and works in a temp directory:
+
+```sh
+cargo build --release --bins
+python bench/learned-covering/measure_steady.py
+```
+
+On Windows `cargo build --release --bins` works the same way, `python` is the launcher, and the script
+finds `target/release` itself; `--bin-dir` overrides it if the binaries live elsewhere. It takes about
+two minutes, prints per-round and pooled percentiles for both arms plus the read at which the learned
+arm's cumulative client time overtakes the unlearned one, and writes `steady.json` into its scratch
+directory. `--rounds`, `--reads`, `--rows` and `--work` change the run; the defaults are the ones the
+numbers in [the interface contract](docs/7_INTERFACE.md) came from. Nothing in `engine/` is rebuilt or
+relinked differently from any other `cargo build`.
+
+`python bench/learned-covering/probe_scope.py` answers the adjacent questions on the same instance:
+whether the learned projection is reused by another literal of the same shape and by a narrower
+`select` or `limit`, whether it survives reopen and interleaved updates, and what a non-selective
+filter does; `python bench/learned-covering/probe_crash.py` does the same after killing the session
+process instead of closing it. `python bench/learned-covering/probe_reject.py` isolates the last and prints
+a read path plus the `physical.*` counters every ten reads. Its output is where the scope notes in
+[the interface contract](docs/7_INTERFACE.md) come from. Neither script changes a default or touches
+`engine/`.
+
 ## Documentation
 
 The docs are filed by level: the lower the number, the closer the file sits to *why* rather than *how*,
@@ -251,9 +311,11 @@ and each file owns one level only. Read them in this order.
 | `docs/0_STAGING.md` | Information between its arrival and its home; nothing stays here once it has one. |
 | `docs/glossary.md` | Terms, each naming the level file that owns its meaning. |
 
-`scripts/check-docs.py` decides the four structural properties in one command: level filenames, the
-source-tier zoning inside each file, every `docs/` reference resolving, and no line of the doc base
-lost in a move.
+`scripts/check-docs.py` decides three standing properties in one command: level filenames, the
+source-tier zoning inside each file, and every `docs/` reference resolving. Its fourth check — no line
+of the doc base lost in a move — is the 2026 doc migration's own acceptance, run once with
+`--only preserved` against the pre-migration commit; a plain run skips it
+(`scripts/check-docs.py:226`, `todo = [args.only] if args.only else [c for c in checks if c != "preserved"]`).
 
 Reference target: one NVMe and data:RAM ≥20:1 in a cgroup-limited experiment (for example 200 GB / 8 GB).
 

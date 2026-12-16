@@ -1,0 +1,9 @@
+case arm index_ms totals_ms last60_medians_us paths
+fixed default online [144.0, 140.83, 138.85, 139.45] [102.11, 101.18, 107.33, 102.92] {'scan': 16, 'learned_secondary': 152, 'learned_covering': 472}
+fixed ram online [28.78, 31.34, 34.32, 30.09] [121.31, 116.97, 149.99, 116.35] {'scan': 16, 'learned_secondary': 624}
+fixed sqlite 2.537 [1.6, 1.58, 1.57, 1.77] [9.48, 9.51, 9.45, 10.2] {}
+fixed postgres 3.162 [32.73, 32.17, 33.35, 32.19] [196.44, 185.25, 186.57, 199.2] {}
+varying default online [142.15, 145.69, 148.17, 146.44] [123.01, 153.54, 104.77, 105.47] {'scan': 16, 'learned_secondary': 152, 'learned_covering': 472}
+varying ram online [30.16, 31.45, 28.43, 38.69] [125.41, 132.98, 122.06, 194.04] {'scan': 16, 'learned_secondary': 624}
+varying sqlite 2.537 [1.73, 1.75, 1.65, 2.05] [9.88, 10.37, 9.64, 10.53] {}
+varying postgres 3.162 [34.33, 32.56, 32.62, 33.05] [168.01, 156.76, 186.06, 186.12] {}

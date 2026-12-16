@@ -528,6 +528,11 @@ impl Btree {
             Ok(())
         }
     }
+    pub fn configure_learning_use(&self, use_learned: bool) {
+        self.layouts
+            .borrow_mut()
+            .configure_learning_use(use_learned);
+    }
     pub fn configure_physical(&self, enabled: bool) {
         self.layouts.borrow_mut().configure(enabled);
     }
@@ -537,11 +542,17 @@ impl Btree {
     pub fn physical_stats(&self) -> super::PhysicalStats {
         self.layouts.borrow().stats()
     }
+    /// #1281: `finds` is the request's own block->find map. It is how a child
+    /// block reaches its source parent's predicate values; with
+    /// `FLASHDB_PARENT_PRED_VALUES` off nothing below reads it, so the shipped
+    /// path is unchanged.
     pub fn candidates(
         &self,
         find: &crate::query::Find,
         params: &BTreeMap<String, serde_json::Value>,
         blocks: &BTreeMap<String, Vec<serde_json::Value>>,
+        parents: &BTreeMap<String, String>,
+        finds: &BTreeMap<String, crate::query::Find>,
     ) -> io::Result<Option<crate::query::CandidateRows>> {
         self.ensure_healthy()?;
         if let Some(txn) = &self.group {
@@ -550,6 +561,8 @@ impl Btree {
                 find,
                 params,
                 blocks,
+                parents,
+                finds,
             )
         } else {
             let txn = self.database.begin_read().map_err(error)?;
@@ -558,18 +571,23 @@ impl Btree {
                 find,
                 params,
                 blocks,
+                parents,
+                finds,
             )
         }
     }
     pub fn observe_and_tick(
         &self,
         finds: &[(String, crate::query::Find)],
+        parents: &BTreeMap<String, String>,
+        params: &BTreeMap<String, serde_json::Value>,
         work: &BTreeMap<String, crate::query::ReadWork>,
     ) -> io::Result<()> {
         self.ensure_healthy()?;
         let mut layouts = self.layouts.borrow_mut();
+        let by_name: BTreeMap<String, crate::query::Find> = finds.iter().cloned().collect();
         for (name, find) in finds {
-            layouts.observe(find, &work[name]);
+            layouts.observe_with(find, parents, &by_name, params, &work[name]);
         }
         if !layouts.needs_tick() {
             return Ok(());

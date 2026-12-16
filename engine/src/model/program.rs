@@ -227,7 +227,14 @@ impl Database {
                 fuel: 10_000,
                 mutations: 0,
             };
-            if !runtime.execute(&self.catalog, &mut staged, steps, None, None)? {
+            // The candidate source borrows the engine/catalog/learning state for
+            // exactly the length of the step run, so the commit below can take
+            // `&mut self.engine` afterwards.
+            let completed = {
+                let candidates = self.candidate_source();
+                runtime.execute(&candidates, &self.catalog, &mut staged, steps, None, None)?
+            };
+            if !completed {
                 return Ok(AtomicOutcome::ConditionFailed);
             }
             let changes = staged.finish()?;
@@ -306,6 +313,7 @@ impl Runtime<'_> {
     }
     fn execute(
         &mut self,
+        candidates: &super::candidates::CandidateSource<'_>,
         catalog: &Catalog,
         staged: &mut StagedBlock<'_>,
         steps: &[Step],
@@ -328,15 +336,30 @@ impl Runtime<'_> {
                     max_rows,
                     bind,
                 } => {
-                    let request = crate::program::many_request(
-                        entity,
-                        self.values(predicates, item, ordinal)?,
-                        select,
-                        order_by,
-                        *max_rows,
-                    );
-                    let plan = prepare_schema_read(&catalog.schema, request)?;
-                    let mut result = plan.execute(staged)?;
+                    let find = crate::query::Find {
+                        entity: entity.clone(),
+                        predicates: self
+                            .values(predicates, item, ordinal)?
+                            .into_iter()
+                            .map(|(field, value)| {
+                                (
+                                    field,
+                                    crate::query::Binding::Literal(crate::query::Literal {
+                                        value,
+                                    }),
+                                )
+                            })
+                            .collect(),
+                        join: None,
+                        select: select.clone(),
+                        order_by: order_by.clone(),
+                        limit: *max_rows,
+                        after: None,
+                    };
+                    // #1809: the same access-path ladder a read block uses, so a
+                    // program-shaped request is served from what earlier reads
+                    // learned instead of always scanning.
+                    let mut result = candidates.program_rows("rows", &find, staged)?;
                     if !result.continuations.is_empty() {
                         return Err(invalid("read_many complete set exceeds max_rows"));
                     }
@@ -354,7 +377,30 @@ impl Runtime<'_> {
                         entity: entity.clone(),
                         predicates: predicates.clone(),
                     }])?;
-                    let Some(value) = staged.read_one(entity, &predicates, select)? else {
+                    let lookup = || {
+                        let find = crate::query::Find {
+                            entity: entity.clone(),
+                            predicates: predicates
+                                .iter()
+                                .map(|(field, value)| {
+                                    (
+                                        field.clone(),
+                                        crate::query::Binding::Literal(crate::query::Literal {
+                                            value: value.clone(),
+                                        }),
+                                    )
+                                })
+                                .collect(),
+                            join: None,
+                            select: select.clone(),
+                            order_by: select.clone(),
+                            limit: 2,
+                            after: None,
+                        };
+                        candidates.candidate_handles(&find, staged)
+                    };
+                    let Some(value) = staged.read_one_with(entity, &predicates, select, lookup)?
+                    else {
                         return Ok(false);
                     };
                     self.assign(bind, value)?;
@@ -370,7 +416,7 @@ impl Runtime<'_> {
                     }
                     for (index, row) in rows.iter().enumerate() {
                         self.tick()?;
-                        if !self.execute(catalog, staged, steps, Some(row), Some(index))? {
+                        if !self.execute(candidates, catalog, staged, steps, Some(row), Some(index))? {
                             return Ok(false);
                         }
                     }

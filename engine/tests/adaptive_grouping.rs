@@ -37,7 +37,7 @@ fn snapshot(db: &Database) -> Vec<Value> {
 fn adaptive_ready_groups_preserve_outcomes_and_per_request_poststates_across_batch_modes() {
     for backend in [StorageBackend::Legacy, StorageBackend::Btree] {
         let mut final_states = Vec::new();
-        for policy in [GroupPolicy::Fixed16, GroupPolicy::Adaptive] {
+        for policy in [GroupPolicy::Fixed16, GroupPolicy::Ready, GroupPolicy::Adaptive] {
             let (root, mut db) = setup(backend, policy);
             let mut n = 0;
             for size in [1usize, 2, 32, 256, 3, 1] {
@@ -73,15 +73,20 @@ fn adaptive_ready_groups_preserve_outcomes_and_per_request_poststates_across_bat
             drop(db);
             std::fs::remove_dir_all(root).unwrap();
         }
-        assert_eq!(final_states[0], final_states[1]);
+        assert!(final_states.windows(2).all(|pair| pair[0] == pair[1]));
     }
 }
 
 #[test]
-fn an_adaptive_runtime_failure_acknowledges_only_its_durable_prefix_and_recovers_no_partial_request(
-) {
+fn runtime_failure_acknowledges_only_the_durable_prefix() {
+    for policy in [GroupPolicy::Fixed16, GroupPolicy::Ready, GroupPolicy::Adaptive] {
+        check_failure(policy);
+    }
+}
+
+fn check_failure(policy: GroupPolicy) {
     for backend in [StorageBackend::Legacy, StorageBackend::Btree] {
-        let (root, mut db) = setup(backend, GroupPolicy::Adaptive);
+        let (root, mut db) = setup(backend, policy);
         let seed: AtomicRequest = serde_json::from_value(
             json!({"mutations":[{"op":"insert","entity":"E","row":{"n":-1,"value":null}}]}),
         )
@@ -98,6 +103,11 @@ fn an_adaptive_runtime_failure_acknowledges_only_its_durable_prefix_and_recovers
             .iter()
             .all(|result| matches!(result.main, AtomicOutcome::Committed { .. })));
         let acknowledged = failure.durable.len();
+        match policy {
+            GroupPolicy::Ready => assert_eq!(acknowledged, 256),
+            GroupPolicy::Fixed16 => assert_eq!(acknowledged, 496),
+            GroupPolicy::Adaptive => assert!((245..=500).contains(&acknowledged)),
+        }
         drop(db);
         let db = Database::open(root.join("database")).unwrap();
         let rows = snapshot(&db);

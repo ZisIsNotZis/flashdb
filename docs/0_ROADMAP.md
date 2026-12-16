@@ -1,26 +1,26 @@
 # EXPLICIT
 
-## Persistent delivery goal (2026-11-13)
+## Delivery goal
 
 The user explicitly requested an active goal through actual completion, without intermediate
 slice reports. The goal remains active in the current chat. Deliver the useful database in
 `2_GOAL.md`: one clear whole-intent call, safe learned physical alternatives and demand-shaped
 execution, bounded operation, and honest normal-setup SQLite/PostgreSQL assessment. A test count,
-completed roadmap or the historical inventory pilot is not completion. Other projects retain
-resource priority; no GPU use, WSL, reboot or global tool installation is authorized by this work.
+completed roadmap or the historical inventory pilot is not completion. The supplied WSL2 shell and Windows interop host the current work. Other projects retain
+resource priority. No GPU, reboot or global installation is needed.
 
-## Current verified state
+## November evidence and later corrections
 
 - The typed API executes dependent reads, logical keyset pages, private stored-value
   read/compute/write programs, final-net uniqueness/references/reverse uniqueness, condition-only
   fallback and poststate returning. The server-priced order binds fresh identities, uses stored
   prices, handles repeated stock keys and commits its whole effect or its separate fallback.
   Six ordinary SQLite/PG calls match outcomes, business results and complete final state.
-- `workspace-read-many.json` passed the full **426-test native workspace** with unchanged
+- `workspace-bounded-default-final.json` passed the full **426-test native workspace** with the normal B-tree default and unchanged
   source/fixtures. The Python broad check passed 237 with one skip, followed by four focused
   comparator checks after correcting rejected-write returning behavior. Historical global Temp
   cleanup warnings were retained; unrelated files were not removed.
-- The optional redb 4.5 pager has a 32 MiB cache, page reuse, fast repair and transactional
+- The redb 4.5 pager has a 32 MiB cache, page reuse, fast repair and transactional
   learned sorted/covering representations. Legacy WAL/tile remains a compatibility/control path.
   Native 256 MiB live-payload growth, delete/regrow, 4,096 hot updates and kill-after-ack/reopen
   recovered all 65,536 live identities exactly. Sampled private peak 47.3 MB; file size stayed
@@ -31,9 +31,13 @@ resource priority; no GPU use, WSL, reboot or global tool installation is author
   neither unique nor reverse storage. Ordinary point/primary reads do not probe commit cost.
 - A real Linux kernel in a one-CPU, 1 GiB user-local TCG guest passed **207 selected tests**, both
   static CLIs and Windows-created layout reuse/update/reopen. The first guest reproduced an
-  unpriced-migration defect. Cost now retires layouts without compatible investment evidence,
-  then relearns from local observations; the current guest rebuilt after 47 reads (the earlier guest needed 45; an
-  observation, not a threshold). Work can retain valid physical data. Input hashes and static
+  unpriced-migration defect. At that time Cost retired layouts without compatible investment
+  evidence, then relearned from local observations; the current guest rebuilt after 47 reads (the
+  earlier guest needed 45; an observation, not a threshold). **Superseded:** that retirement was
+  later shown to be a one-way loss on the ordinary business shape, where the RAM path answers
+  first and observed rent never reaches the admission bound, so the layout could not be rebuilt
+  (`.scratch/750/REPORT.md`). Cost now keeps such layouts serving and only prices the ones it
+  admits itself (`7_INTERFACE.md`). Work can retain valid physical data. Input hashes and static
   ELF checks bind the result. Guest files were RAM-backed: no ext4/device, power-loss or Linux
   performance claim follows. No installer or Windows feature was enabled.
 
@@ -43,13 +47,101 @@ results. The old M1--M6 ladder and Linux/container environment below are histori
 
 ## Current host and continuation
 
+2026-12-16 · [Project dashboard](../dashboard.html). The supplied shell is WSL2. The Windows
+description below records the previous environment. In an isolated temporary target directory,
+`cargo test --workspace --locked -j 2` passed 482 tests. A debug smoke of
+`bench/learned-covering/measure_steady.py --rounds 1 --reads 100` on 5,000 rows checked
+each ordered answer against generated keys in both arms. B built for 42 reads and served 58
+covering reads. No timing inference. The instrument now distinguishes first cumulative lead
+from lead maintained to the end of observation, both excluding first touch.
+Backend comparisons in ticket 4565 cannot isolate adaptation. [Paired release traces](../.scratch/2026-12-16-mixed/issues.md) on WSL2 ext4 now isolate
+scan, RAM and default on identical B-tree seeds. Across 160-call stable/changed projections
+and 0/25% inserts, default beat scan but lost to RAM in every pair. Cost also built.
+Stable default spent median 108.8 ms committing build steps, saving only about 2 ms
+over RAM in the subsequent 118 calls. [Deferred Cost experiment](../.scratch/2026-12-16-deferred/issues.md)
+gave RAM a chance to take over and beat optimistic in 24/24 pairs with 8 MiB, across
+one or four sessions. With RAM disabled both still built. The base rent gate avoided
+all builds and beat deferred in zero-RAM mixed traces but lost on stable single-session
+reads. Keep defaults unchanged. [Longer traces](../.scratch/2026-12-16-horizon/issues.md)
+independently varied writes and query change. At 640 calls with no RAM index, deferred
+beat scan in all 36 pairs, at up to about 4× the logical file length. A shorter trace can
+still lose. Timing was subject to host activity.
+
+[Single-order comparison](../.scratch/2026-12-16-orders/issues.md) on WSL2 ext4 verified
+4,608 responses and complete reconnected states. Flashdb took median paired 1.555×
+SQLite WAL FULL and 2.045× PostgreSQL 18.7 client time. Separate controls put median
+86.4% of singleton time in authoritative commit. Ready grouping reduced total time
+but raised batch latency. [Ready-group comparison](../.scratch/2026-12-16-ready/issues.md)
+verified 13,824 orders and 54 reconnected states. At sizes 1/4/16, Flashdb took
+1.535/2.028/2.730× SQLite and 2.132/2.137/1.848× PostgreSQL paired median total time.
+One durable group per batch on this trace only. Immediate durability and quick repair
+remain enabled. Subsequent read_one changes avoid duplicate key lookup and decoding.
+Median paired time ratio 0.480 on repeated unique reads and 0.989 on complete orders
+(range 0.913–1.067). A second ten-pair run on the rebuilt final source gave 0.501 and
+1.024 respectively. No business speedup established. 484 workspace tests passed.
+[Demand changes](../.scratch/2026-12-16-demand/issues.md) tested fixed16, ready
+and adaptive policies. All 6,048 outcomes and 18 reopen checks passed, including
+nine kills after acknowledgement. Adaptive used 25 groups versus 38 fixed and 24
+ready. Paired adaptive/ready median 0.998, no demonstrated advantage over ready.
+Keep fixed16 default due to the larger possible unacknowledged suffix. 485 Rust
+tests passed. [Resource observations](../.scratch/2026-12-16-resource/issues.md)
+separate process CPU, endpoint PSS and file page residency for all three engines.
+Singleton Flashdb commit share 84.8%. Kernel write_bytes varied with file size
+at fixed payload, so physical write amplification is still unknown. [Direct sync diagnostic](../.scratch/2026-12-16-barriers/issues.md)
+on an isolated timed copy put the final two sync calls at median 91.7% of singleton
+commit time. File extensions also require a sync. No barriers were removed.
+
+[Cross-session reuse](../.scratch/2026-12-16-reuse/issues.md) changes the RAM comparison.
+At 4,096 calls in one session, Work/RAM median cumulative time was 1.033 read-only
+and 1.092 with one insert per 64 calls. Across 16 sessions the ratios fell to
+0.856 and 0.946 (5/6 below one each), at 1.997× logical file length. Retain both
+options. Short sessions with no future reuse favor avoiding online construction.
+
+[Scheduled arrivals](../.scratch/2026-12-16-capacity/issues.md) verified 257,400
+orders and 57 reconnect states using the Linux release on shared WSL2. At 400/s,
+median of three 3 s Flashdb latency p99s fell from 510 to 18.7 ms by grouping
+up to 16 due orders. In one 30 s grouped hold, 14.03% exceeded 10 ms vs SQLite
+1.51% and PostgreSQL 0.79%. At 4,800/s all three queued heavily.
+[Indexed reads](../.scratch/2026-12-16-indexed/issues.md) verified 5,120 results.
+Across fixed and changing customers, 160 reads cost 139–148 ms default, 28–39 ms
+RAM only, 1.57–2.05 ms indexed SQLite and 32–35 ms indexed PG (SQL build separate).
+Late default calls were faster than PG here. Online construction dominated totals.
+These diagnostics do not complete the historical Windows assessment.
+
+[Native packages](../.scratch/2026-12-16-native/issues.md) now build independently.
+Use `python scripts/export-native.py` for the current source and
+`python scripts/package-native.py` on each x86-64 host for a tested ZIP.
+Both Windows GNU and Linux GNU archives passed extracted runs with clean PATH and
+closed-instance exchange in both directions. Their 53 inputs match the exported
+source. The Linux package needs glibc 2.34+ and libgcc_s.so.1. Windows GNU and Linux GNU each
+passed 485 tests from separate clean source checkouts. The original Windows dual-proof gate now runs under optimized
+Python too. Two packaging regression tests passed. No upstream publication.
+The live workspace includes changes outside the shared index. Source snapshots
+capture on-disk native inputs, not every research record or an upstream commit.
+
+### Local delivery review · 2026-12-16
+
+Use the [dashboard](../dashboard.html) for the current downloads. The revised
+archive set changes only interface documentation and provenance. The RAM hit
+counter reached 38 before persistent serving in a default session. The corrected
+packages passed extracted smoke and bidirectional closed-instance reuse.
+For durable business writes see the [failure contract](7_INTERFACE.md).
+Unknown outcomes need reconciliation. Single writer, no arbitrary SQL, no
+power-loss certification, no bounded OS-cache guarantee, no fixed latency
+guarantee and no external performance win claimed. The available controls
+and measurements support research use. They do not select an optimal policy
+for every workload. Historical Windows and inventory gates below retain their
+own protocols and remain separate from this delivery.
+
+### Previous Windows host
+
 Native Windows, 32 GiB installed RAM; other projects have resource priority. Rust/Cargo, native
 PG 18.6 and isolated Linux-runtime tools are user-local. No WSL, global service, reboot or GPU
 change is required. OS-specific costs are observed locally; the Linux guest is runtime and data
 compatibility evidence, not a device performance model. Current verification is recorded above.
 The completed quiet observer is not a reservation; each measurement acquires fresh host conditions.
 
-## Current execution and next acceptance checkpoint
+## November execution and acceptance checkpoint (historical)
 
 The pre-measurement quiet wait was stopped cleanly with no accepted arms to close a real
 whole-intent gap: cancellation must read stored child rows and restore stock in one call.
@@ -63,7 +155,60 @@ eleven calls, returned business values and complete final state agree. `linux-re
 passes 207 selected tests in a real Linux kernel, both static CLI business flows and Windows-layout
 reuse/update/reopen/repricing. Static inputs and examples/fixtures remain unchanged.
 
-These correctness checks are complete. The source is frozen for the supported local pipeline. It runs `paired-read-assessment.py`, then `ready-business-assessment.py`; it waits for
+The pre-default correctness checks are complete. The subsequent resource wait also accepted no
+controls or database arms. During that wait, finish the normal storage choice from evidence already
+available: ordinary `create` now selects the bounded-cache, page-reusing B-tree; `create-legacy`
+retains compatibility/control access and open still detects both formats. This is a resource and
+recovery decision, not performance tuning. Two legacy checkpoint-specific tests now request Legacy
+explicitly; generic default-call tests continue through the new path. The full Windows workspace and optimized CLI rebuild pass with unchanged sources. An
+expanded Linux set including default adaptive reads and normal/legacy CLI delivery smoke remain
+pending. Fixed16 and Work remain unchanged until measured policy tradeoffs are available.
+
+Packaging and the clean-PATH delivery smoke for `d6d23be` are now verified independently by the
+supervising side: the bundle under `target/delivery/` (windows/linux x86_64 plus zip and
+`delivery.json` with `windows_clean_path_smoke=true`) starts from a clean PATH, defaults to the
+B-tree, returns the whole-intent total 1095 over three rows and restores 10/20 on cancellation.
+This is a delivery-correctness check, not a performance result or a completion claim, so it is not
+repeated here. The expanded Linux set (default adaptive reads, normal/legacy CLI delivery smoke)
+remains pending and is tracked separately.
+
+The delivered JSONL session entry is now smoked directly against the packaged Windows bundle
+(`.scratch/95-windows-calibration/session-delivery-smoke.py`, result under
+`session-delivery-smoke-1795052031322633400/result.json`). Each round creates a fresh instance
+with `flashdb-db.exe create` from the packaged README, then drives one `flashdb-session.exe`
+session with default options and with `--no-adaptation`: seed, priced order (total 1095 over three
+rows, one repeated SKU), a two-intent batch whose duplicate `order_no` returns
+`constraint_violation` while the sibling insert commits inside the same durability group, an
+empty batch rejected in preflight with `requires_reopen:false` and an empty `durable` list after
+which the session keeps serving, whole-intent reads of orders/lines/products, inspect,
+checkpoint, a cold reopen of the same directory, and cancellation that restores stock to 10/20.
+All nine stderr files are empty; both rounds agree. This covers the session surface only; it makes
+no performance or power-loss claim, and the session batch arm is not part of the timed pipeline.
+
+The same session surface is now smoked in Linux too, against the packaged
+`target/delivery/flashdb-0.1.0-d6d23be0-.../flashdb-linux-x86_64` bundle inside one bounded TCG
+guest (`.scratch/95-windows-calibration/linux-delivery-smoke.py`, result under
+`linux-delivery-smoke-1795052511426143000/result.json`). A RAM-backed initramfs carries the shipped
+`flashdb-db`, `flashdb-session` and `examples/`; each round seeds A=10/B=20, places the priced
+order (total 1095 over three lines with one repeated SKU), runs the duplicate-`order_no` batch
+whose sibling insert commits, has an empty batch rejected in preflight with `requires_reopen:false`
+and an empty `durable` list while the session keeps serving, reads whole intents, inspects,
+checkpoints, reopens cold and cancels back to A=10/B=20/C=5. Both the default and the
+`--no-adaptation` round pass all 15 frames, `inputs_unchanged` is true and the qemu exit code is 0.
+This host needs `noapic` on the guest kernel command line to reach init (without it setup_IO_APIC
+panics before init); that is a local TCG boot flag only. It proves the delivered Linux entry points
+accept the documented JSONL contract and says nothing about ext4/device durability, power loss or
+Linux performance.
+
+A fresh bounded 60-second host observation (`.scratch/95-windows-calibration/current-host-observation.json`,
+run through `uv run --with psutil==7.2.2`) was rejected: CPU stayed at 16-23% against the 10%
+ceiling, while available memory (~13.0 GiB) and disk (0.2-0.5 MB/s) met their thresholds. Zero of
+the twelve consecutive samples qualified, consistent with another project's active work; no
+exclusive or long run was started, so the paired-read/ready-business pipeline stays blocked on
+host conditions rather than on the code.
+
+After these affected checks and a usable bundle smoke, freeze again and run the supported local
+pipeline. It runs `paired-read-assessment.py`, then `ready-business-assessment.py`; it waits for
 fresh observed resource conditions and does not control other projects. The independent bounded
 quiet observer is only a notifier, not a reservation or automatic benchmark launcher.
 
@@ -146,7 +291,12 @@ New code is not verified merely because it is present. The first native full che
 checks; the expanded full checkpoint is `.scratch/94-native-platform/workspace-verified.out`.
 The persistent-session process check includes repeated learning, 40 ready requests, the directory
 lease, and kill-after-acknowledgement/reopen. D is in progress: the general RAM representation uses
-a simple observed-work admission rule, not a completed cost learner or an external speed claim.
+a simple observed-work admission rule, not a completed cost learner, and no comparison against
+SQLite or PostgreSQL is claimed. One narrower reading now exists and is bounded in
+`docs/7_INTERFACE.md`: on a repeated identical read in steady state, the learned arm answered in
+3.13x less client wall-clock time than its own unlearned scan arm (3.12x per-round median) on
+5,000 rows, with the build cost and the measured scope stated beside it. Still unmeasured: any
+comparison against SQLite or PostgreSQL, concurrency, and sustained mixed read/write load.
 
 The author delegated every open decision before leaving. Recorded here so no later session reopens
 them without new evidence:

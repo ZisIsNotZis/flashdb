@@ -154,20 +154,29 @@ impl Store {
         find: &crate::query::Find,
         params: &std::collections::BTreeMap<String, serde_json::Value>,
         blocks: &std::collections::BTreeMap<String, Vec<serde_json::Value>>,
+        parents: &std::collections::BTreeMap<String, String>,
+        finds: &std::collections::BTreeMap<String, crate::query::Find>,
     ) -> io::Result<Option<crate::query::CandidateRows>> {
         match &self.inner {
-            Inner::Btree(e) => e.candidates(find, params, blocks),
+            Inner::Btree(e) => e.candidates(find, params, blocks, parents, finds),
             _ => Ok(None),
         }
     }
     pub(crate) fn observe_physical(
         &self,
         finds: &[(String, crate::query::Find)],
+        parents: &std::collections::BTreeMap<String, String>,
+        params: &std::collections::BTreeMap<String, serde_json::Value>,
         work: &std::collections::BTreeMap<String, crate::query::ReadWork>,
     ) -> io::Result<()> {
         match &self.inner {
-            Inner::Btree(e) => e.observe_and_tick(finds, work),
+            Inner::Btree(e) => e.observe_and_tick(finds, parents, params, work),
             _ => Ok(()),
+        }
+    }
+    pub(crate) fn configure_learning_use(&self, use_learned: bool) {
+        if let Inner::Btree(e) = &self.inner {
+            e.configure_learning_use(use_learned);
         }
     }
     pub(crate) fn configure_physical(&self, enabled: bool) {

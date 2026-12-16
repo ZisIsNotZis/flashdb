@@ -1,0 +1,20 @@
+stable cost median ms 134.47 insert ms 0.0 file bytes [2772992] covering [118]
+stable ram median ms 29.14 insert ms 0.0 file bytes [1388544] covering [0]
+stable default median ms 130.44 insert ms 0.0 file bytes [2772992] covering [118]
+default/cost 0.936 0.966 1.123
+default/ram 4.358 4.485 5.329
+writes cost median ms 198.48 insert ms 65.21 file bytes [2764800] covering [78]
+writes ram median ms 92.3 insert ms 63.6 file bytes [1388544] covering [0]
+writes default median ms 191.72 insert ms 62.85 file bytes [2768896] covering [78]
+default/cost 0.875 0.988 1.022
+default/ram 1.981 2.115 2.242
+shift cost median ms 137.38 insert ms 0.0 file bytes [2772992] covering [38]
+shift ram median ms 29.99 insert ms 0.0 file bytes [1388544] covering [0]
+shift default median ms 132.82 insert ms 0.0 file bytes [2772992] covering [38]
+default/cost 0.905 0.961 1.018
+default/ram 4.177 4.313 4.725
+both cost median ms 196.28 insert ms 64.4 file bytes [2764800] covering [18]
+both ram median ms 90.63 insert ms 59.98 file bytes [1388544] covering [0]
+both default median ms 200.6 insert ms 65.98 file bytes [2768896] covering [18]
+default/cost 0.987 1.018 1.09
+default/ram 2.071 2.196 2.405

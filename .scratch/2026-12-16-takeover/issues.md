@@ -1,0 +1,1 @@
+WSL2, dirty working tree. 482 Rust tests passed. Debug smoke only, 200 exact ordered answers, B 42 build-phase and 58 covering reads. Concurrent tests, tmpfs, no timing claims. Reproduce with bash run.sh.

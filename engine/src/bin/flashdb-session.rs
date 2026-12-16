@@ -60,21 +60,26 @@ fn execute(db: &mut Database, command: Command) -> io::Result<(Value, bool)> {
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args_os().collect();
     if args.len() < 2 {
-        return Err("usage: flashdb-session <instance-dir> [--no-adaptation] [--no-disk-adaptation] [--ram-budget=BYTES]".into());
+        return Err("usage: flashdb-session <instance-dir> [--no-adaptation] [--no-disk-adaptation] [--ram-budget=BYTES] [--learn-use=off] [--group-policy=fixed16|ready|adaptive]".into());
     }
     let mut db = Database::open(&args[1])?;
     let mut enabled=true;
     let mut disk=true;
     let mut budget=8*1024*1024;
+    // #1858: `--learn-use=off` keeps observation and building, stops serving.
+    let mut learn_use=true;
     let mut policy=flashdb_engine::storage::DiskPolicy::Work;
     let mut grouping=flashdb_engine::grouping::GroupPolicy::Fixed16;
     for argument in &args[2..] {
         let argument=argument.to_str().ok_or("invalid session option")?;
         if argument=="--no-adaptation" { enabled=false; }
         else if argument=="--no-disk-adaptation" {disk=false;}
+        else if argument=="--learn-use=off" {learn_use=false;}
+        else if argument=="--learn-use=on" {learn_use=true;}
         else if argument=="--disk-policy=cost" {policy=flashdb_engine::storage::DiskPolicy::Cost;}
         else if argument=="--disk-policy=work" {policy=flashdb_engine::storage::DiskPolicy::Work;}
         else if argument=="--group-policy=adaptive" {grouping=flashdb_engine::grouping::GroupPolicy::Adaptive;}
+        else if argument=="--group-policy=ready" {grouping=flashdb_engine::grouping::GroupPolicy::Ready;}
         else if argument=="--group-policy=fixed16" {grouping=flashdb_engine::grouping::GroupPolicy::Fixed16;}
         else if let Some(value)=argument.strip_prefix("--ram-budget=") {
             budget=value.parse::<usize>()?;
@@ -83,6 +88,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     db.configure_adaptation(enabled,budget);
     db.configure_disk_adaptation(enabled && disk);
+    db.configure_learning_use(learn_use);
     db.configure_disk_policy(policy);
     db.configure_group_policy(grouping);
     let stdin = io::stdin();

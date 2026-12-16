@@ -19,9 +19,15 @@ pub(crate) struct Pattern {
 
 impl Pattern {
     pub fn from_find(find: &Find) -> Option<Self> {
+        // A range or an inequality is a filter, not a key: it names no bucket.
+        // Equality names one value and `in` names a finite set of them, and a
+        // learned index is keyed by value and takes a list of keys -- so both
+        // can be served (#1441).
         let fields: BTreeSet<_> = find
             .predicates
-            .keys()
+            .iter()
+            .filter(|(_, binding)| !matches!(binding, crate::query::Binding::Range(_) | crate::query::Binding::NotEqual(_)))
+            .map(|(field, _)| field)
             .chain(find.join.iter().flat_map(|join| join.on.keys()))
             .cloned()
             .collect();
@@ -77,6 +83,11 @@ pub(crate) struct AdaptiveState {
     ready: BTreeMap<Pattern, Representation>,
     stats: AdaptiveStats,
     clock: u64,
+    /// #1858: whether a ready representation may *serve* a read. Building is
+    /// gated by `stats.enabled` only, so an arm with this off pays for every
+    /// build and reaps nothing -- which is how the build cost and the reuse
+    /// benefit are separated instead of argued about.
+    use_learned: bool,
 }
 
 impl Default for AdaptiveState {
@@ -85,6 +96,7 @@ impl Default for AdaptiveState {
             observations: BTreeMap::new(),
             ready: BTreeMap::new(),
             clock: 0,
+            use_learned: true,
             stats: AdaptiveStats {
                 enabled: true,
                 budget_bytes: 8 * 1024 * 1024,
@@ -103,6 +115,12 @@ impl AdaptiveState {
         self.stats.charged_bytes = 0;
     }
 
+    /// #1858: stop a ready representation from serving, without stopping it
+    /// from being observed, built or maintained.
+    pub fn configure_learning_use(&mut self, use_learned: bool) {
+        self.use_learned = use_learned;
+    }
+
     pub fn stats(&self) -> AdaptiveStats {
         AdaptiveStats {
             representations: self.ready.len(),
@@ -112,7 +130,7 @@ impl AdaptiveState {
     }
 
     pub fn lookup(&mut self, pattern: &Pattern, csn: u64, keys: &[Vec<Value>]) -> Option<Vec<u64>> {
-        if !self.stats.enabled {
+        if !self.stats.enabled || !self.use_learned {
             return None;
         }
         let index = self.ready.get(pattern)?;
@@ -355,12 +373,37 @@ pub(crate) fn query_keys(
     blocks: &BTreeMap<String, Vec<Value>>,
     fields: &[String],
 ) -> std::io::Result<Vec<Vec<Value>>> {
+    // A range or inequality names no bucket: callers must not ask for one of
+    // its columns as a key field -- the unique-candidate check excludes them.
+    // Equality names one value and `in` names a finite set; those expand into
+    // one key per value below (#1441).
     let fixed: BTreeMap<String, Value> = find
         .predicates
         .iter()
+        .filter(|(_, binding)| binding.is_equality())
         .map(|(field, binding)| Ok((field.clone(), binding.resolve(params)?.clone())))
         .collect::<std::io::Result<_>>()?;
+    // Fields whose binding is an `in`, and which the requested key actually
+    // needs: the key set is their cartesian product. Filtering by `fields`
+    // matters -- a unique-index lookup must not be repeated once per member of
+    // an unrelated `in` field.
+    let multi: Vec<(String, Vec<Value>)> = find
+        .predicates
+        .iter()
+        .filter(|(field, binding)| fields.contains(field) && !binding.is_equality())
+        .filter_map(|(field, binding)| {
+            binding.key_values(params).ok().flatten().map(|v| (field.clone(), v))
+        })
+        .collect();
     let mut keys = Vec::new();
+    let key_value = |values: &BTreeMap<String, Value>, field: &String| {
+        values.get(field).cloned().ok_or_else(|| {
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                format!("predicate {field} has no equality value to key a lookup by"),
+            )
+        })
+    };
     if let Some(join) = &find.join {
         for row in &blocks[&join.from] {
             let mut values = fixed.clone();
@@ -377,11 +420,39 @@ pub(crate) fn query_keys(
                 values.insert(left.clone(), value.clone());
             }
             if compatible {
-                keys.push(fields.iter().map(|field| values[field].clone()).collect());
+                keys.push(
+                    fields
+                        .iter()
+                        .map(|field| key_value(&values, field))
+                        .collect::<std::io::Result<Vec<_>>>()?,
+                );
             }
         }
     } else {
-        keys.push(fields.iter().map(|field| fixed[field].clone()).collect());
+        // Every combination of the single-valued fields with one member of each
+        // `in` field. A field absent from `fixed` but present in `multi` is only
+        // keyable when the pattern asked for it, which `Pattern::from_find`
+        // guarantees for the fields it selected.
+        let mut partial = vec![fixed.clone()];
+        for (field, values) in &multi {
+            let mut next = Vec::with_capacity(partial.len() * values.len());
+            for base in &partial {
+                for value in values {
+                    let mut row = base.clone();
+                    row.insert(field.clone(), value.clone());
+                    next.push(row);
+                }
+            }
+            partial = next;
+        }
+        for values in &partial {
+            keys.push(
+                fields
+                    .iter()
+                    .map(|field| key_value(values, field))
+                    .collect::<std::io::Result<Vec<_>>>()?,
+            );
+        }
     }
     Ok(keys)
 }

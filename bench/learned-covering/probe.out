@@ -1,0 +1,35 @@
+binaries : D:\vibe\flashdb\target\release
+scratch  : C:\Users\ADMINI~1\AppData\Local\Temp\flashdb-scope-k8rt_vo7
+seeding 5000 rows ...
+
+== phase 1: learn C7 in one process ==
+  C7 during training           n= 60 client p50=  3018.9us min=   775.7us max=1165603.8us  paths=['learned_covering', 'learned_secondary', 'scan'] examined=[50, 5000] rows=[50]
+  C7 last 10 of training       n= 10 client p50=  1125.5us min=   775.7us max=  1527.7us  paths=['learned_covering'] examined=[50] rows=[50]
+  inspect: ready=1 rows_built=5000 covering_reads=18
+
+== phase 2: same shape, different literal (C8), same process ==
+  C8 first 20                  n= 20 client p50=   722.2us min=   672.4us max=  2078.3us  paths=['learned_covering'] examined=[50] rows=[50]
+  inspect: ready=1 rows_built=5000 covering_reads=38 charged_bytes=1117280
+
+== phase 2b: same filter, different select list / different limit ==
+  select=[order_no] x20        n= 20 client p50=   472.9us min=   412.3us max=  1350.7us  paths=['learned_covering'] examined=[50] rows=[50]
+  limit=20 x20                 n= 20 client p50=   400.3us min=   342.6us max=   583.5us  paths=['learned_covering'] examined=[21] rows=[20]
+  inspect: ready=1 rows_built=5000
+  C7 again after those         n=  5 client p50=  1141.8us min=  1137.1us max=  1170.5us  paths=['learned_covering'] examined=[50] rows=[50]
+
+== phase 3: non-selective filter (status=open, all rows match) ==
+  rows_built before=5000 after=7304 ready 1->1
+  broad first 20               n= 20 client p50=  6243.8us min=  4657.6us max=  8787.7us  paths=['scan'] examined=[5000] rows=[100]
+  inspect: ready=1 rows_built=7304 covering_reads=83 rejected=None
+
+== phase 4: reopen the same directory, time the first reads ==
+  inspect immediately after open: ready=1 rows_built=0 covering_reads=0
+  C7 after reopen (all)        n=150 client p50=  1145.7us min=   666.3us max=  4408.4us  paths=['learned_covering'] examined=[50] rows=[50]
+  C7 reopen read 1-5           n=  5 client p50=  3321.5us min=  3066.0us max=  4125.5us  paths=['learned_covering'] examined=[50] rows=[50]
+  C7 reopen read 11-50         n= 40 client p50=  1108.9us min=   666.3us max=  4408.4us  paths=['learned_covering'] examined=[50] rows=[50]
+  C7 reopen last 50            n= 50 client p50=  1146.7us min=   703.2us max=  2398.6us  paths=['learned_covering'] examined=[50] rows=[50]
+
+== phase 5: interleaved writes against a learned layout ==
+  C7 amid 40 updates           n= 40 client p50=   743.0us min=   695.3us max=  1749.0us  paths=['learned_covering'] examined=[50] rows=[50]
+  inspect: ready=2 rows_built=2696 covering_reads=190 charged_bytes=2314600
+  C7 after reopen + updates    n=  5 client p50=  1194.2us min=   749.6us max=1186239.6us  paths=['learned_covering'] examined=[50] rows=[50]

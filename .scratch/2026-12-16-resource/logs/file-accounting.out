@@ -1,0 +1,8 @@
+{"size": 8192, "sync_every": 1, "wchar": 262144, "write_bytes": 262144}
+{"size": 8192, "sync_every": 16, "wchar": 262144, "write_bytes": 16384}
+{"size": 65536, "sync_every": 1, "wchar": 262144, "write_bytes": 2097152}
+{"size": 65536, "sync_every": 16, "wchar": 262144, "write_bytes": 131072}
+{"size": 1048576, "sync_every": 1, "wchar": 262144, "write_bytes": 33554432}
+{"size": 1048576, "sync_every": 16, "wchar": 262144, "write_bytes": 2097152}
+{"size": 16777216, "sync_every": 1, "wchar": 262144, "write_bytes": 67108864}
+{"size": 16777216, "sync_every": 16, "wchar": 262144, "write_bytes": 4194304}

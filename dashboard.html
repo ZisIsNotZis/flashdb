@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>flashdb · 研究看板</title>
+<style>
+body{margin:auto;max-width:980px;padding:4vw;background:#f6f5ee;color:#153a38;font:17px/1.7 system-ui,sans-serif}
+header,section{border-bottom:1px solid #b8cbc4;padding:22px 0}
+small,b,a{color:#00695c}h1{font-size:clamp(34px,5vw,58px);letter-spacing:-.04em;line-height:1.2;margin:.5em 0}
+h2{font-size:23px;margin:0 0 12px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr));gap:2em}
+figure{margin:1em 0}i{display:block;background:#587477;height:16px;margin:5px 0 14px}i:last-child{background:#008571;width:31.91%}
+aside{background:#123d3a;color:white;padding:1.2em;margin-top:1em}a{margin-right:1em;text-underline-offset:4px}
+nav{display:flex;flex-wrap:wrap;gap:.8em;margin-top:1em}nav a{padding:.55em .9em;border:1px solid #00695c;border-radius:6px;margin:0;text-decoration:none}nav a:hover,nav a:focus{color:white;background:#00695c}
+@media(max-width:560px){table{font-size:13px}body{font-size:16px}td,th{padding:.25em!important}}
+</style>
+<header><small>FLASHDB　/　单机数据库研究　·　2026-12-16 快照</small>
+<h1>一次说清订单，让数据库学习如何读写。</h1>
+应用只描述业务规则。数据库负责在同一事务内读取存价、扣库存并写入订单，失败时避免部分写入。访问模式改变时，额外的索引和副本也应随之调整。
+<aside>业务请求 → 校验约束与依赖 → 选择扫描或已有布局 → 原子提交<br>
+观测读写成本 ↻ 判断后续节省能否覆盖构建、维护与占用空间。小批优先延迟，大批利用组提交。</aside></header>
+<section><h2>本机试用 · x86-64</h2>
+解压后按 README.txt 新建示例库。先核对订单总额 1095，再取消并检查 A、B 库存恢复为 10、20。Linux 版本需要 glibc 2.34 及以上和 libgcc_s.so.1。请使用测试数据。
+<p>从 Git 检出后，在仓库根目录运行 <code>python scripts/package-native.py</code> 构建本机包。下方下载链接仅适用于含原始构建产物的离线交付包。<a href="scripts/native-source.md">构建环境与步骤</a></p>
+<nav><a href="target/native/flashdb-0.1.0-x86_64-pc-windows-gnu-63fe3edadde1.zip" download>↓ Windows</a><a href="target/native/flashdb-0.1.0-x86_64-unknown-linux-gnu-274939847467.zip" download>↓ Linux</a><a href="target/native/flashdb-source-618126320b48.zip" download>↓ 源码与测试</a><a href="target/native/SHA256SUMS">SHA-256</a></nav>
+<p>两个程序包的 53 项构建输入与源码包逐一相符。分两次由不同平台建库，关闭后交替在另一平台下单和取消，库存均恢复。<a href=".scratch/2026-12-16-native/issues.md">复现记录</a></p></section>
+<section><h2>一笔订单的代价 · 三引擎对照</h2>
+同一客户端串行下单。每单三行，两次扣减同一商品，每 16 单在最后一行触发库存不足，回滚并记录原库存。六种执行顺序，共 4,608 单。逐笔返回值与重连后的四张表全部符合预期。
+<table><tr><th>引擎</th><th>p50 毫秒</th><th>p99 毫秒</th></tr>
+<tr><td>Flashdb</td><td>2.728</td><td>7.009</td></tr>
+<tr><td>SQLite 3.53.4</td><td>1.503</td><td>7.849</td></tr>
+<tr><td>PostgreSQL 18.7</td><td>1.450</td><td>3.259</td></tr></table>
+<b>逐笔提交仍是主要差距。</b> 每轮 256 单，Flashdb 累计耗时在六轮中都更高，配对中位比分别为 1.555 和 2.045。表中分位数按引擎汇总。WSL2 本机 ext4，Flashdb 通过 JSONL 调用，SQLite 嵌入式 WAL FULL，PostgreSQL 本地套接字调用存储函数。包含接口开销，未测并发饱和或物理掉电。
+<aside>独立诊断 · 单笔调用的提交时间占比中位数为 86.4%。订单全部就绪时，每批 1 / 4 / 16 笔的总耗时中位数分别为 585 / 207 / 80 毫秒，单次调用的中位耗时则从 2.0 增至 4.8 毫秒。单笔请求无需等待凑批。</aside>
+<p><a href=".scratch/2026-12-16-orders/issues.md">口径与复现</a><a href=".scratch/2026-12-16-orders/logs/score.out">三引擎结果</a><a href=".scratch/2026-12-16-orders/logs/groups-score.out">组提交诊断</a></p></section>
+<section><h2>同样按批提交，差距能缩小吗？</h2>
+新一轮三引擎对照共 13,824 单。每组订单已全部就绪，Flashdb 每组完成一次持久提交，SQL 在同一外层事务中处理每组订单。三种批量独立测量。表中为每轮完成 256 单的累计耗时中位数（毫秒）。
+<table><tr><th>每批订单</th><th>Flashdb</th><th>SQLite</th><th>PostgreSQL</th></tr>
+<tr><td>1</td><td>589.72</td><td>383.55</td><td>274.20</td></tr>
+<tr><td>4</td><td>221.01</td><td>114.89</td><td>105.02</td></tr>
+<tr><td>16</td><td>84.23</td><td>30.81</td><td>46.49</td></tr></table>
+三档均落后。逐笔结果和 54 次重连终态都符合预期。发生意外错误时 Flashdb 可能确认已持久化的前缀，不能把任意批次当成一笔 SQL 事务。
+<p><b>单行读取优化</b>　随后移除了重复的键查找和行解码。十组配对中，读取 10,240 次的累计耗时中位数从 44.69 降至 21.59 毫秒。最终构建再次验证十组，单行读取耗时比中位数为 0.501。两轮完整订单的配对中位比分别为 0.989 和 1.024，未证实业务提速。上表保留改动前的实测值。</p>
+<a href=".scratch/2026-12-16-ready/issues.md">实验与限制</a><a href=".scratch/2026-12-16-ready/logs/score.out">批量延迟</a><a href=".scratch/2026-12-16-ready/logs/selector-score.out">优化前后</a><a href=".scratch/2026-12-16-ready/logs/confirm-score.out">独立复核</a></section>
+<section><h2>每秒 400 单，排队要等多久？</h2>
+从预定到达算到收到答复。逐笔提交时，Flashdb 的服务时间 p99 为 7–10 毫秒，排队时间 p99 却达到 171–1,569 毫秒。允许合并已经到达的订单，就能让一次持久化服务多笔请求。
+<table style="width:100%;text-align:right"><caption>端到端 p99 · 毫秒 · 三轮各 3 秒，取中位数</caption>
+<tr><th>单/秒</th><th>批上限</th><th>Flashdb</th><th>SQLite</th><th>PG</th></tr>
+<tr><td>400</td><td>1</td><td>510.1</td><td>28.4</td><td>9.7</td></tr>
+<tr><td>400</td><td>16</td><td><b>18.7</b></td><td>10.5</td><td>10.1</td></tr>
+<tr><td>1,600</td><td>16</td><td>35.7</td><td>11.9</td><td>16.9</td></tr>
+<tr><td>4,800</td><td>16</td><td>5,108</td><td>139</td><td>1,972</td></tr></table>
+<figure><figcaption>另测 30 秒 · 每秒 400 单、上限 16 · 超过 10 毫秒的订单比例</figcaption>
+Flashdb　14.03%<i style="width:93.55%"></i>SQLite　1.51%<i style="width:10.05%"></i>PostgreSQL　0.79%<i style="width:5.28%"></i></figure>
+共核对 257,400 笔订单及 57 次重连终态。单消费者，共享 WSL2 主机，各引擎实际批量不同。每秒 4,800 单时，Flashdb 在停止到达后还需 5–6 秒清空积压。
+<p><a href=".scratch/2026-12-16-capacity/issues.md">方法与边界</a><a href=".scratch/2026-12-16-capacity/logs/score.out">全部轮次和时间窗口</a></p></section>
+<section><h2>已经知道该建什么索引时，学习还有优势吗？</h2>
+从 5,000 单中按客户取回 50 单，连续查询 160 次。固定客户和轮换 100 位客户都只触发一轮学习。共核对 5,120 份有序结果。
+<p><b>累计耗时</b>　默认策略 139–148 毫秒，仅内存索引 28–39 毫秒。预建索引后 SQLite 用时 1.57–2.05 毫秒，PostgreSQL 用时 32–35 毫秒。两者建索引另花 2.54 和 3.16 毫秒。</p>
+最后 60 次查询中，默认策略每轮的中位数为 101–154 微秒，低于 PostgreSQL 的 157–199 微秒，仍高于 SQLite 的 9–11 微秒。后段节省尚未收回前期投入。客户端、通信方式与缓存条件均有差异。
+<p><a href=".scratch/2026-12-16-indexed/issues.md">对照设计</a><a href=".scratch/2026-12-16-indexed/logs/score.out">逐轮数据</a></p></section>
+<section><h2>突发请求需要学习分组吗？</h2>
+每轮 336 单分 24 批到达，穿插 250 毫秒空闲。先是小批和三批 64 单，恢复单笔后再到达 96 单。六种执行顺序，6,048 单全部符合预期。18 次重开中有 9 次在最后确认后强制终止进程。
+<table><tr><th>策略</th><th>提交组数</th><th>累计耗时中位数</th></tr>
+<tr><td>固定上限 16</td><td>38</td><td>166.7 ms</td></tr>
+<tr><td>按就绪数量</td><td>24</td><td>119.0 ms</td></tr>
+<tr><td>自适应</td><td>25</td><td>114.3 ms</td></tr></table>
+自适应与按就绪数量分组的配对耗时比中位数为 0.998，范围 0.916 至 1.259。没有证据表明历史信息带来额外收益。<b>默认上限仍为 16。</b> 较大的组会扩大故障时结果未确认的范围。测试中第 501 笔出错时，固定策略已确认 496 笔，按就绪数量分组仅确认 256 笔。
+<p><a href=".scratch/2026-12-16-demand/issues.md">负载与恢复</a><a href=".scratch/2026-12-16-demand/logs/score.out">分阶段结果</a></p></section>
+<section><h2>时间花在哪里？</h2>
+补测 13,824 单。下表为逐笔提交 256 单时各项中位数。SQLite 直接在 Python 进程内执行，客户端 CPU 包含数据库开销。页缓存按结束时的数据库文件统计，PostgreSQL 另有集群共享的 WAL，首轮开始时已驻留 16 MiB。
+<table><tr><th>引擎</th><th>客户端 CPU</th><th>服务端 CPU</th><th>文件驻留</th></tr>
+<tr><td>Flashdb</td><td>17.0 ms</td><td>97.5 ms</td><td>0.54 MiB</td></tr>
+<tr><td>SQLite</td><td>27.4 ms</td><td>内嵌</td><td>4.03 MiB</td></tr>
+<tr><td>PostgreSQL</td><td>29.4 ms</td><td>53.5 ms</td><td>2.52 MiB</td></tr></table>
+Flashdb 提交阶段耗时占比中位数为 84.8%。CPU 与提交阶段有重叠，不能相加。
+<p><b>提交时间主要花在同步上。</b> 独立诊断构建中，两次同步占单笔提交时间的中位数为 91.7%。文件扩展还需额外同步。544 个追踪组里，528 个普通组各同步两次，16 个扩展组各同步三次。工具会影响耗时，百分比仅用于定位。<a href=".scratch/2026-12-16-barriers/issues.md">机制与对照</a></p>驻留量是时点观察，无法推断峰值。
+<aside>为什么没有设备写放大排名？独立文件实验中，反复写入相同的 8 KiB 并同步，写入总量固定为 256 KiB。文件大小不同，内核记账从 256 KiB 到 64 MiB 不等。实际设备流量仍未知。</aside>
+<p><a href=".scratch/2026-12-16-resource/issues.md">资源口径</a><a href=".scratch/2026-12-16-resource/logs/score.out">CPU 与内存</a><a href=".scratch/2026-12-16-resource/logs/file-accounting.out">文件对照</a></p></section>
+<main><section><h2>重复读能省多少时间？</h2>
+历史合成实验 · 5,000 条订单，反复查同一客户，每次返回 50 行。五轮稳态客户端耗时中位数
+<figure>关闭学习　3.564 ms<i></i>开启学习　1.137 ms<i></i></figure>
+<b>稳态速度比 3.13×</b>。建造期前 42 次读取还要支付持久化成本。剔除首次读取后，首次累计领先在第 2 至 61 次之间，无法据此设定统一门槛。
+<p><a href="docs/7_INTERFACE.md">测量口径与限制</a><a href="bench/learned-covering/run.out">原始记录</a></p></section>
+<section><h2>哪些结论仍待证明？</h2>
+<b>持久化布局何时回本？</b>　在 160 次调用内，默认策略快于扫描，却始终慢于仅用内存索引。启用 Cost 后仍发生构建。延迟策略给内存索引先服务的机会。下方实验分别列出有无内存预算时的结果。
+<p><b>外部对照</b>　本机三引擎订单验证通过，逐笔提交慢于两个对照。两次持久同步的开销已定位。持续到达时，合并已到订单能缓解积压，但在高负载下仍会落后。尚未验证多客户端竞争或长期稳定容量。</p>
+<a href="docs/2_GOAL.md">验收要求</a><a href="fair-eval-gap.md">公平性缺口</a></section></main>
+<section><h2>完整请求成本 · 学习从第一次读取算起</h2>
+WSL2 / ext4，5,000 条合成订单，同一 B 树起点。表中是六种执行顺序下每轮 160 次调用的累计客户端耗时中位数（毫秒）。变化发生在中点，增加状态列并改变排序。写入占比为 25%。
+<style>table{width:100%;margin:1em 0;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:.4em;border-bottom:1px solid #b8cbc4}td:first-child,th:first-child{text-align:left}td:nth-child(3){color:#00695c;font-weight:bold}</style>
+<table><tr><th>负载</th><th>扫描</th><th>仅内存索引</th><th>默认</th></tr>
+<tr><td>重复读</td><td>227.26</td><td>28.50</td><td>150.25</td></tr>
+<tr><td>加入写入</td><td>248.19</td><td>104.93</td><td>223.13</td></tr>
+<tr><td>查询变化</td><td>231.90</td><td>28.31</td><td>153.78</td></tr>
+<tr><td>两者同时</td><td>245.01</td><td>99.22</td><td>216.81</td></tr></table>
+重复读前 42 次，默认策略仅构建提交就花了约 109 ms。后 118 次相对内存索引只节省约 2 ms，文件长度从 1.39 MB 增至 2.77 MB。此处“仅内存”只指辅助索引，业务数据仍持久化。
+<p>两组实验共 23,040 次计时调用，另在每轮关闭后重开核对结果。未计进程启动和关闭，无法外推到生产设备。
+<a href=".scratch/2026-12-16-mixed/issues.md">实验设计</a><a href=".scratch/2026-12-16-mixed/logs/score.out">配对结果</a><a href=".scratch/2026-12-16-mixed/logs/cost-score.out">Cost 复核</a></p></section>
+<section><h2>等到第五次扫描，会改变什么？</h2>
+Cost 原策略最快在第二次读取后批准磁盘构建。实验策略等到第五次扫描，此时内存索引已有机会接管。如果访问路径改变，就重新累计新路径的成本。
+<p><b>内存索引预算 8 MiB</b>　延迟策略在 24 组配对中都避免了磁盘构建。下表为每轮 160 次调用的累计客户端耗时中位数（毫秒）。四段表示每 40 次调用后结束会话，下一段重新打开同一数据库，计时不含开关进程。</p>
+<table><tr><th>场景</th><th>原 Cost</th><th>延迟</th></tr>
+<tr><td>单段重复读</td><td>268.50</td><td>30.56</td></tr>
+<tr><td>四段重复读</td><td>276.01</td><td>51.38</td></tr>
+<tr><td>单段混合</td><td>433.97</td><td>183.58</td></tr>
+<tr><td>四段混合</td><td>719.51</td><td>207.84</td></tr></table>
+<b>内存索引预算为零</b>　两种策略都构建磁盘布局，四个场景下配对耗时比的范围均跨过 1。单段混合负载下，扫描 331 ms，延迟策略 731 ms。等待内存索引只能解决一部分问题。
+<p>另一组配对改用严格成本门槛，48 轮均未构建。零内存预算下，混合负载中延迟策略耗时为严格门槛的 1.64 至 2.10 倍，单段重复读则为 0.81 至 0.94 倍。各组机器耗时波动明显，只做组内比较。下方长轨迹进一步区分了写入与查询变化。默认策略保持不变。</p>
+<a href=".scratch/2026-12-16-deferred/logs/base-score.out">成本门槛对照</a>
+<p><a href=".scratch/2026-12-16-deferred/logs/score.out">配对明细</a><a href=".scratch/2026-12-16-deferred/issues.md">实验条件与限制</a></p></section>
+<section><h2>复用多久，才能收回构建成本？</h2>
+关闭内存索引，保持写入占比 25%。下表为延迟策略与扫描的累计耗时配对中位比，小于 1 表示延迟策略更快。
+<table><tr><th>累计调用</th><th>固定查询</th><th>320 次后变更</th></tr>
+<tr><td>160</td><td>1.051</td><td>1.039</td></tr>
+<tr><td>320</td><td>0.704</td><td>0.712</td></tr>
+<tr><td>480</td><td>0.585</td><td>0.840</td></tr>
+<tr><td>640</td><td>0.529</td><td>0.737</td></tr></table>
+变更查询后再次构建，累计优势先缩小再扩大。到 640 次调用，三种写入比例、两种查询条件下的 36 组配对都快于扫描，但变更组文件长度约为扫描的四倍。部分时段有本地工具准备活动，时间结果仅作方向性参考。
+<p><a href=".scratch/2026-12-16-horizon/issues.md">实验条件</a><a href=".scratch/2026-12-16-horizon/logs/score.out">完整数据摘要</a></p></section>
+<section><h2>重开数据库，能省下重新学习的时间吗？</h2>
+同一份 5,000 单数据，默认内存预算。把 4,096 次调用放在一个会话里，或每 256 次重开一次。表内为六轮配对的累计耗时比中位数，低于 1 表示默认策略比仅内存索引更快。
+<table style="width:100%;text-align:right"><tr><th>会话数</th><th>只读</th><th>每 64 次插入一单</th></tr>
+<tr><td>1</td><td>1.033</td><td>1.092</td></tr>
+<tr><td>16</td><td><b>0.856</b></td><td><b>0.946</b></td></tr></table>
+到第 2,048 次调用，四组中位数都还没回本。到第 4,096 次，两个多会话组均有 5 轮获益，文件长度却接近两倍。上表排除重启时间。计入进程启动、核对和关闭后，多会话组分别有 5 轮和 4 轮获益。
+<p><a href=".scratch/2026-12-16-reuse/issues.md">复用条件</a><a href=".scratch/2026-12-16-reuse/logs/score.out">配对明细</a></p></section>
+<section><h2>交付与恢复</h2>
+历史 Windows 试验在 32 MiB 页缓存下写入 256 MiB 活跃载荷，确认后终止再打开，65,536 个身份全部恢复。物理掉电和系统缓存仍未覆盖。
+<p>本轮已修复优化模式跳过打包校验的问题。四种失败证明组合均被拒绝。新构建的两个平台包均通过双后端下单、取消、重开和独立的三表关联查询。</p>
+Windows 原生与 WSL2 Linux 分别从独立检出通过 485 项 Rust 测试，测试后源文件无修改。调试版两臂共 200 次读取均与预期有序结果相符，学习臂有 58 次覆盖读取。此轮只验证行为。<p>本轮使用本机 CPU，构建限两路并发。无需用户操作。研究原型，请勿存放生产数据。
+<p><a href="README.zh-CN.md">开始使用</a><a href="docs/0_ROADMAP.md">路线与记录</a><a href="harness/tests/test_delivery_checks.py">交付回归测试</a></p></section>
+</html>

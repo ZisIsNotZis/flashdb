@@ -9,8 +9,10 @@ decidable is worth more than one that adds a feature.
 - The engine is `engine/` (Rust), the workload harness is `harness/` (Python 3.12), the measurement runs are
   `scripts/`, the device calibration is `bench/`, and the doc base is `docs/`. Read `docs/0_ROADMAP.md`
   before proposing anything large: it holds the milestones, the decisions in force and the non-goals.
-- Out of scope by decision, not by neglect: general L2 co-location, multi-node operation, a query surface
-  wider than the committed `cust → take` block graph, and any performance claim taken under foreign load.
+- Current scope includes bounded dependent reads, atomic business programs and adaptive storage.
+  See [the executable contract](docs/7_INTERFACE.md) for limitations. The older inventory
+  benchmark has its own restrictions. Shared-host diagnostics must disclose interference
+  and cannot satisfy a protocol that requires isolation.
 - Facts live in the file whose question they answer (`docs/1_PROBLEM.md` … `docs/9_IMPLEMENTATION.md`);
   `docs/0_STAGING.md` is the only place an unfiled fact may sit. `scripts/check-docs.py` enforces the
   structural half of that rule.
@@ -18,10 +20,8 @@ decidable is worth more than one that adds a feature.
 ## What must pass
 
 ```sh
-cargo --config 'source.crates-io.replace-with="aliyun"' \
-      --config 'source.aliyun.registry="sparse+https://mirrors.aliyun.com/crates.io-index/"' \
-      test --workspace --offline
-cd harness && env -u VIRTUAL_ENV uv run --with pytest pytest -q
+cargo test --workspace --locked -j2
+(cd harness && env -u VIRTUAL_ENV uv run --with pytest pytest -q)
 python3 scripts/check-docs.py
 ```
 

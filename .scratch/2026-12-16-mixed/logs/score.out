@@ -1,0 +1,20 @@
+stable scan median ms 227.26 insert ms 0.0 file bytes [1388544] covering [0]
+stable ram median ms 28.5 insert ms 0.0 file bytes [1388544] covering [0]
+stable default median ms 150.25 insert ms 0.0 file bytes [2772992] covering [118]
+default/scan 0.583 0.661 0.76
+default/ram 4.533 5.177 6.232
+writes scan median ms 248.19 insert ms 73.3 file bytes [1388544] covering [0]
+writes ram median ms 104.93 insert ms 75.97 file bytes [1388544] covering [0]
+writes default median ms 223.13 insert ms 71.82 file bytes [2768896] covering [78]
+default/scan 0.831 0.883 0.927
+default/ram 1.776 2.161 2.28
+shift scan median ms 231.9 insert ms 0.0 file bytes [1388544] covering [0]
+shift ram median ms 28.31 insert ms 0.0 file bytes [1388544] covering [0]
+shift default median ms 153.78 insert ms 0.0 file bytes [2772992] covering [38]
+default/scan 0.612 0.657 0.685
+default/ram 4.79 5.289 5.642
+both scan median ms 245.01 insert ms 72.85 file bytes [1388544] covering [0]
+both ram median ms 99.22 insert ms 68.28 file bytes [1388544] covering [0]
+both default median ms 216.81 insert ms 69.03 file bytes [2768896] covering [18]
+default/scan 0.837 0.889 0.953
+default/ram 1.875 2.196 2.465

@@ -1,0 +1,28 @@
+   Compiling version_check v0.9.5
+   Compiling proc-macro2 v1.0.107
+   Compiling generic-array v0.14.7
+   Compiling typenum v1.20.1
+   Compiling unicode-ident v1.0.26
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.229
+   Compiling libc v0.2.189
+   Compiling zmij v1.0.23
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling syn v3.0.6
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.151
+   Compiling redb v4.5.0
+   Compiling serde_derive v1.0.229
+   Compiling digest v0.10.7
+   Compiling cpufeatures v0.2.17
+   Compiling itoa v1.0.18
+   Compiling memchr v2.8.3
+   Compiling cfg-if v1.0.5
+   Compiling sha2 v0.10.9
+   Compiling flashdb-engine v0.1.0 (/tmp/tmp.iICkhndyKF/source/engine)
+    Finished `release` profile [optimized] target(s) in 26.43s
+     Removed 26 files, 33.2MiB total
+   Compiling flashdb-engine v0.1.0 (/mnt/d/vibe/flashdb/engine)
+    Finished `release` profile [optimized] target(s) in 17.80s
+     Removed 325 files, 103.8MiB total

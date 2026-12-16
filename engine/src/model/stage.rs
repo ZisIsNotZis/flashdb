@@ -27,38 +27,47 @@ pub(crate) struct Changes {
 }
 
 impl<'a> StagedBlock<'a> {
-    pub fn read_one(
+    /// #1809: does this block hold an unpublished change to `entity`? A
+    /// candidate set computed from the stored rows cannot see a staged insert
+    /// and would serve a staged delete as still present, so the program path
+    /// only takes the physical/learned candidates when this is false.
+    pub fn has_overlay(&self, entity: &str) -> bool {
+        self.projected.keys().any(|(name, _)| name == entity)
+    }
+    /// `candidates` is an optional superset of the row identities that can match
+    /// `predicates`, produced by the same access-path ladder a read block uses.
+    /// Restricting the scan to it cannot change the answer: every matching row
+    /// has the key the candidates were looked up by. With `None` the scan is the
+    /// whole entity, as before.
+    pub fn read_one_with(
         &self,
         entity: &str,
         predicates: &BTreeMap<String, Value>,
         select: &[String],
+        candidates: impl FnOnce() -> io::Result<Option<Vec<u64>>>,
     ) -> io::Result<Option<Value>> {
-        let Some(reference) =
-            self.catalog
-                .resolve_one(self.engine, entity, predicates, &self.projected)?
-        else {
-            return Ok(None);
-        };
-        let bytes = self
-            .get(entity.as_bytes(), reference)?
-            .ok_or_else(|| io::Error::new(ErrorKind::InvalidData, "missing staged selector row"))?;
-        let row: Row = serde_json::from_slice(&bytes)
-            .map_err(|e| io::Error::new(ErrorKind::InvalidData, e))?;
-        Ok(Some(Value::Object(
-            select
-                .iter()
-                .map(|field| {
-                    (
-                        field.clone(),
-                        if field == "_ref" {
-                            Value::from(reference)
-                        } else {
-                            row[field].clone()
-                        },
-                    )
-                })
-                .collect(),
-        )))
+        self.catalog.resolve_one_among(
+            self.engine,
+            entity,
+            predicates,
+            &self.projected,
+            candidates,
+            |reference, row| {
+                Value::Object(
+                    select
+                        .iter()
+                        .map(|field| {
+                            let value = if field == "_ref" {
+                                Value::from(reference)
+                            } else {
+                                row[field].clone()
+                            };
+                            (field.clone(), value)
+                        })
+                        .collect(),
+                )
+            },
+        )
     }
     pub fn new(catalog: &'a Catalog, engine: &'a Engine) -> Self {
         Self {

@@ -1,0 +1,258 @@
+--- a/engine/src/model.rs
++++ b/engine/src/model.rs
+@@ -498,24 +498,21 @@
+         predicates: &BTreeMap<String, Value>,
+         projected: &BTreeMap<(String, u64), Option<Map<String, Value>>>,
+     ) -> io::Result<Option<u64>> {
+-        self.resolve_one_among(engine, entity, predicates, projected, || Ok(None), |id, _| id)
+-    }
+-
+-    /// Resolve declared identities and unique keys before computing learned
+-    /// candidates. Project from the matching row while it is still decoded.
++        self.resolve_one_among(engine, entity, predicates, projected, None)
++    }
++
+     /// #1809: `candidates` is the optional set of row identities an access path
+     /// says can match. It only narrows which stored rows are examined -- each one
+     /// is still re-tested against `predicates`, and ambiguity is still an error,
+     /// so the answer cannot differ from the full scan. `None` keeps the full scan.
+-    fn resolve_one_among<T>(
++    fn resolve_one_among(
+         &self,
+         engine: &Engine,
+         entity: &str,
+         predicates: &BTreeMap<String, Value>,
+         projected: &BTreeMap<(String, u64), Option<Map<String, Value>>>,
+-        candidates: impl FnOnce() -> io::Result<Option<Vec<u64>>>,
+-        project: impl Fn(u64, &Map<String, Value>) -> T,
+-    ) -> io::Result<Option<T>> {
++        candidates: Option<&[u64]>,
++    ) -> io::Result<Option<u64>> {
+         let matches = |reference: u64, row: &Map<String, Value>| {
+             predicates.iter().all(|(field, value)| {
+                 if field == "_ref" {
+@@ -526,18 +523,16 @@
+             })
+         };
+         let mut found = None;
+-        let mut accept = |reference, row: &Map<String, Value>| -> io::Result<()> {
++        let mut accept = |reference| -> io::Result<()> {
+             if found.is_some() {
+                 return Err(invalid("one-row selector is ambiguous"));
+             }
+-            found = Some(project(reference, row));
++            found = Some(reference);
+             Ok(())
+         };
+         for ((name, reference), row) in projected {
+-            if name == entity {
+-                if let Some(row) = row.as_ref().filter(|row| matches(*reference, row)) {
+-                    accept(*reference, row)?;
+-                }
++            if name == entity && row.as_ref().is_some_and(|row| matches(*reference, row)) {
++                accept(*reference)?;
+             }
+         }
+         if let Some(identity) = predicates.get("_ref") {
+@@ -553,7 +548,7 @@
+                         let row: Map<String, Value> = serde_json::from_slice(&doc)
+                             .map_err(|e| io::Error::new(ErrorKind::InvalidData, e))?;
+                         if matches(reference, &row) {
+-                            accept(reference, &row)?;
++                            accept(reference)?;
+                         }
+                     }
+                 }
+@@ -587,15 +582,15 @@
+                     let row: Map<String, Value> = serde_json::from_slice(&doc)
+                         .map_err(|e| io::Error::new(ErrorKind::InvalidData, e))?;
+                     if matches(reference, &row) {
+-                        accept(reference, &row)?;
++                        accept(reference)?;
+                     }
+                 }
+             }
+-        } else if let Some(handles) = candidates()? {
++        } else if let Some(handles) = candidates {
+             // The access path already named the rows that can match; this still
+             // re-tests each one, so a stale or narrowed candidate set can only
+             // lose a row the path claimed, never invent the wrong answer.
+-            for reference in &handles {
++            for reference in handles {
+                 if projected.contains_key(&(entity.to_owned(), *reference)) {
+                     continue;
+                 }
+@@ -611,7 +606,7 @@
+                 let row: Map<String, Value> = serde_json::from_slice(&doc)
+                     .map_err(|e| io::Error::new(ErrorKind::InvalidData, e))?;
+                 if matches(*reference, &row) {
+-                    accept(*reference, &row)?;
++                    accept(*reference)?;
+                 }
+             }
+         } else {
+@@ -628,7 +623,7 @@
+                 let row: Map<String, Value> = serde_json::from_slice(doc)
+                     .map_err(|e| io::Error::new(ErrorKind::InvalidData, e))?;
+                 if matches(reference, &row) {
+-                    accept(reference, &row)?;
++                    accept(reference)?;
+                 }
+                 Ok(())
+             })?;
+@@ -641,40 +636,6 @@
+ mod failure_tests {
+     use super::*;
+     use serde_json::json;
+-
+-    #[test]
+-    fn direct_selectors_skip_fallback_and_still_check_private_rows() {
+-        let root = crate::platform::test_directory("direct-selector");
+-        let schema: Schema = serde_json::from_value(json!({
+-            "version": 1, "entities": {"E": {
+-                "fields": {"n": {"type": "integer"}},
+-                "unique": {"by_n": ["n"]}
+-            }}
+-        })).unwrap();
+-        let mut db = Database::create(root.join("database"), schema).unwrap();
+-        let insert: Mutation = serde_json::from_value(
+-            json!({"op":"insert","entity":"E","row":{"n":7}}),
+-        ).unwrap();
+-        let AtomicOutcome::Committed { inserted, .. } = db.atomic(&[insert.clone()]).unwrap()
+-        else {
+-            panic!("seed failed");
+-        };
+-        let mut staged = stage::StagedBlock::new(&db.catalog, &db.engine);
+-        let select = ["n".to_string(), "_ref".to_string()];
+-        let fallback = || panic!("direct selector invoked learned fallback");
+-        let key = BTreeMap::from([("n".to_string(), json!(7))]);
+-        let id = BTreeMap::from([("_ref".to_string(), json!(inserted[0]))]);
+-        for selector in [&key, &id] {
+-            let row = staged.read_one_with("E", selector, &select, fallback).unwrap();
+-            assert_eq!(row, Some(json!({"n":7,"_ref":inserted[0]})));
+-        }
+-        staged.apply_validated(&insert).unwrap();
+-        let error = staged.read_one_with("E", &key, &select, fallback).unwrap_err();
+-        assert!(error.to_string().contains("ambiguous"));
+-        drop(staged);
+-        drop(db);
+-        std::fs::remove_dir_all(root).unwrap();
+-    }
+ 
+     #[test]
+     fn read_only_or_rejected_groups_do_not_consume_a_write_barrier() {
+--- a/engine/src/model/stage.rs
++++ b/engine/src/model/stage.rs
+@@ -44,30 +44,37 @@
+         entity: &str,
+         predicates: &BTreeMap<String, Value>,
+         select: &[String],
+-        candidates: impl FnOnce() -> io::Result<Option<Vec<u64>>>,
++        candidates: Option<&[u64]>,
+     ) -> io::Result<Option<Value>> {
+-        self.catalog.resolve_one_among(
++        let Some(reference) = self.catalog.resolve_one_among(
+             self.engine,
+             entity,
+             predicates,
+             &self.projected,
+             candidates,
+-            |reference, row| {
+-                Value::Object(
+-                    select
+-                        .iter()
+-                        .map(|field| {
+-                            let value = if field == "_ref" {
+-                                Value::from(reference)
+-                            } else {
+-                                row[field].clone()
+-                            };
+-                            (field.clone(), value)
+-                        })
+-                        .collect(),
+-                )
+-            },
+-        )
++        )? else {
++            return Ok(None);
++        };
++        let bytes = self
++            .get(entity.as_bytes(), reference)?
++            .ok_or_else(|| io::Error::new(ErrorKind::InvalidData, "missing staged selector row"))?;
++        let row: Row = serde_json::from_slice(&bytes)
++            .map_err(|e| io::Error::new(ErrorKind::InvalidData, e))?;
++        Ok(Some(Value::Object(
++            select
++                .iter()
++                .map(|field| {
++                    (
++                        field.clone(),
++                        if field == "_ref" {
++                            Value::from(reference)
++                        } else {
++                            row[field].clone()
++                        },
++                    )
++                })
++                .collect(),
++        )))
+     }
+     pub fn new(catalog: &'a Catalog, engine: &'a Engine) -> Self {
+         Self {
+--- a/engine/src/model/program.rs
++++ b/engine/src/model/program.rs
+@@ -377,29 +377,32 @@
+                         entity: entity.clone(),
+                         predicates: predicates.clone(),
+                     }])?;
+-                    let lookup = || {
+-                        let find = crate::query::Find {
+-                            entity: entity.clone(),
+-                            predicates: predicates
+-                                .iter()
+-                                .map(|(field, value)| {
+-                                    (
+-                                        field.clone(),
+-                                        crate::query::Binding::Literal(crate::query::Literal {
+-                                            value: value.clone(),
+-                                        }),
+-                                    )
+-                                })
+-                                .collect(),
+-                            join: None,
+-                            select: select.clone(),
+-                            order_by: select.clone(),
+-                            limit: 2,
+-                            after: None,
+-                        };
+-                        candidates.candidate_handles(&find, staged)
++                    let find = crate::query::Find {
++                        entity: entity.clone(),
++                        predicates: predicates
++                            .iter()
++                            .map(|(field, value)| {
++                                (
++                                    field.clone(),
++                                    crate::query::Binding::Literal(crate::query::Literal {
++                                        value: value.clone(),
++                                    }),
++                                )
++                            })
++                            .collect(),
++                        join: None,
++                        select: select.clone(),
++                        order_by: select.clone(),
++                        limit: 2,
++                        after: None,
+                     };
+-                    let Some(value) = staged.read_one_with(entity, &predicates, select, lookup)?
++                    // The ladder names the rows that can match; `resolve_one`
++                    // still re-tests each and still reports ambiguity, so the
++                    // answer cannot change. With a staged overlay the candidate
++                    // set is left out and the staging-aware scan answers instead.
++                    let handles = candidates.candidate_handles(&find, staged)?;
++                    let Some(value) =
++                        staged.read_one_with(entity, &predicates, select, handles.as_deref())?
+                     else {
+                         return Ok(false);
+                     };

@@ -1,0 +1,38 @@
+   Compiling version_check v0.9.5
+   Compiling proc-macro2 v1.0.107
+   Compiling generic-array v0.14.7
+   Compiling unicode-ident v1.0.26
+   Compiling quote v1.0.47
+   Compiling typenum v1.20.1
+   Compiling serde_core v1.0.229
+   Compiling libc v0.2.189
+   Compiling zmij v1.0.23
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling syn v3.0.6
+   Compiling serde v1.0.229
+   Compiling redb v4.5.0
+   Compiling serde_json v1.0.151
+   Compiling serde_derive v1.0.229
+   Compiling digest v0.10.7
+   Compiling cpufeatures v0.2.17
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.18
+   Compiling cfg-if v1.0.5
+   Compiling sha2 v0.10.9
+   Compiling flashdb-engine v0.1.0 (/mnt/d/vibe/flashdb/engine)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.90s
+     Running unittests src/lib.rs (/tmp/tmp.xDE8bGyKPi/target/debug/build/flashdb-engine/4a0743a7a64d9204/out/flashdb_engine-4a0743a7a64d9204)
+
+running 8 tests
+test storage::cost::tests::optimistic_admits_on_the_second_sighting_and_never_on_the_first ... ok
+test storage::cost::tests::the_default_arm_settles_rent_afterwards_instead_of_gating_on_it ... ok
+test storage::cost::tests::optimistic_fronts_the_credit_so_the_build_is_settled_afterwards ... ok
+test storage::cost::tests::an_improved_existing_path_discards_stale_full_scan_rent_but_keeps_source_geometry ... ok
+test storage::cost::tests::unused_write_heavy_or_measured_slower_representations_exhaust_their_bounded_credit ... ok
+test storage::cost::tests::admission_learns_the_current_commit_cost_and_does_not_treat_unknown_as_free ... ok
+test storage::cost::tests::alternating_projections_keep_separate_accounts_instead_of_resetting ... ok
+test storage::cost::tests::deferred_waits_for_ram_then_prices_the_actual_path ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 160 filtered out; finished in 0.04s
+

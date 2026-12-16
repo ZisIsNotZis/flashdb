@@ -1,0 +1,11 @@
+seeding 5000 rows ...
+  after  10 broad reads: path=scan              examined= 5000 | ready=0 rows_built=1024 covering_reads=0 secondary_reads=0
+  after  20 broad reads: path=scan              examined= 5000 | ready=0 rows_built=2304 covering_reads=0 secondary_reads=0
+  after  30 broad reads: path=scan              examined= 5000 | ready=0 rows_built=3584 covering_reads=0 secondary_reads=0
+  after  40 broad reads: path=scan              examined= 5000 | ready=0 rows_built=4864 covering_reads=0 secondary_reads=0
+  after  50 broad reads: path=learned_covering  examined=  101 | ready=1 rows_built=5000 covering_reads=8 secondary_reads=0
+  after  60 broad reads: path=learned_covering  examined=  101 | ready=1 rows_built=5000 covering_reads=18 secondary_reads=0
+  broad, all reads             n= 60 client p50=  6527.0us min=  1267.3us max=1408867.7us  paths=['learned_covering', 'scan'] examined=[101, 5000] rows=[100]
+  selective C7 x60             n= 60 client p50=  3561.5us min=   699.6us max=1401693.7us  paths=['learned_covering', 'learned_secondary', 'scan'] examined=[50, 5000] rows=[50]
+  selective C7 last 10         n= 10 client p50=  1152.6us min=   699.6us max=  1300.4us  paths=['learned_covering'] examined=[50] rows=[50]
+  inspect: ready=2 rows_built=5000 covering_reads=18

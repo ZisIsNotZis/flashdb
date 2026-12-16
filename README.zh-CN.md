@@ -1,4 +1,4 @@
-[English](README.md) | **简体中文**
+[English](README.md) | **简体中文** | [项目看板](dashboard.html)
 
 <p align="center"><img src="assets/logo.svg" alt="flashdb" width="200"></p>
 
@@ -8,23 +8,30 @@
 
 目标允许同时维护多种物理表示，并按实际访问模式选择。现在已经实现通用依赖读取、带类型的原子写入程序、就绪批量的组提交，以及第一版从重复读取中形成的辅助访问路径；有界成本控制器、排序覆盖布局、逻辑游标分页和就绪调用模式适配也已实现。任意混合读写图仍不在当前版本内，净收益和容量评估正在进行。
 
-它仍是研究原型。旧的 Linux 比分保留原实验条件，不代表目前代码或 Windows 性能；尚未证明对正常配置的 SQLite/PostgreSQL 有外部性能优势。[当前目标](docs/2_GOAL.md)、[当前路线](docs/0_ROADMAP.md)和[可执行接口](docs/7_INTERFACE.md)是继续工作的入口。
+这是研究原型。[本机订单对照](.scratch/2026-12-16-orders/issues.md)中，Flashdb 单客户端逐笔提交的累计耗时分别为 SQLite 的 1.555 倍和 PostgreSQL 的 2.045 倍（WSL2，配对中位比）。历史重复读稳态的 3.13 倍加速来自与自身扫描路径的比较。[构建与复用成本](.scratch/2026-12-16-horizon/issues.md)受内存和负载影响。参见[当前目标](docs/2_GOAL.md)、[路线图](docs/0_ROADMAP.md)和[接口](docs/7_INTERFACE.md)。
 
 **它不适用于：** 生产数据、多节点部署和 SQL。旧 inventory 适配器仍然固定；新的通用入口是 `Database` / `flashdb-db`，下面旧实验的工作负载说明不限制新入口。
 
-## 当前 Windows 入口（2026-11-13）
+## Linux 和 Windows x86-64 快速开始
 
-Rust/Cargo 和原生 PostgreSQL 工具位于 `%LOCALAPPDATA%/flashdb/tools`，不需要 WSL 或全局服务。
+准备 Python 3.11 以上版本和本机 Rust 工具链，在仓库根目录执行
+`python scripts/package-native.py`。脚本在新目录中按锁文件编译两个命令行程序，解压后验证下单、取消、重开库存与三表关联读取。解压 `target/native/` 中生成的 ZIP，按 `README.txt` 在新目录中试用。本次 Linux GNU 包需要 glibc 2.34 以上版本和 libgcc_s.so.1。另见 [Windows GNU 配置](scripts/native-source.md)。
+
+执行 `python scripts/export-native.py` 可从当前工作区导出包含测试与夹具的源码包，不依赖 Git 暂存区。详见[构建和跨平台验证](.scratch/2026-12-16-native/issues.md)。双平台证明打包脚本仍是独立流程。
+
+## 历史 Windows 测量（2026-11-13）
+
+当时的 Rust/Cargo 和原生 PostgreSQL 工具位于 `%LOCALAPPDATA%/flashdb/tools`，不需要 WSL 或全局服务。
 先在 PowerShell 当前进程允许脚本，再加载 `scripts/windows-dev-env.ps1`。
 构建、单线程测试和三引擎功能比较的命令及证据位于[工单 94](.scratch/94-native-platform/issues.md)。
-当前完整原生工作区校验通过 426 项测试，源码和夹具在校验期间不变。
+当时的完整原生工作区校验通过 426 项测试，源码和夹具在校验期间不变。
 256 MiB 活跃载荷（配置页缓存的八倍）经过增长、删除再增长、热点替换、确认后终止及重开，
 全部 65,536 个活跃身份和抽查载荷一致；采样进程私有内存峰值 47.3 MB，未测 OS 文件缓存。
 这些是正确性和资源观察，不提供容量、Linux 性能或物理掉电结论。
-[当前验证记录](.scratch/95-windows-calibration/issues.md)保留复现命令、原始输出和失败记录。
+[当时的验证记录](.scratch/95-windows-calibration/issues.md)保留复现命令、原始输出和失败记录。
 
 同一份源码也已在真实 Linux 内核下通过 207 项相关测试，并运行两个静态 CLI 的业务示例。
-Windows 创建的已学习布局可在 Linux 打开、修改、重开；成本模式丢弃旧平台定价后，按本地观测重新建立布局。
+Windows 创建的已学习布局可在 Linux 打开、修改、重开；当时的成本模式丢弃旧平台定价后按本地观测重建。当前版本会继续使用有效的未定价布局。
 该验证使用单核、1 GiB 软件模拟虚拟机和内存文件系统，只证明运行与数据兼容，不代表 Linux 磁盘持久性或性能。
 
 `examples/place-order-schema.json`、`place-order-seed.json`、`place-order.json` 是实际可运行的完整业务切片：
@@ -39,17 +46,28 @@ Windows 创建的已学习布局可在 Linux 打开、修改、重开；成本�
 计算、类型和资源错误不会被当成库存不足。六个库内定价业务调用、失败分支、返回值和最终状态
 已与正常 SQLite/PG 事务核对一致；PG 每个完整调用执行一次服务端函数。
 
-`create-btree` 可选择正在验证的事务 B 树底层，提供明确的页缓存预算和可恢复的分步覆盖布局；
-默认 `create` 仍保留原 WAL/tile 格式。会话支持 `--ram-budget=字节数`、`--no-disk-adaptation`
+普通 `create` 使用事务 B 树底层，提供 32 MiB 页缓存、页重用和可恢复的分步覆盖布局；
+`create-btree` 保留为显式别名，`create-legacy` 提供原 WAL/tile 格式。已有实例打开时保留其格式。会话支持 `--ram-budget=字节数`、`--no-disk-adaptation`
 及 `--no-adaptation`，用于分别验证不同机制；`--disk-policy=cost|work` 和
-`--group-policy=adaptive|fixed16` 选择实验控制器及固定对照。[当前底层边界](docs/6_ARCHITECTURE.md)说明两种实现的语义与成本。
+`--group-policy=adaptive|ready|fixed16` 选择实验控制器及固定对照。[当前底层边界](docs/6_ARCHITECTURE.md)说明两种实现的语义与成本。
+
+向会话发送 `{"op":"inspect"}`。结果里的 `adaptation.indexed_reads` 记录内存索引命中，
+持久化布局还在构建时也可能命中。结合 `physical.ready`、`physical.rows_built`、
+`physical.covering_reads` 和每次读取的 `work.<block>.access_path` 判断。
+[默认实例实测](.scratch/2026-12-16-reuse/logs/counters.out)中，第 5 次读取命中内存，
+第 43 次改用持久化覆盖索引，内存累计命中仍为 38。
+
+短期使用可在新实例上试用 `--no-disk-adaptation`。把 4,096 次读取分给
+[16 个连续会话](.scratch/2026-12-16-reuse/issues.md)时，默认策略六轮中赢了五轮，
+文件长度接近两倍；单会话下收益不稳定。[持续到达](.scratch/2026-12-16-capacity/issues.md)
+时，若能接受批量失败语义，可将已经到达的请求一起提交。
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
 . ./scripts/windows-dev-env.ps1
 cargo --config .scratch/94-native-platform/cargo-mirror.toml build --locked --offline --release --bin flashdb-db --bin flashdb-session
 $instance = Join-Path $env:TEMP ('flashdb-order-' + [guid]::NewGuid().ToString('N'))
-.\target\release\flashdb-db.exe create-btree $instance examples/server-priced-order-schema.json
+.\target\release\flashdb-db.exe create $instance examples/server-priced-order-schema.json
 .\target\release\flashdb-db.exe atomic $instance examples/server-priced-order-seed.json
 .\target\release\flashdb-db.exe atomic $instance examples/server-priced-order.json
 .\target\release\flashdb-db.exe atomic $instance examples/cancel-priced-order.json
@@ -130,7 +148,7 @@ harness/              Python：确定性 inventory 生成器、开环定速器�
 scripts/              M1/M5 的运行脚本与计分器，以及 check-docs.py
 bench/                nvme-bench 与 0a-redo.sh —— 所有数字所处的设备校准
 docs/                 分层的文档库：一层一个问题，按阅读顺序编号
-.scratch/             测量记录——一个工单一个目录，内含 issues.md 与 run.sh
+.scratch/             测量记录——一个工单一个目录，多数带 issues.md
 inbox/, mail/         本节点的信箱，以及它回复过的消息
 ```
 
@@ -166,6 +184,29 @@ python3 scripts/check-docs.py                     # 层名、来源分区、每�
 
 没有单独的 lint 或格式化配置：标准就是上面那套测试、编译无告警，以及 `scripts/check-docs.py` 退出码为 0。测量脚本（`scripts/m1-*.sh`、`scripts/scale-run.sh`、`scripts/m1-ladder-run.sh`）不属于这条标准——它们需要冻结轨迹、限内存的 cgroup、空闲的 NVMe，postgres 臂还需要由 `.scratch/90-m5-postgres-env/postgres-server.sh` 启动的容器；每一个都在 `docs/9_IMPLEMENTATION.md` 里连同证据记录。每条测量记录都写明它起始时的 loadavg，而在外部负载下取得的计时结论是无效而不是近似——`.scratch/83-index-probe/runs/` 里十二个标着 `# INVALID - do not cite:` 的文件，就是忽视这条规则的代价。
 
+### 复现学习后的覆盖路径计时
+
+从干净 clone 出发，有 Rust 和 Python 3 即可，不需要任何开关、不补源码、不预置实例——脚本自己用
+`examples/place-order-schema.json` 播种实例，并在临时目录里工作：
+
+```sh
+cargo build --release --bins
+python bench/learned-covering/measure_steady.py
+```
+
+Windows 上同样是 `cargo build --release --bins` 加 `python`；脚本自己找 `target/release`，
+找不到时用 `--bin-dir` 指定。整跑约两分钟，逐轮与汇总打印两臂的分位数，以及学习臂累计客户端时间
+反超未学习臂的那一次读，并把 `steady.json` 写进它的临时目录。`--rounds`、`--reads`、`--rows`、
+`--work` 可改；默认值就是[可执行接口](docs/7_INTERFACE.md)里那组数字所用的。`engine/` 不因这个
+脚本而重新编译或链接成别的东西。
+
+`python bench/learned-covering/probe_scope.py` 在同一实例上回答相邻的几个问题：学成的投影会不会
+被同形状的另一个字面值、更窄的 `select` 或更小的 `limit` 复用；重开与穿插更新后是否仍可用；
+以及非选择性过滤条件会怎样；`python bench/learned-covering/probe_crash.py` 把「关会话」换成「杀掉进程」
+再问同一批问题。`python bench/learned-covering/probe_reject.py` 单独隔离最后一条，
+每十次读打印一次读路径与 `physical.*` 计数——[可执行接口](docs/7_INTERFACE.md)里的范围说明就来自
+它的输出。两个脚本都不改默认值、不碰 `engine/`。
+
 ## 文档
 
 文档按层归档：编号越小，文件越靠近*为什么*而不是*怎么做*，每个文件只拥有一层。按这个顺序读。
@@ -183,7 +224,7 @@ python3 scripts/check-docs.py                     # 层名、来源分区、每�
 | `docs/0_STAGING.md` | 事实从到达到归档之间的位置；一旦有了归宿就不停留在这里。 |
 | `docs/glossary.md` | 术语表，每条都指名拥有其含义的层文件。 |
 
-`scripts/check-docs.py` 用一条命令判定四项结构性质：层文件名、每个文件内的来源分区（source-tier）、每条 `docs/` 引用是否可解析，以及文档库在迁移中没有丢行。
+`scripts/check-docs.py` 用一条命令判定三项常驻结构性质：层文件名、每个文件内的来源分区（source-tier）、每条 `docs/` 引用是否可解析。它的第四项检查——文档库在迁移中没有丢行——是 2026 年文档迁移自身的一次性验收，需用 `--only preserved` 对迁移前的提交跑一次；裸跑会跳过它（`scripts/check-docs.py:226`，`todo = [args.only] if args.only else [c for c in checks if c != "preserved"]`）。
 
 参考目标：一块 NVMe，数据:内存 ≥20:1，在受 cgroup 限制的实验里（例如 200 GB / 8 GB）。
 

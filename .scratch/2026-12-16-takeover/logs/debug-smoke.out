@@ -1,0 +1,69 @@
+binaries : /tmp/tmp.rNhPKbSuZF/debug
+scratch  : /tmp/tmp.rNhPKbSuZF/smoke
+seeding 5000 rows (100 customers) ...
+seed done in 0.40s
+round 0: B build-phase reads=42, rows_built=5000 ready=1 cov=58
+
+== per-round steady-state client_us (read 42..100) ==
+  round 0: A p50=15026.2us (n=59)  B p50=  934.7us (n=58)  A/B=16.08x
+  per-round A/B: 16.08   median=16.08x range=[16.08,16.08]
+
+== steady-state detail (all rounds pooled, reads 42..100) ==
+  client_us: A {'n': 59, 'min': 14392.6, 'p50': 15026.2, 'max': 16395.8}  B {'n': 58, 'min': 860.5, 'p50': 934.7, 'max': 1630.1}  p50 A/B=16.08x  min A/B=16.73x
+  engine_ns: A {'n': 59, 'min': 13790.1, 'p50': 14437.2, 'max': 15756.8}  B {'n': 58, 'min': 364.0, 'p50': 393.7, 'max': 985.1}  p50 A/B=36.67x  min A/B=37.89x
+  rows_examined: A=5000 B=50   decoded_bytes: A=333390 B=1938
+
+== cumulative client time, per round (read 1 excluded: first-touch page-in) ==
+  round 0: cumulative B lead through end starts at read 6
+  round 0: B overtakes A at read 2; over 99 reads A= 1485.9ms B=  433.4ms saved= 1052.4ms (+70.8%)
+
+== B read sequence, round 0, phase boundaries ==
+  read001 scan              exam= 5000 decoded= 333390 engine=  14350.2us client=  23821.1us
+  read002 scan              exam= 5000 decoded= 333390 engine=  14103.3us client=  14704.9us
+  read003 scan              exam= 5000 decoded= 333390 engine=  14114.9us client=  17953.0us
+  read004 scan              exam= 5000 decoded= 333390 engine=  20222.4us client=  24615.6us
+  read005 learned_secondary exam=   50 decoded=   3288 engine=    630.5us client=   5093.5us
+  read006 learned_secondary exam=   50 decoded=   3288 engine=    551.0us client=   4941.8us
+  read007 learned_secondary exam=   50 decoded=   3288 engine=    577.2us client=   5496.7us
+  read008 learned_secondary exam=   50 decoded=   3288 engine=    575.9us client=   5546.9us
+  read009 learned_secondary exam=   50 decoded=   3288 engine=    561.7us client=   6945.6us
+  read010 learned_secondary exam=   50 decoded=   3288 engine=    589.2us client=   6047.1us
+  read011 learned_secondary exam=   50 decoded=   3288 engine=    562.9us client=   6272.6us
+  read012 learned_secondary exam=   50 decoded=   3288 engine=    612.2us client=   7937.4us
+  read013 learned_secondary exam=   50 decoded=   3288 engine=    582.4us client=   6482.8us
+  read014 learned_secondary exam=   50 decoded=   3288 engine=    602.9us client=   7986.2us
+  read015 learned_secondary exam=   50 decoded=   3288 engine=    580.5us client=   7221.0us
+  read016 learned_secondary exam=   50 decoded=   3288 engine=    556.2us client=   7660.8us
+  read017 learned_secondary exam=   50 decoded=   3288 engine=    593.5us client=   7612.4us
+  read018 learned_secondary exam=   50 decoded=   3288 engine=    561.6us client=   8758.0us
+  read019 learned_secondary exam=   50 decoded=   3288 engine=    577.7us client=   8583.7us
+  read020 learned_secondary exam=   50 decoded=   3288 engine=    555.4us client=   9126.3us
+  read021 learned_secondary exam=   50 decoded=   3288 engine=    584.8us client=   9584.2us
+  read022 learned_secondary exam=   50 decoded=   3288 engine=    551.2us client=   9303.1us
+  read023 learned_secondary exam=   50 decoded=   3288 engine=    562.2us client=   9059.4us
+  read024 learned_secondary exam=   50 decoded=   3288 engine=    602.7us client=   8961.3us
+  read025 learned_secondary exam=   50 decoded=   3288 engine=    582.0us client=   9469.4us
+  read026 learned_secondary exam=   50 decoded=   3288 engine=    574.6us client=   9307.1us
+  read027 learned_secondary exam=   50 decoded=   3288 engine=    582.8us client=   9553.4us
+  read028 learned_secondary exam=   50 decoded=   3288 engine=    584.3us client=   9446.2us
+  read029 learned_secondary exam=   50 decoded=   3288 engine=    600.2us client=   9780.5us
+  read030 learned_secondary exam=   50 decoded=   3288 engine=    569.4us client=   9466.8us
+  read031 learned_secondary exam=   50 decoded=   3288 engine=    569.8us client=  10035.5us
+  read032 learned_secondary exam=   50 decoded=   3288 engine=    588.9us client=   9606.7us
+  read033 learned_secondary exam=   50 decoded=   3288 engine=    574.7us client=  10495.6us
+  read034 learned_secondary exam=   50 decoded=   3288 engine=    593.2us client=  10715.9us
+  read035 learned_secondary exam=   50 decoded=   3288 engine=    619.5us client=  10477.6us
+  read036 learned_secondary exam=   50 decoded=   3288 engine=    602.3us client=  10437.0us
+  read037 learned_secondary exam=   50 decoded=   3288 engine=    580.8us client=  10017.8us
+  read038 learned_secondary exam=   50 decoded=   3288 engine=    581.1us client=  10358.9us
+  read039 learned_secondary exam=   50 decoded=   3288 engine=    565.6us client=   9729.2us
+  read040 learned_secondary exam=   50 decoded=   3288 engine=    594.9us client=   9425.2us
+  read041 learned_secondary exam=   50 decoded=   3288 engine=    552.3us client=  10092.1us
+  read042 learned_secondary exam=   50 decoded=   3288 engine=    566.5us client=   2928.3us
+  read043 learned_covering  exam=   50 decoded=   1938 engine=    447.7us client=   1034.6us
+  read044 learned_covering  exam=   50 decoded=   1938 engine=    400.1us client=    921.2us
+  read045 learned_covering  exam=   50 decoded=   1938 engine=    372.9us client=    892.5us
+  read046 learned_covering  exam=   50 decoded=   1938 engine=    373.5us client=    886.2us
+  read050 learned_covering  exam=   50 decoded=   1938 engine=    387.4us client=    914.6us
+  read100 learned_covering  exam=   50 decoded=   1938 engine=    394.7us client=    934.8us
+  read100 learned_covering  exam=   50 decoded=   1938 engine=    394.7us client=    934.8us

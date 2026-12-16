@@ -1,0 +1,31 @@
+   Compiling version_check v0.9.5
+   Compiling proc-macro2 v1.0.107
+   Compiling generic-array v0.14.7
+error: linking with `D:\vibe\flashdb\.tmp\native.DzC546\tools\lib\rustlib\x86_64-pc-windows-gnu\bin\gcc-ld\ld.lld.exe` failed: exit code: 1
+  |
+  = note: "D:\\vibe\\flashdb\\.tmp\\native.DzC546\\tools\\lib\\rustlib\\x86_64-pc-windows-gnu\\bin\\gcc-ld\\ld.lld.exe" "-flavor" "gnu" "--dynamicbase" "--disable-auto-image-base" "-m" "i386pep" "--high-entropy-va" "<sysroot>\\lib\\rustlib\\x86_64-pc-windows-gnu\\lib\\self-contained\\crt2.o" "D:\\vibe\\flashdb\\.tmp\\native.DzC546\\windows\\tmpl8x4seel\\source\\../build\\release\\build\\proc-macro2-ed89f962081430ae\\rustcsAqf1P\\symbols.o" "<2 object files omitted>" "-Bstatic" "<sysroot>\\lib\\rustlib\\x86_64-pc-windows-gnu\\lib/{libstd-*,libpanic_unwind-*,libobject-*,libmemchr-*,libaddr2line-*,libgimli-*,libcfg_if-*,libwindows_link-*,librustc_demangle-*,libstd_detect-*,libhashbrown-*,librustc_std_workspace_alloc-*,libminiz_oxide-*,libadler2-*,libunwind-*,liblibc-*,librustc_std_workspace_core-*,liballoc-*,libcore-*,libcompiler_builtins-*}.rlib" "-Bdynamic" "-lkernel32" "-lkernel32" "-lkernel32" "-lntdll" "-luserenv" "-lws2_32" "-ldbghelp" "-lgcc_eh" "-l:libpthread.a" "-lmsvcrt" "-lmingwex" "-lmingw32" "-lgcc" "-lmsvcrt" "-lmingwex" "-luser32" "-lkernel32" "--nxcompat" "-L" "<sysroot>\\lib\\rustlib\\x86_64-pc-windows-gnu\\lib\\self-contained" "-o" "D:\\vibe\\flashdb\\.tmp\\native.DzC546\\windows\\tmpl8x4seel\\source\\../build\\release\\build\\proc-macro2-ed89f962081430ae\\build_script_build-ed89f962081430ae.exe" "--gc-sections" "--strip-debug"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: lld: error: unknown argument: -flavor
+          
+
+error: linking with `D:\vibe\flashdb\.tmp\native.DzC546\tools\lib\rustlib\x86_64-pc-windows-gnu\bin\gcc-ld\ld.lld.exe` failed: exit code: 1
+  |
+  = note: "D:\\vibe\\flashdb\\.tmp\\native.DzC546\\tools\\lib\\rustlib\\x86_64-pc-windows-gnu\\bin\\gcc-ld\\ld.lld.exe" "-flavor" "gnu" "--dynamicbase" "--disable-auto-image-base" "-m" "i386pep" "--high-entropy-va" "<sysroot>\\lib\\rustlib\\x86_64-pc-windows-gnu\\lib\\self-contained\\crt2.o" "D:\\vibe\\flashdb\\.tmp\\native.DzC546\\windows\\tmpl8x4seel\\source\\../build\\release\\build\\generic-array-dc369215cdd9d9ea\\rustcEm6uk2\\symbols.o" "<2 object files omitted>" "-Bstatic" "D:\\vibe\\flashdb\\.tmp\\native.DzC546\\windows\\tmpl8x4seel\\build\\release\\deps/libversion_check-3861385ba9099874.rlib" "<sysroot>\\lib\\rustlib\\x86_64-pc-windows-gnu\\lib/{libstd-*,libpanic_unwind-*,libobject-*,libmemchr-*,libaddr2line-*,libgimli-*,libcfg_if-*,libwindows_link-*,librustc_demangle-*,libstd_detect-*,libhashbrown-*,librustc_std_workspace_alloc-*,libminiz_oxide-*,libadler2-*,libunwind-*,liblibc-*,librustc_std_workspace_core-*,liballoc-*,libcore-*,libcompiler_builtins-*}.rlib" "-Bdynamic" "-lkernel32" "-lkernel32" "-lkernel32" "-lntdll" "-luserenv" "-lws2_32" "-ldbghelp" "-lgcc_eh" "-l:libpthread.a" "-lmsvcrt" "-lmingwex" "-lmingw32" "-lgcc" "-lmsvcrt" "-lmingwex" "-luser32" "-lkernel32" "--nxcompat" "-L" "<sysroot>\\lib\\rustlib\\x86_64-pc-windows-gnu\\lib\\self-contained" "-o" "D:\\vibe\\flashdb\\.tmp\\native.DzC546\\windows\\tmpl8x4seel\\source\\../build\\release\\build\\generic-array-dc369215cdd9d9ea\\build_script_build-dc369215cdd9d9ea.exe" "--gc-sections" "--strip-debug"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: lld: error: unknown argument: -flavor
+          
+
+error: could not compile `generic-array` (build script) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `proc-macro2` (build script) due to 1 previous error
+Traceback (most recent call last):
+  File "/mnt/d/vibe/flashdb/.tmp/native.DzC546/win-checkout/scripts/package-native.py", line 137, in <module>
+    package(args.output, args.cargo, args.offline)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/d/vibe/flashdb/.tmp/native.DzC546/win-checkout/scripts/package-native.py", line 84, in package
+    subprocess.run(command, cwd=source, check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.local/share/uv/python/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ['/mnt/d/vibe/flashdb/.tmp/native.DzC546/cargo-win', 'build', '--locked', '--release', '-j', '2', '--target-dir', '../build', '--target', 'x86_64-pc-windows-gnu', '--bin', 'flashdb-db', '--bin', 'flashdb-session', '--offline'] returned non-zero exit status 101.

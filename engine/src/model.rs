@@ -8,6 +8,7 @@ use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::io::{self, ErrorKind};
 
+mod candidates;
 mod program;
 mod references;
 mod stage;
@@ -497,6 +498,24 @@ impl Catalog {
         predicates: &BTreeMap<String, Value>,
         projected: &BTreeMap<(String, u64), Option<Map<String, Value>>>,
     ) -> io::Result<Option<u64>> {
+        self.resolve_one_among(engine, entity, predicates, projected, || Ok(None), |id, _| id)
+    }
+
+    /// Resolve declared identities and unique keys before computing learned
+    /// candidates. Project from the matching row while it is still decoded.
+    /// #1809: `candidates` is the optional set of row identities an access path
+    /// says can match. It only narrows which stored rows are examined -- each one
+    /// is still re-tested against `predicates`, and ambiguity is still an error,
+    /// so the answer cannot differ from the full scan. `None` keeps the full scan.
+    fn resolve_one_among<T>(
+        &self,
+        engine: &Engine,
+        entity: &str,
+        predicates: &BTreeMap<String, Value>,
+        projected: &BTreeMap<(String, u64), Option<Map<String, Value>>>,
+        candidates: impl FnOnce() -> io::Result<Option<Vec<u64>>>,
+        project: impl Fn(u64, &Map<String, Value>) -> T,
+    ) -> io::Result<Option<T>> {
         let matches = |reference: u64, row: &Map<String, Value>| {
             predicates.iter().all(|(field, value)| {
                 if field == "_ref" {
@@ -507,16 +526,18 @@ impl Catalog {
             })
         };
         let mut found = None;
-        let mut accept = |reference| -> io::Result<()> {
+        let mut accept = |reference, row: &Map<String, Value>| -> io::Result<()> {
             if found.is_some() {
                 return Err(invalid("one-row selector is ambiguous"));
             }
-            found = Some(reference);
+            found = Some(project(reference, row));
             Ok(())
         };
         for ((name, reference), row) in projected {
-            if name == entity && row.as_ref().is_some_and(|row| matches(*reference, row)) {
-                accept(*reference)?;
+            if name == entity {
+                if let Some(row) = row.as_ref().filter(|row| matches(*reference, row)) {
+                    accept(*reference, row)?;
+                }
             }
         }
         if let Some(identity) = predicates.get("_ref") {
@@ -532,7 +553,7 @@ impl Catalog {
                         let row: Map<String, Value> = serde_json::from_slice(&doc)
                             .map_err(|e| io::Error::new(ErrorKind::InvalidData, e))?;
                         if matches(reference, &row) {
-                            accept(reference)?;
+                            accept(reference, &row)?;
                         }
                     }
                 }
@@ -566,8 +587,31 @@ impl Catalog {
                     let row: Map<String, Value> = serde_json::from_slice(&doc)
                         .map_err(|e| io::Error::new(ErrorKind::InvalidData, e))?;
                     if matches(reference, &row) {
-                        accept(reference)?;
+                        accept(reference, &row)?;
                     }
+                }
+            }
+        } else if let Some(handles) = candidates()? {
+            // The access path already named the rows that can match; this still
+            // re-tests each one, so a stale or narrowed candidate set can only
+            // lose a row the path claimed, never invent the wrong answer.
+            for reference in &handles {
+                if projected.contains_key(&(entity.to_owned(), *reference)) {
+                    continue;
+                }
+                let Some(doc) = engine.get(entity.as_bytes(), *reference)? else {
+                    continue;
+                };
+                if doc.len() > 65_536 {
+                    return Err(io::Error::new(
+                        ErrorKind::InvalidData,
+                        "stored row exceeds 64 KiB",
+                    ));
+                }
+                let row: Map<String, Value> = serde_json::from_slice(&doc)
+                    .map_err(|e| io::Error::new(ErrorKind::InvalidData, e))?;
+                if matches(*reference, &row) {
+                    accept(*reference, &row)?;
                 }
             }
         } else {
@@ -584,7 +628,7 @@ impl Catalog {
                 let row: Map<String, Value> = serde_json::from_slice(doc)
                     .map_err(|e| io::Error::new(ErrorKind::InvalidData, e))?;
                 if matches(reference, &row) {
-                    accept(reference)?;
+                    accept(reference, &row)?;
                 }
                 Ok(())
             })?;
@@ -597,6 +641,40 @@ impl Catalog {
 mod failure_tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn direct_selectors_skip_fallback_and_still_check_private_rows() {
+        let root = crate::platform::test_directory("direct-selector");
+        let schema: Schema = serde_json::from_value(json!({
+            "version": 1, "entities": {"E": {
+                "fields": {"n": {"type": "integer"}},
+                "unique": {"by_n": ["n"]}
+            }}
+        })).unwrap();
+        let mut db = Database::create(root.join("database"), schema).unwrap();
+        let insert: Mutation = serde_json::from_value(
+            json!({"op":"insert","entity":"E","row":{"n":7}}),
+        ).unwrap();
+        let AtomicOutcome::Committed { inserted, .. } = db.atomic(&[insert.clone()]).unwrap()
+        else {
+            panic!("seed failed");
+        };
+        let mut staged = stage::StagedBlock::new(&db.catalog, &db.engine);
+        let select = ["n".to_string(), "_ref".to_string()];
+        let fallback = || panic!("direct selector invoked learned fallback");
+        let key = BTreeMap::from([("n".to_string(), json!(7))]);
+        let id = BTreeMap::from([("_ref".to_string(), json!(inserted[0]))]);
+        for selector in [&key, &id] {
+            let row = staged.read_one_with("E", selector, &select, fallback).unwrap();
+            assert_eq!(row, Some(json!({"n":7,"_ref":inserted[0]})));
+        }
+        staged.apply_validated(&insert).unwrap();
+        let error = staged.read_one_with("E", &key, &select, fallback).unwrap_err();
+        assert!(error.to_string().contains("ambiguous"));
+        drop(staged);
+        drop(db);
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn read_only_or_rejected_groups_do_not_consume_a_write_barrier() {
@@ -1016,13 +1094,27 @@ impl Database {
         &self,
         request: crate::query::ReadRequest,
     ) -> io::Result<crate::query::ReadExecution> {
-        use crate::adaptive::{query_keys, Pattern, ReadSession};
-        use crate::query::CandidateRows;
+        use crate::adaptive::{Pattern, ReadSession};
         let finds: Vec<_> = request
             .blocks
             .iter()
             .map(|(name, block)| (name.clone(), block.find.clone()))
             .collect();
+        // #1047: `Find.join.from` names a block, not a table. The layout layer
+        // needs block->entity to learn which table a projection is for. It is
+        // the request's own text, not a physical hint; a block without a join
+        // never consults it.
+        let parents: BTreeMap<String, String> = request
+            .blocks
+            .iter()
+            .map(|(name, block)| (name.clone(), block.find.entity.clone()))
+            .collect();
+        // #1281: a child block reaches its source parent's predicate values
+        // through this by-name view. `request` is moved into `prepare_read`
+        // below, so the params are taken out first; they are what resolves a
+        // `Binding::Param` parent predicate.
+        let by_name: BTreeMap<String, crate::query::Find> = finds.iter().cloned().collect();
+        let request_params = request.params.clone();
         let patterns: BTreeMap<_, _> = request
             .blocks
             .iter()
@@ -1035,89 +1127,10 @@ impl Database {
         let attempt = plan.execute_with_candidates(
             &self.engine,
             |block, find, params, blocks| {
-                if let Some(candidates) = self.engine.primary_ordered_candidates(find, params)? {
-                    return Ok(Some(candidates));
-                }
-                // Logical row identity is an ordinary complete access path,
-                // including when supplied by an associated block. It never
-                // requires learning, and other predicates still run below.
-                if find.predicates.contains_key("_ref")
-                    || find
-                        .join
-                        .as_ref()
-                        .is_some_and(|join| join.on.contains_key("_ref"))
-                {
-                    let mut documents = BTreeMap::new();
-                    let mut handles = std::collections::BTreeSet::new();
-                    let mut cached_bytes = 0usize;
-                    for key in query_keys(find, params, blocks, &["_ref".to_string()])? {
-                        if let Some(reference) = key[0].as_u64() {
-                            if let Some(document) =
-                                self.engine.get(find.entity.as_bytes(), reference)?
-                            {
-                                handles.insert(reference);
-                                if cached_bytes.saturating_add(document.len() + 128) <= 256 * 1024 {
-                                    cached_bytes += document.len() + 128;
-                                    documents.insert(reference, document);
-                                }
-                            }
-                        }
-                    }
-                    return Ok(Some(CandidateRows {
-                        handles: handles.into_iter().collect(),
-                        access_path: "primary_key",
-                        documents,
-                    }));
-                }
-                let definition = &self.schema().entities[&find.entity];
-                let candidate = definition.unique.iter().find(|(_, fields)| {
-                    fields.iter().all(|field| {
-                        find.predicates.contains_key(field)
-                            || find
-                                .join
-                                .as_ref()
-                                .is_some_and(|join| join.on.contains_key(field))
-                    })
-                });
-                if let Some((constraint, fields)) = candidate {
-                    let keys = query_keys(find, params, blocks, fields)?;
-                    if !keys.iter().any(|key| key.iter().any(Value::is_null)) {
-                        let mut handles = std::collections::BTreeSet::new();
-                        for key in keys {
-                            let encoded = serde_json::to_vec(&key).map_err(io::Error::other)?;
-                            if let Some(reference) = self.engine.unique_lookup(
-                                find.entity.as_bytes(),
-                                constraint.as_bytes(),
-                                &encoded,
-                            )? {
-                                handles.insert(reference);
-                            }
-                        }
-                        return Ok(Some(CandidateRows {
-                            handles: handles.into_iter().collect(),
-                            access_path: "unique",
-                            documents: BTreeMap::new(),
-                        }));
-                    }
-                }
-                if let Some(candidate) = self.engine.physical_candidates(find, params, blocks)? {
-                    return Ok(Some(candidate));
-                }
-                if let Some(pattern) = patterns.get(block) {
-                    let keys = query_keys(find, params, blocks, &pattern.fields)?;
-                    let mut state = self.adaptive.borrow_mut();
-                    if let Some(handles) = state.lookup(pattern, self.engine.csn(), &keys) {
-                        return Ok(Some(CandidateRows {
-                            handles,
-                            access_path: "learned_secondary",
-                            documents: BTreeMap::new(),
-                        }));
-                    }
-                    if state.prepare_build(pattern) {
-                        session.borrow_mut().start(block, pattern.clone());
-                    }
-                }
-                Ok(None)
+                let source = self.candidate_source();
+                source.block_candidates(
+                    block, find, params, blocks, &parents, &by_name, &patterns, &session,
+                )
             },
             |block, handle, row| {
                 session.borrow_mut().row(
@@ -1128,20 +1141,21 @@ impl Database {
                 );
             },
         );
-        let mut state = self.adaptive.borrow_mut();
         let result = match attempt {
             Ok(result) => result,
             Err(error) => {
-                state.abandon(session.into_inner());
+                self.adaptive.borrow_mut().abandon(session.into_inner());
                 return Err(error);
             }
         };
-        for (block, pattern) in patterns {
-            state.observe(pattern, &result.work[&block]);
-        }
-        state.finish(session.into_inner(), self.engine.csn());
-        drop(state);
-        self.engine.observe_physical(&finds, &result.work)?;
+        self.record_read(
+            &finds,
+            &parents,
+            &request_params,
+            patterns,
+            session.into_inner(),
+            &result,
+        )?;
         Ok(result)
     }
 
@@ -1155,6 +1169,17 @@ impl Database {
     pub fn physical_stats(&self) -> Option<crate::storage::PhysicalStats> {
         self.engine.physical_stats()
     }
+    /// #1858: measurement control, not a business hint. Turning this off keeps
+    /// observation and building on and stops only *serving*, so one arm pays
+    /// the build cost and reaps no reuse. Without that arm, "learning did not
+    /// pay" and "learning never got reused" cannot be told apart by counters.
+    pub fn configure_learning_use(&self, use_learned: bool) {
+        self.adaptive
+            .borrow_mut()
+            .configure_learning_use(use_learned);
+        self.engine.configure_learning_use(use_learned);
+    }
+
     /// Host policy/control for measuring the RAM and disk mechanisms separately.
     pub fn configure_disk_adaptation(&self, enabled: bool) {
         self.engine.configure_physical(enabled);
@@ -1285,15 +1310,47 @@ fn prepare_schema_read(
             }
         }
         for (field, binding) in &find.predicates {
-            let value = binding.resolve(&request.params)?;
-            if value.is_null() {
-                continue;
-            }
             let kind = if field == "_ref" {
                 &FieldType::Integer
             } else {
                 &entity.fields[field].kind
             };
+            // A range has no single value to type-check; each present bound is
+            // checked against the same schema field the equality form uses.
+            if let Some(bounds) = binding.filter_bounds(&request.params)? {
+                // Only a *range* is refused on a row identity: identity has no
+                // business order. Membership and inequality are per-value
+                // equality tests and stay meaningful there (#1441). Before this
+                // check was narrowed, `_ref in [3, 7, 11]` -- a real request --
+                // was rejected by the catalog path with a message about ranges.
+                if field == "_ref" && matches!(binding, crate::query::Binding::Range(_)) {
+                    return Err(invalid("a range predicate cannot select a row identity"));
+                }
+                if *kind == FieldType::Json {
+                    return Err(invalid(
+                        "JSON fields cannot be compared or ordered in read v1",
+                    ));
+                }
+                for (bound_name, value) in bounds {
+                    let valid = match kind {
+                        FieldType::Text => value.is_string(),
+                        FieldType::Integer => value.as_i64().is_some() || value.as_u64().is_some(),
+                        // The comparable subset a range works in is integers and
+                        // text; nothing else can be bounded with one meaning.
+                        _ => false,
+                    };
+                    if !valid {
+                        return Err(invalid(format!(
+                            "bound {bound_name} on {field} differs from its schema field"
+                        )));
+                    }
+                }
+                continue;
+            }
+            let value = binding.resolve(&request.params)?;
+            if value.is_null() {
+                continue;
+            }
             let valid = match kind {
                 FieldType::Text => value.is_string(),
                 FieldType::Integer => {

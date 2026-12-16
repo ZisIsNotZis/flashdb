@@ -1,10 +1,11 @@
 # CONFIRMED
 
-## Bounded transactional pager alternative (2026-11-13)
+## Bounded transactional pager (2026-11-13)
 
 The logical catalog/request executor now uses `storage::RowStore` rather than depending on the
-legacy pager. `Database::create_with_backend(..., StorageBackend::Btree)` / `flashdb-db create-btree`
-selects an opt-in redb 4.5.0 pager (`data.redb`); ordinary `create` still selects the legacy format.
+legacy pager. Ordinary `Database::create` / `flashdb-db create` selects the redb 4.5.0 pager
+(`data.redb`); `create-btree` is an explicit alias. `create_with_backend(..., Legacy)` /
+`create-legacy` keeps the legacy WAL/tile implementation available for compatibility and controls.
 Open detects the format and refuses ambiguous directories. There is no silent migration.
 The reason is resource behavior: the legacy full index sorts, tile accumulation and startup
 verification need substantial additional machinery to bound growth. Reusing an established
@@ -38,9 +39,10 @@ are reclaimed in similarly bounded chunks. Cold layouts can give way to newly ob
 128 KiB bound covering four legal maximum-width layouts. Source/entry byte accounting includes
 variable ordered keys, rather than assuming the old fixed 48-byte key.
 
-This remains an observed-work admission policy. Its foreground build and maintenance costs are
-real; it does not yet establish calibrated net-cost selection, column scans/aggregates, asynchronous
-arrival learning or normal-baseline capacity superiority. `PhysicalStats` and block elapsed time
+Default Work uses observed-work admission; optional Cost adds native observed-time investment
+and retirement decisions. Foreground build and maintenance costs are real. Neither implementation
+alone establishes measured net benefit, column scans/aggregates, asynchronous offered-rate learning
+or normal-baseline capacity superiority. `PhysicalStats` and block elapsed time
 provide observations for that next decision. Separate RAM-only, disk-only and disabled controls
 are available through native session options. Disabling disk use preserves maintenance of
 existing projections so re-enabling cannot expose stale data; a fresh disabled instance has none.
@@ -50,7 +52,36 @@ Pager contracts: [cache configuration](https://docs.rs/redb/4.5.0/redb/struct.Bu
 [4.5 release fixes](https://github.com/cberner/redb/blob/v4.5.0/CHANGELOG.md).
 Native proof and current checks are indexed in `9_IMPLEMENTATION.md` and ticket 95.
 
-## Current architecture boundary (2026-11-12)
+## Current cross-layer contract
+
+The catalog validates typed logical intent. Dependent reads share one borrowed state; a program
+uses a private overlay for stored-value reads and mutations and publishes only its validated
+final net effect. Single-writer ownership is enforced by an OS directory lease. Condition fallback
+starts from the original state with fresh variables; errors and constraint violations do not
+select it. Returning reads report their own failure separately from a committed write.
+
+Authoritative storage, optional constraint indexes and disposable learned forms have separate
+roles. RAM and persistent projections may coexist; incomplete forms never answer queries, and
+source mutations maintain building/ready projections transactionally. Logical cursors expose no
+physical location. Construction and reclamation are bounded foreground steps charged to requests,
+not a claim of off-path optimization. Optional Cost uses OS/build/host-local observations and
+bounded credit; unpriced evidence inherited from Work keeps serving on the data it already wrote
+rather than being retired, and is bounded by the build budget and the layout cap. Forecasts never
+determine logical correctness. Ready grouping separately observes serviced calls, batch sizes and
+native staging/barrier costs; singleton requests never wait for future calls.
+
+The executable controls, defaults and component budgets are authoritative in `7_INTERFACE.md`;
+`9_IMPLEMENTATION.md` maps claims to current source and evidence. Resource observations do not
+turn component cache budgets into OS-cache/process caps. Windows measurements and the isolated
+Linux runtime proof have separate scopes.
+
+## Historical architecture rationale
+
+Everything below is retained research/takeover context from November 12 and earlier. Words
+such as current, invariant, next and confirmed retain their original date. The old tile-local,
+per-block-only and off-path-only requirements do not override the current contracts above.
+
+### Architecture boundary at takeover (2026-11-12)
 
 The user's clarified useful-database goal in `2_GOAL.md` governs the current implementation.
 The invariant/design list below is retained from the earlier research design; it is not a

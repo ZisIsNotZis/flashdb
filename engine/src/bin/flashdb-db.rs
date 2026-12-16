@@ -58,6 +58,27 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             if args[1] == "read-page" {
                 serde_json::to_value(result)?
             } else {
+                // Block-only output has no place to say "there is more", and it also has no
+                // way to hand the caller a cursor, so a truncated page here is a dead end:
+                // the caller cannot obtain the remaining rows in this form at all.
+                let truncated: Vec<String> = result
+                    .continuations
+                    .keys()
+                    .map(|key| {
+                        let returned = result.work.get(key).map_or(0, |w| w.rows_returned);
+                        format!(
+                            "block `{}` returned {} rows and has further matching rows after its limit",
+                            key, returned
+                        )
+                    })
+                    .collect();
+                if !truncated.is_empty() {
+                    return Err(format!(
+                        "truncated read: {}; this output form carries no continuation. Use `flashdb-db read-page` (or the JSONL `read` command) and pass `continuations` back as the next cursor. `rows_matched` stops at limit+1, so the number of unread rows is not known here.",
+                        truncated.join("; ")
+                    )
+                    .into());
+                }
                 serde_json::to_value(result.blocks)?
             }
         }

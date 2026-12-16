@@ -1,0 +1,15 @@
+seeding 5000 rows ...
+
+== phase 1: train, then kill -9 the process without closing stdin ==
+  training last 10             n= 10 client p50=  1160.1us min=   786.5us max=  2044.9us  paths=['learned_covering'] examined=[50] rows=[50]
+  inspect before kill: ready=1 rows_built=5000 covering_reads=18
+  process killed, exit=1
+
+== phase 2: reopen the same directory after the kill ==
+  inspect after reopen: ready=1 rows_built=0 covering_reads=0
+  C7 after crash+reopen        n=100 client p50=   881.6us min=   715.0us max=  2321.1us  paths=['learned_covering'] examined=[50] rows=[50]
+  C7 first 5                   n=  5 client p50=  1176.1us min=   827.5us max=  1267.6us  paths=['learned_covering'] examined=[50] rows=[50]
+  C7 6-25                      n= 20 client p50=   966.2us min=   715.0us max=  1838.7us  paths=['learned_covering'] examined=[50] rows=[50]
+  C7 last 50                   n= 50 client p50=   869.0us min=   739.0us max=  2321.1us  paths=['learned_covering'] examined=[50] rows=[50]
+  every read served by learned_covering with rows_examined=50: True
+  rows returned per read: [50]

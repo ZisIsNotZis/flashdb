@@ -35,7 +35,7 @@ fn query() -> ReadRequest {
     serde_json::from_value(json!({"version":1,"blocks":{"q":{"find":{"entity":"E","where":{"g":{"value":1}},"select":["n"],"order_by":["n"],"limit":10}}}})).unwrap()
 }
 #[test]
-fn cost_mode_retires_unpriced_work_layouts_without_rejecting_or_changing_business_data() {
+fn cost_mode_keeps_unpriced_work_layouts_serving_without_changing_business_data() {
     let (root, db) = setup();
     let query = query();
     let expected = db.read(query.clone()).unwrap().blocks;
@@ -49,17 +49,28 @@ fn cost_mode_retires_unpriced_work_layouts_without_rejecting_or_changing_busines
     assert_eq!(db.physical_stats().unwrap().ready, 1);
     let revision = db.revision();
     db.configure_disk_policy(DiskPolicy::Cost);
+    // A layout learned under the fixed rule carries no price. It keeps serving
+    // on the data it already wrote instead of being thrown away: on shapes where
+    // the RAM path answers first, cost admission could never buy it back, so
+    // retiring it here is a one-way loss at a documented option.
     let stats = db.physical_stats().unwrap();
-    assert_eq!(stats.ready, 0);
-    assert_eq!(stats.retiring, 1);
-    assert_eq!(stats.cost_evictions, 1);
-    // Retirement is bounded physical cleanup, not a failed logical request or
-    // a failed pattern: future native evidence is free to fund a new layout.
+    assert_eq!(stats.ready, 1);
+    assert_eq!(stats.retiring, 0);
+    assert_eq!(stats.cost_evictions, 0);
+    // Inherited layouts are not priced by the cost controller; only layouts
+    // admitted under Cost are. Serving them must still not touch business data
+    // or the revision, and must not re-admit a duplicate.
+    let charged = stats.charged_bytes;
     for _ in 0..16 {
-        assert_eq!(db.read(query.clone()).unwrap().blocks, expected);
+        let read = db.read(query.clone()).unwrap();
+        assert_eq!(read.blocks, expected);
+        assert_eq!(read.work["q"].access_path, "learned_covering");
         assert_eq!(db.revision(), revision);
     }
-    assert!(db.physical_stats().unwrap().cleanup_rows >= 128);
+    let stats = db.physical_stats().unwrap();
+    assert_eq!(stats.charged_bytes, charged);
+    assert_eq!(stats.cost_admissions, 0);
+    assert_eq!(stats.cleanup_rows, 0);
     drop(db);
     let db = Database::open(root.join("database")).unwrap();
     db.configure_adaptation(true, 0);

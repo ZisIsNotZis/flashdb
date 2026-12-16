@@ -1,0 +1,25 @@
+single median total ms, group range, paired vs ready (min median max)
+ready 19.085 8 8 1.0 1.0 1.0
+fixed16 18.104 8 8 0.843 0.977 1.057
+adaptive 18.668 8 8 0.838 1.025 1.227
+small median total ms, group range, paired vs ready (min median max)
+ready 18.51 4 4 1.0 1.0 1.0
+fixed16 17.661 4 4 0.834 0.969 1.0
+adaptive 18.65 4 4 0.782 0.975 1.333
+burst median total ms, group range, paired vs ready (min median max)
+ready 39.753 3 3 1.0 1.0 1.0
+fixed16 62.977 12 12 1.352 1.691 2.935
+adaptive 41.165 3 3 0.858 1.061 1.448
+resume median total ms, group range, paired vs ready (min median max)
+ready 21.809 8 8 1.0 1.0 1.0
+fixed16 22.021 8 8 0.583 1.099 1.772
+adaptive 17.261 8 8 0.594 0.932 1.232
+second median total ms, group range, paired vs ready (min median max)
+ready 16.828 1 1 1.0 1.0 1.0
+fixed16 34.074 6 6 1.836 2.075 2.886
+adaptive 18.443 2 2 1.069 1.218 1.602
+all median total ms, group range, paired vs ready (min median max)
+ready 118.975 24 24 1.0 1.0 1.0
+fixed16 166.693 38 38 1.304 1.415 1.734
+adaptive 114.318 25 25 0.916 0.998 1.259
+adaptive idle resets [1, 1, 1]
