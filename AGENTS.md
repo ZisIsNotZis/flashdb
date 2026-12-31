@@ -1,55 +1,96 @@
-# flashdb — where a session starts
+# flashdb — what this project is
 
-This checkout is one node's project: it holds its own roadmap (`docs/0_ROADMAP.md`, which also holds
-the work packages and the decisions in force) and its mailbox (`inbox/`). A session launched to do a package inside it
-writes only the area its contract names and reports to `inbox/`; the top-level docs belong to the node
-that owns the project. The law is `/home/z/vibe/agent-policy/AGENTS.md`.
+flashdb is a single-node database **research project**. Its thesis: physical layout — page size,
+merge/compaction thresholds, whether a derived index is worth building, how rows and columns are
+co-located — should not be declared by the user up front. The user describes only the **logical
+schema** (the longer-horizon vision goes further: one business request = one database request, with
+no schema or access-pattern declaration at all), and the runtime **learns the storage architecture
+online from real access patterns and data distribution**. A further design layer — an
+agent/advisor that proactively tells the operator what is hot and what the engine cannot fix by
+itself — is part of the design (`docs/5_PRODUCT.md`); it has no code yet. The product-level
+ambition is to win, end to end on the same machine against the same frozen trace at equal
+durability, against reasonably configured sqlite and postgres.
 
-## Start
+## Core scope
 
-Read `inbox/` first — a message that arrived while the node was asleep changes what you would do —
-then `docs/0_ROADMAP.md` §Where we are (measured), §Current milestone, §M3 status and §Known blockers. Land what a message says in those files
-before deleting it: the next session reads the files, not the conversation.
+- **Schema-only interface**: no DDL, no promise of physical layout; every intermediate layout state
+  is servable, so a layout is a materialized view over logical data, maintained incrementally, never
+  a migration project.
+- **One business request = one database request**: the unit of pattern learning and of cost
+  attribution (atomicity is per block, not per request — `docs/6_ARCHITECTURE.md` I5/I6).
+- **Storage architecture learned at run time**, including derived/redundant layout (secondary
+  indexes, per-region tuning).
+- **Business-facing performance**, judged by sustained throughput under a latency ceiling.
+- **Comparison against reasonable alternatives**, which the repo operationalises as three internal
+  arms — `flashdb-declared`, `flashdb-learned`, `flashdb-static-derived` (a layout derived offline
+  from the trace) — plus external sqlite and postgres baselines at equal durability.
+- Non-goals: multi-node operation and replication, SQL or a text query language, interactive
+  multi-round transactions, general-engine parity.
 
-## Where a thing is
+## Design philosophy and invariants
 
-- Milestone state, the decisions in force and the work packages with owner, acceptance and spend →
-  `docs/0_ROADMAP.md`. The item inventory with leverage ranking, and which claim rests on which code
-  path or record → `docs/9_IMPLEMENTATION.md`.
-- Where a new fact belongs: the level map and the rejected alternatives are `docs/0_ROADMAP.md` §How
-  the doc base is filed; the rule it enforces is `/home/z/vibe/AGENTS.md` §Docs.
-- A measured ticket → `.scratch/<nn>-<slug>/`: `issues.md` (what was measured, and what was not),
-  `run.sh` (the command that reproduces it), `logs/*.out` (the output as produced). Ticket 84 is the
-  index-defect mechanism, 83 the index probe, 82 the external M1 scoreboard, 85 the M3 clause (c) run,
-  89 the M3 clause (b) paired block and the quiet-window trigger it waits on (WP-17 made it
-  harvest-based), 92 the barrier queue-wait measurement (which rejects WAL preallocation as the
-  stall's cause), and 93 the indexed product arm in the M5 chain. The postgres leg is the M1
-  user-space **18.6** extraction at `/var/tmp/m1-pg` (`scripts/baseline-env.sh start|check` reads the
-  version and the M1 settings back); the 2026-10-23 container path is historical, and Docker has no
-  images on this box (2026-10-27 read).
-- Code: `engine/` — the request path in `engine/src/request.rs`, the derived index in
-  `engine/src/index.rs`, the driver in `engine/src/bin/flashdb-load.rs`; `harness/` is Python;
-  `scripts/` holds the M1 runs and their scoring.
+Thirteen invariants (I1–I13) are listed in `docs/6_ARCHITECTURE.md`; the load-bearing one is
+**I2: a bad layout may be slow, never wrong** — correctness may never depend on a layout being
+current, and every derived structure is an accelerator whose absence degrades speed only. Two more
+shape everything else: no learning or optimization runs on a request's critical path (I4 — analysis
+is off-path and scheduled into quiet windows), and every promotion is funded, proven and rollback-able
+(I11). Measurement discipline is part of the design: every number carries its conditions
+(revision, corpus hash, memory cap, durability setting, device floor); a timing reading taken under
+foreign load is invalid, not approximate; and a gap is attributed to *not learned enough*, *defect*,
+or *architecture* before anything is tuned (`docs/9_IMPLEMENTATION.md` §Gap attribution). The
+readings that compare against sqlite and postgres require a quiet box — loadavg under 2 for one
+minute — and a lost or contended arm is refused rather than reported.
 
-## Not current
+## Actual status — the summary, not the definition
 
-- `.scratch/STATUS.md` and `.scratch/active-work.md` carry a supersession banner and no longer own
-  state; they stay as the ticket-level measurement record the roadmap cites.
-- `.scratch/83-index-probe/runs/*` — all twelve files begin with `# INVALID - do not cite:`. They were
-  taken under foreign load with an empty index in both arms. They are not evidence, and nothing
-  unmarked may be added beside them.
-- `8.8-9.7` was a shell-redirect artefact (0 B, tracked at the root since `59861dd`, nothing depending on
-  it) and is deleted. A redirect that lands in the tree root is removed when it is seen, not kept: a
-  tracked file with no content has no owner to ask and no reader to serve.
+What exists is a working single-node engine (WAL, tiles, manifest, group commit, a per-region
+learned-layout surface and one derived index) plus a measurement harness, evaluated at pilot grade
+on one frozen 30,000-document inventory trace. The implementation is **narrower than the design**:
+the request adapter accepts exactly one fixed block graph (`cust → take`), the learner searches six
+candidates per region on three axes, the advisor layer is design only, there is no automatic
+background maintenance, no persisted layout policy, and no power-loss correctness proof.
 
-## The quiet window
+The measured record, honestly read:
 
-M3 clause (b) and M5's KPI comparison are the readings that need a quiet box, and they are the ones
-that may not be taken under load: a pair taken under load measures the load. Root granted the window in
-its contract (`e5fb0e1:inbox/2026-10-21-next-contract.md`); the trigger is `uptime` reading **loadavg
-under 2 for one minute** with no other agent writing in this tree. Record the reading at the start of
-each arm and in every log; refuse the arm above the threshold. `paired-200.sh` enforces that itself —
-`await_quiet` before every arm, and a lost arm is refused rather than reported. A completed pair whose
-both arms started under 2.0, recorded `errors=0` and verified their restore is evidence and is **kept**
-when a later arm is refused; a normal run resumes at the next pair, and the scorer will not decide the
-clause below five valid pairs (`partial: N/5`, exit 3). Everything else in the tree runs under load.
+- **Learned vs declared**: +41.3% to +50.7% achieved throughput (median +47.6%), pilot grade.
+- **Learned vs `static-derived`** — the baseline the project's own kill criterion
+  (`docs/1_PROBLEM.md` §The claim, demoted) names: a **tie** (learned 106–107 rps vs static-derived
+  105–107 rps against declared 71–75 rps, `.scratch/79-final-eval/`). Whether the kill criterion is
+  triggered on that data has not been adjudicated.
+- **External (M1)**: the comparison against sqlite and postgres was **lost** — but by the
+  *declared control arm*, which had no learner wired; the product arm's external comparison has
+  never been run.
+- Pre-registered T1 is **NOT-MEASURABLE** under the double-ceiling mechanism (it reads SUPPORTED
+  only in the lag-only aggregate of `.scratch/STATUS.md` §2); T4 (write-spike recovery) is
+  **not** supported.
+
+Full numbers, commands and evidence pointers live in `README.md` / `README.zh-CN.md` and
+`docs/9_IMPLEMENTATION.md`; do not restate them from memory.
+
+## Where things are
+
+- **Project state, milestones, decisions in force** → `README.md` (status header) and
+  `docs/0_ROADMAP.md`.
+- **Claim → evidence mapping, open items** → `docs/9_IMPLEMENTATION.md`.
+- **A measured ticket** → `.scratch/<nn>-<slug>/`: `issues.md` (what was measured, and what was
+  not), `run.sh` (how to reproduce it), `logs/` and run records. Ticket 79 is the final pilot-grade
+  evaluation; 82 the external M1 scoreboard; 84 the index-defect mechanism; 89 the paired-200
+  instrument waiting on a quiet window. `.scratch/STATUS.md` and `.scratch/active-work.md` carry a
+  supersession banner: they are a measurement record the roadmap cites, not current state.
+  Files whose first line is `# INVALID - do not cite:` (`.scratch/83-index-probe/runs/*`) were
+  taken under foreign load and are not evidence.
+- **Code**: `engine/` (Rust — request path `engine/src/request.rs`, derived index
+  `engine/src/index.rs`, driver `engine/src/bin/flashdb-load.rs`), `harness/` (Python),
+  `scripts/` (measurement runs and scorers).
+- **Docs map**: `docs/1_PROBLEM.md` why the work is worth doing and what prior art covers →
+  `docs/2_GOAL.md` the bar and scope → `docs/5_PRODUCT.md` the learner and the advisor design →
+  `docs/6_ARCHITECTURE.md` invariants and component map → `docs/7_INTERFACE.md` contracts →
+  `docs/8_DETAIL.md` engine internals → `docs/9_IMPLEMENTATION.md` evidence → `docs/0_ROADMAP.md`
+  milestones. Lower level number = closer to *why*.
+
+## Working here
+
+Do not claim work as done that the records say is open; every measured statement should cite its
+ticket directory and revision. Do not delete or "fix" files marked INVALID — they document the cost
+of ignoring the quiet-window rule. Do not edit code, tests or `.scratch` data as part of a
+documentation task, and keep new facts at their owning level rather than inventing new files.

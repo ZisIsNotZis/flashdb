@@ -10,6 +10,8 @@
 
 **Declaring a layout before the data exists is a guess paid for over the life of the instance: page size, merge threshold and whether a secondary index is worth building are all choices an engine normally fixes up front, and a wrong one is invisible until it is expensive. flashdb observes the trace and re-chooses those per region of the keyspace at run time, so the layout can follow the data.**
 
+**The research goal is wider than this engine.** The project studies single-node databases where the user declares nothing physical — not table structure, not access patterns; the longer-horizon vision is that one business request arrives as one database request and the runtime discovers the whole storage architecture online, from real access patterns and data distribution: page size, merge/compaction thresholds, derived indexes, row/column co-location. A further design layer — an agent/advisor that proactively tells the operator what is hot and what the engine cannot fix by itself — is part of the design (`docs/5_PRODUCT.md`) and has no code yet. The product-level ambition is to beat reasonably configured sqlite and postgres end to end, on the same machine, on the same frozen trace, at equal durability.
+
 It is a research prototype whose central claim is under test, not a database to adopt: the comparison it is judged by, on one machine against sqlite and postgres, was lost (see [Status of the thesis](#status-of-the-thesis)).
 
 **Not for:** production data, multi-node deployment, SQL, or any workload other than the committed inventory trace — the request adapter accepts exactly one block graph, `cust → take` (see [What is absent](#what-is-absent)).
@@ -64,6 +66,7 @@ Each absence is a limit with a consequence, not a missing feature nobody needs y
 - **No general request API.** `engine/src/request.rs` pins `params` to `sku/loc/qty/email/order_no` and rejects any block graph other than `cust → take`, so a request is one fixed inventory order, not a query language; three of the four join shapes in the workload study have no execution path (`docs/9_IMPLEMENTATION.md` row `PLAN-request-surface`).
 - **No multi-node operation, no second writer.** One process, one directory, one writer.
 - **No persisted layout policy.** Reopening an instance with different flags serves existing tiles correctly only because each tile carries its own page size; region mode and the policy table are not durable (`docs/9_IMPLEMENTATION.md` row `PLAN-encoding-not-persisted`).
+- **No advisor layer.** The agent/advisor that would tell an operator what is hot and what the engine cannot fix is design only (`docs/5_PRODUCT.md`); there is no code for it.
 
 ## Architecture
 
@@ -108,9 +111,9 @@ the contracts, `docs/8_DETAIL.md` the internals.
 
 ## Status of the thesis
 
-The thesis is that a learned layout beats a declared one. Two different questions are measured, and only the first is favourable.
+The repository's own criterion prices the claim against **two** controls — `flashdb-declared` and `flashdb-static-derived`, a layout derived offline from the trace and never adapted (`docs/9_IMPLEMENTATION.md` §Baselines; the kill criterion is `docs/1_PROBLEM.md` §The claim, demoted). Measured, only the first control is beaten comfortably; against the second the learned arm is a tie.
 
-- **Learned vs declared, internal, pilot grade** (3 seeds plus one repeat, 12.25x data:memory instance, revision `482e3a1`): the learned arm reaches +41.3% to +50.7% achieved throughput (median +47.6%) against a ~4.0% noise band; adversarial reorganisation stays at a 0.933x median ratio and the win reorganisation at 0.767x; a write spike costs ~8-9% capacity and neither arm recovers. Not the pre-registered 10-seed matrix. Record: `.scratch/STATUS.md` §2.
+- **Learned vs declared, internal, pilot grade** (3 seeds plus one repeat, 12.25x data:memory instance, revision `482e3a1`): the learned arm reaches +41.3% to +50.7% achieved throughput (median +47.6%) against a ~4.0% noise band — but the same four runs carry the `static-derived` control, and against it the gain is ≈0: achieved throughput learned 106-107 rps vs static-derived 105-107 rps vs declared 71-75 rps (`.scratch/79-final-eval/{42,42r,43,44}.json`). Whether the kill criterion is triggered on that data has not been adjudicated. Adversarial reorganisation stays at a 0.933x median ratio and the win reorganisation at 0.767x; a write spike costs ~8-9% capacity and neither arm recovers. Not the pre-registered 10-seed matrix. Record: `.scratch/STATUS.md` §2.
 - **The acceptance, external, lost** (`docs/2_GOAL.md` §0): at 200 rps `flashdb-declared` sustained 3 of 5 paired blocks while sqlite sustained 5 of 5 and **postgres 18.6 (Ubuntu 18.6-3build2)** 5 of 5 — a highest-sustained-level ratio of 0.5x. **That flashdb arm is the declared control**: its policy requests no derived index (`regions:{}`) and no learned arm was wired (report §8), so the loss is the control's, not the indexed product arm's, and the product arm's external comparison has never been run. The postgres version is the one the arm read back from its own running server (`.scratch/82-controlled-m1/runs/b1/rung-200/run-postgres.json`, `postgres_settings.server_version`); any later comparison states the version it measured, because this box's postgres changes and a claim inherited from another version is not a measurement. The low-load non-inferiority gate passed with a deficit of 1.001 and the initial-policy gate passed; the 3x superiority gate is withdrawn as structurally unpassable for any pair at one offered level. Record: `.scratch/82-controlled-m1/report.md` §5 and `report.json`, at revision `51c69f3`.
 - **That 3 of 5 is rule-invariant, not a provisional reading.** Re-read under the decided lag-only rule (`sustained_primary`, `docs/2_GOAL.md` §1), **0 of 45** saved block rows and **0 of 47** saved arm-runs change verdict, because no M1 window file was ever scored with a service ceiling (`"service_ceiling_us": null` in all 45) — recompute with `.scratch/87-m1-decided-rule/run.sh`. The loss therefore stands under either rule; a service ceiling switched on counterfactually flips 38 of 45 rows and cannot rank the arms, since the device's own fsync p99 (9,821 us) is inside the ceiling.
 
@@ -180,8 +183,11 @@ Reference target: one NVMe and data:RAM ≥20:1 in a cgroup-limited experiment (
   atomic commit; group commit with one `fdatasync` per group.
 - The learned axis: a per-region policy surface (page size, merge threshold, derived-index flag) reloaded
   per window, and a durable-base + RAM-delta `order_no` index built from the merged memtable+tile view.
-- The internal learner result at pilot grade: T1 (throughput) and T3 (drift recovery) supported, T2
-  (reorganisation cost) supported, T4 (write-spike recovery) **not** supported.
+- The internal learner result at pilot grade: T2 (reorganisation cost) and T3 supported; T4
+  (write-spike recovery) **not** supported; T1 reads SUPPORTED only in the lag-only aggregate of
+  `.scratch/STATUS.md` §2 — the pre-registered double-ceiling mechanism judged it
+  **NOT-MEASURABLE** (all 96 win/adversarial rung-arm rows `sustained=false`,
+  `docs/9_IMPLEMENTATION.md` row `PLAN-ceiling-reconciliation`).
 - The external baseline scoreboard measured and lost, the gap attributed to a defect by ticket, and the
   fix measured as work per request rather than argued.
 - The workload harness (deterministic generator with byte-frozen fixtures, open-loop pacer, KPI
